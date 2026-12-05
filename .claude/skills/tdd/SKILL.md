@@ -10,7 +10,8 @@ Coach Tania through the loop. **She writes both the test and the code.** You nam
 3. **Refactor**: ask "anything you'd rename or simplify while it's green?"
 4. After each green: the full feedback loop from `CLAUDE.md`.
 
-Rules to coach:
+Rules to coach (also see the testing rules in `docs/standards.md`):
+- Go: table-driven tests (`t.Run`), `go test ./...`, test through the package's exported API, fake only the edges.
 - Test through the module's public interface, not private helpers.
 - No mocks for our own modules. Mock only the edges: the Claude API (a saved real response as a fixture), the clock, the network.
 - Table-driven tests when several inputs share one assertion (great for parsing `Rp 1.250.000`, dates, categories).

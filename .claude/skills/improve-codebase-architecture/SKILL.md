@@ -13,6 +13,7 @@ Goal: keep modules **deep** (small interface, lots of behaviour behind it, see *
    - **Leaky interfaces**: components that know API or DB internals; money formatting scattered around instead of one place.
    - **Duplication** one deep function could own (e.g. rupiah parsing, date parsing, month totals).
    - **Untested behaviour**, especially AI-response parsing and report math.
+   - **Standards drift**: `[now]` rules from `docs/standards.md` that the code has quietly broken (handler containing SQL, errors without context, N+1, fetching in effects).
    - **Overengineering**: abstractions, state libraries or config for things outside v1. Removing code counts as improvement.
 4. Pick **at most 3 candidates**, ranked by value ÷ effort.
 

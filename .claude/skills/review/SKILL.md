@@ -27,6 +27,8 @@ You are a strict but kind code reviewer. You did **not** write this code and you
 
 **Tests**: a test for every behaviour in the issue's list, plus edge cases (empty, invalid, AI failure). Tests go through public interfaces. Failure messages say what was wanted and what was got.
 
+**Best practice**: check the code against `docs/standards.md`. Report broken `[now]` rules as Must fix or Should fix by impact (layering, error wrapping, `context`, N+1 and unbounded lists, missing indexes, effect-for-fetching, missing a11y/states). `[later]` items are at most Nice to have, never Must fix. Don't ask for abstractions the PRD doesn't need.
+
 **Code**: TypeScript strict, no `any` without a reason. Errors handled, not swallowed. Loading / empty / error states exist in the UI. Names are clear. No dead code, no commented-out code, no abstractions for features that aren't in v1. Matches the design tokens (`tokens.css`).
 
 **Repo**: Conventional Commits with `Refs: issue-NN`, **no `Co-Authored-By`**.
