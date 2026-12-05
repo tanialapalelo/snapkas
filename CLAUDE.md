@@ -37,5 +37,7 @@ Vault folder: `~/Documents/Obsidian Vault/LearningLoop/Notes/Technical/Personal 
 - Tell Tania what you changed and ask her to fix anything that isn't in her voice.
 
 ## Commits
-- Tania commits her own work. Conventional Commits per `.gitmessage`: `type(scope): subject` + `Refs: issue-NN`.
+- Claude may commit once a unit of work is done and verified. Tania still decides when work is done: for app code that means the feedback loop passes, review findings are fixed and `teach-back` passed (the checklist in `.gitmessage`). Docs, skills and workflow changes can be committed right after they are written.
+- Best practice: check `git status` and `git diff` first; one logical change per commit (split by concern); stage files by name, never `git add -A`; never commit secrets, `.env` or `.claude/settings.local.json`; no `--no-verify`, no amend or force-push unless she asks; never push unless she asks.
+- Conventional Commits per `.gitmessage`: `type(scope): subject` (imperative, lowercase, ≤ 72 chars) + a body that says *why* + `Refs: issue-NN` when there is an issue.
 - **Never add `Co-Authored-By` or any AI attribution.** The commit-msg hook rejects it.
