@@ -11,17 +11,21 @@ Photo-first money tracker PWA: snap a receipt or e-wallet/bank screenshot → AI
 ## Workflow
 `grill-me` → `write-a-prd` → `prd-to-issues` → for each issue: `next` → `tdd` + `tutor` → `ralph/review.sh issues/NN-*.md` (fresh session, report only) → she fixes → `teach-back` → she commits → Obsidian sync. Every ~3 slices and before v1: `improve-codebase-architecture`. New session per issue (clean context = sharper tutor).
 
-## Stack (decided so far)
-- `apps/web`: React 19 + TypeScript + Vite, pnpm, oxlint.
-- `apps/api`: empty. Backend language, DB, auth and hosting get decided in the PRD; update this section then.
-- **Lean v1** (1–2 days of building). The vault's `Developments/Plan.md` (VPS, Nginx, Redis, payments, CI/CD) is the long-term vision, not v1.
+## Stack (decided in the PRD, `issues/prd-v1.md`)
+- `apps/web`: React 19 + TypeScript (strict) + Vite, pnpm, oxlint. Tailwind CSS mapped from `tokens.css` (no shadcn), TanStack Query for server data, React Router, Zod to parse API responses. Tests: Vitest + Testing Library.
+- `apps/api`: **Go**, stdlib `net/http` (no framework), `handler → service → repository`, `pgx`, versioned SQL migrations, official Anthropic Go SDK (Claude Haiku 5.5, one request per photo, never auto-save). Tests: `go test`, table-driven, real Postgres for repositories, only Claude faked.
+- **Data/auth:** PostgreSQL in Docker Desktop. Money = `BIGINT` rupiah. Email + password, session cookie stored in Postgres, sign-up limited by `ALLOWED_EMAILS`. Photos are never stored. Idempotency = browser UUID as primary key.
+- **Hosting:** local first (phone over LAN). Tunnel/VPS comes after v1.
+- **Quality bar:** everything follows `docs/standards.md` (clean, maintainable, scalable design, efficient). `tutor` coaches it, `review` checks it.
+- **Lean v1** (1–2 days of building). The vault's `Developments/Plan.md` (VPS, Nginx, Redis, payments, CI/CD) is the long-term vision, not v1. Out-of-scope list: PRD section 7.
 - Secrets (Claude API key) live on the server only, in `.env` (gitignored). Never in `apps/web`.
 
 ## Feedback loop
 ```
-pnpm --dir apps/web lint && pnpm --dir apps/web build
+pnpm --dir apps/web lint && pnpm --dir apps/web build && pnpm --dir apps/web test
+cd apps/api && go vet ./... && go test ./...
 ```
-(Add test + api commands here once the PRD picks them.)
+(`test` and the api commands start working once issue 1 sets them up.)
 
 ## Obsidian sync
 Vault folder: `~/Documents/Obsidian Vault/LearningLoop/Notes/Technical/Personal Project/Snapkas - Money Tracker/`. Keep it in sync without being asked. The `sync` skill does it; it runs at the start of `next`, at the end of `tutor` and `teach-back`, and whenever Tania says "sync" or has just committed. `grill-me`, `write-a-prd`, `prd-to-issues`, `review` and `improve-codebase-architecture` also write their own results there.
