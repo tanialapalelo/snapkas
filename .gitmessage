@@ -1,0 +1,29 @@
+
+
+# ── Conventional Commits ────────────────────────────────────────────
+# <type>(<scope>): <subject>
+#
+# <body: WHY this change, wrapped at 72 chars (optional for tiny ones)>
+#
+# Refs: issue-NN
+#
+# type:    feat | fix | test | refactor | docs | chore | perf | style
+# scope:   web | api | db | ai | auth | pwa | repo | workflow
+# subject: imperative ("add", not "added"), lowercase, no period,
+#          whole first line <= 72 chars
+#
+# Example:
+#   feat(ai): extract amount and merchant from a receipt photo
+#
+#   The review screen needs pre-filled fields; the user still confirms
+#   before anything is saved.
+#
+#   Refs: issue-02
+#
+# ── Before committing ───────────────────────────────────────────────
+# [ ] lint + build (+ tests) pass
+# [ ] clicked through it in the browser
+# [ ] I wrote this code myself
+# [ ] review.sh findings fixed, teach-back passed
+# [ ] no secrets in the diff
+# [ ] no Co-Authored-By line

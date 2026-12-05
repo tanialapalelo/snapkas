@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Rejects commit messages that don't follow Conventional Commits,
+# and any Co-Authored-By trailer.
+set -euo pipefail
+
+msg_file="$1"
+first_line=$(grep -v '^#' "$msg_file" | sed '/^[[:space:]]*$/d' | head -n 1 || true)
+
+if [[ "$first_line" =~ ^(Merge|Revert)\  ]]; then
+  exit 0
+fi
+
+pattern='^(feat|fix|test|refactor|docs|chore|perf|style)(\([a-z0-9-]+\))?!?: [^A-Z].{0,70}[^.]$'
+
+fail() {
+  echo "✗ commit rejected: $1" >&2
+  echo "" >&2
+  echo "  Expected:  type(scope): subject" >&2
+  echo "  Example:   feat(web): show a preview of the picked photo" >&2
+  echo "  Types:     feat fix test refactor docs chore perf style" >&2
+  echo "  Subject:   imperative, lowercase start, no period, line <= 72 chars" >&2
+  exit 1
+}
+
+[[ -z "$first_line" ]] && fail "empty message"
+[[ "$first_line" =~ $pattern ]] || fail "\"$first_line\" is not a Conventional Commit"
+if grep -v '^#' "$msg_file" | grep -qi '^co-authored-by:'; then
+  fail "Co-Authored-By lines are not allowed in this repo"
+fi
