@@ -77,6 +77,20 @@ it('deletes only after asking', async () => {
   expect(await screen.findByText('Nothing saved yet.')).toBeTruthy()
 })
 
+it('shows the landing page to a visitor, and the app to a signed-in user', async () => {
+  window.history.pushState({}, '', '/')
+  fakeApi({ signedIn: false })
+  render(<App />)
+  expect((await screen.findByRole('link', { name: 'Sign up' })).getAttribute('href')).toBe('/signup')
+  cleanup()
+
+  window.history.pushState({}, '', '/')
+  fakeApi()
+  render(<App />)
+  expect(await screen.findByRole('button', { name: 'Log out' })).toBeTruthy()
+  expect(window.location.pathname).toBe('/me')
+})
+
 it('sends a signed-out visitor to login, and back after logging out', async () => {
   fakeApi({ signedIn: false })
   render(<App />)
