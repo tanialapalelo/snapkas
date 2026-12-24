@@ -91,6 +91,8 @@ jobs:
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/snapkas?sslmode=disable
       PORT: "8080"
+      EXTRACTOR: fake
+      ALLOWED_EMAILS: qa@example.com,qa2@example.com
     needs: gate
     if: needs.gate.outputs.go == 'true' && inputs.checks_passed
     runs-on: ubuntu-latest
