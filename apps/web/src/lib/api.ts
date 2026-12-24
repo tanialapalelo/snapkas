@@ -12,6 +12,9 @@ const transaction = z.object({
   source: z.string(),
 })
 
+const draft = transaction.omit({ id: true }).extend({ doubtful: z.array(z.string()) })
+
+export type Draft = z.infer<typeof draft>
 export type TransactionType = z.infer<typeof type>
 export type Category = z.infer<typeof category>
 export type Transaction = z.infer<typeof transaction>
@@ -32,3 +35,9 @@ export const createTransaction = (body: Transaction) =>
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
+
+export function extractPhoto(photo: Blob) {
+  const form = new FormData()
+  form.append('photo', photo, 'photo.jpg')
+  return request('/extractions', draft, { method: 'POST', body: form })
+}

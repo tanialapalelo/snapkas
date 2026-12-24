@@ -7,7 +7,9 @@ import (
 	"strconv"
 	"time"
 
+	"snapkas/api/internal/claude"
 	"snapkas/api/internal/config"
+	"snapkas/api/internal/extraction"
 	"snapkas/api/internal/httpx"
 	"snapkas/api/internal/transaction"
 
@@ -34,7 +36,13 @@ func main() {
 
 	mux := http.NewServeMux()
 	mux.Handle("GET /health", httpx.HealthHandler(pool))
-	httpx.RegisterTransactions(mux, transaction.NewService(transaction.NewRepository(pool)), devUserID)
+	service := transaction.NewService(transaction.NewRepository(pool))
+	httpx.RegisterTransactions(mux, service, devUserID)
+	var extractor extraction.Extractor = extraction.Fake{}
+	if !cfg.FakeExtractor {
+		extractor = claude.New(cfg.AnthropicAPIKey)
+	}
+	httpx.RegisterExtractions(mux, extractor, service, devUserID)
 	server := &http.Server{
 		Addr:              ":" + strconv.Itoa(cfg.Port),
 		Handler:           mux,

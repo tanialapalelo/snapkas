@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createTransaction, listCategories, listTransactions } from '../../lib/api'
-import { AddTransactionForm } from './AddTransactionForm'
+import { PhotoReview } from '../review/PhotoReview'
+import { TransactionForm } from './TransactionForm'
 import { TransactionList } from './TransactionList'
 
 export function TransactionsScreen() {
@@ -32,7 +33,8 @@ export function TransactionsScreen() {
 
   return (
     <div className="grid gap-8">
-      <AddTransactionForm categories={categories.data} onSave={create.mutateAsync} />
+      <PhotoReview categories={categories.data} onSave={create.mutateAsync} />
+      <TransactionForm categories={categories.data} onSave={create.mutateAsync} />
       <TransactionList transactions={transactions.data} categories={categories.data} />
     </div>
   )

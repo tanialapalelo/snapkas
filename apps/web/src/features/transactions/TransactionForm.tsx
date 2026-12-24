@@ -1,15 +1,22 @@
 import { useState, type FormEvent } from 'react'
 import type { Category, Transaction, TransactionType } from '../../lib/api'
-import { parseRupiah } from '../../lib/money'
+import { formatRupiah, parseRupiah } from '../../lib/money'
 import { newId } from '../../lib/uuid'
 
 type Props = {
   categories: Category[]
   /** Rejects when the save failed, so the form keeps what was typed. */
   onSave: (transaction: Transaction) => Promise<unknown>
+  /** What a photo said, to check before saving. */
+  initial?: Omit<Transaction, 'id'>
+  /** Field names the reader was not sure about. */
+  doubtful?: string[]
+  submitLabel?: string
 }
 
-const field = 'h-11 w-full rounded-lg border border-line bg-surface px-3'
+const field = 'h-11 w-full rounded-lg px-3'
+const sure = `${field} border border-line bg-surface`
+const unsureStyle = `${field} border-2 border-accent bg-accent/20`
 
 function today(): string {
   const now = new Date()
@@ -17,14 +24,14 @@ function today(): string {
   return local.toISOString().slice(0, 10)
 }
 
-export function AddTransactionForm({ categories, onSave }: Props) {
+export function TransactionForm({ categories, onSave, initial, doubtful = [], submitLabel = 'Save' }: Props) {
   // One id per entry: a retry or a double tap sends the same one.
   const [id, setId] = useState(newId)
-  const [type, setType] = useState<TransactionType>('expense')
-  const [amount, setAmount] = useState('')
-  const [merchant, setMerchant] = useState('')
-  const [date, setDate] = useState(today)
-  const [chosenCategory, setCategory] = useState('')
+  const [type, setType] = useState<TransactionType>(initial?.type ?? 'expense')
+  const [amount, setAmount] = useState(initial ? formatRupiah(initial.amount) : '')
+  const [merchant, setMerchant] = useState(initial?.merchant ?? '')
+  const [date, setDate] = useState(initial?.date ?? today)
+  const [chosenCategory, setCategory] = useState(initial?.categoryId ?? '')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -33,6 +40,15 @@ export function AddTransactionForm({ categories, onSave }: Props) {
     ? chosenCategory
     : (options[0]?.id ?? '')
 
+  /** Highlights a doubtful field and says so to screen readers. */
+  function check(name: string) {
+    const unsure = doubtful.includes(name)
+    return {
+      className: unsure ? unsureStyle : sure,
+      'aria-description': unsure ? 'Please check this' : undefined,
+    }
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault()
     const rupiah = parseRupiah(amount)
@@ -40,7 +56,7 @@ export function AddTransactionForm({ categories, onSave }: Props) {
     setError('')
     setSaving(true)
     try {
-      await onSave({ id, type, amount: rupiah, merchant, date, categoryId, source: '' })
+      await onSave({ id, type, amount: rupiah, merchant, date, categoryId, source: initial?.source ?? '' })
       setId(newId())
       setAmount('')
       setMerchant('')
@@ -55,26 +71,26 @@ export function AddTransactionForm({ categories, onSave }: Props) {
     <form onSubmit={submit} className="grid gap-3">
       <label>
         Type
-        <select className={field} value={type} onChange={(e) => setType(e.target.value as TransactionType)}>
+        <select {...check('type')} value={type} onChange={(e) => setType(e.target.value as TransactionType)}>
           <option value="expense">Expense</option>
           <option value="income">Income</option>
         </select>
       </label>
       <label>
         Amount
-        <input className={field} inputMode="numeric" required value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <input {...check('amount')} inputMode="numeric" required value={amount} onChange={(e) => setAmount(e.target.value)} />
       </label>
       <label>
         Merchant
-        <input className={field} required maxLength={100} value={merchant} onChange={(e) => setMerchant(e.target.value)} />
+        <input {...check('merchant')} required maxLength={100} value={merchant} onChange={(e) => setMerchant(e.target.value)} />
       </label>
       <label>
         Date
-        <input className={field} type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+        <input {...check('date')} type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
       </label>
       <label>
         Category
-        <select className={field} required value={categoryId} onChange={(e) => setCategory(e.target.value)}>
+        <select {...check('category')} required value={categoryId} onChange={(e) => setCategory(e.target.value)}>
           {options.map((option) => (
             <option key={option.id} value={option.id}>
               {option.emoji} {option.name}
@@ -82,13 +98,14 @@ export function AddTransactionForm({ categories, onSave }: Props) {
           ))}
         </select>
       </label>
+      {doubtful.length > 0 && <p className="text-muted">Please check: {doubtful.join(', ')}.</p>}
       {error && (
         <p role="alert" className="text-error">
           {error}
         </p>
       )}
       <button className="h-13 rounded-full bg-accent font-semibold disabled:opacity-50" disabled={saving || !categoryId}>
-        {saving ? 'Saving…' : 'Save'}
+        {saving ? 'Saving…' : submitLabel}
       </button>
     </form>
   )
