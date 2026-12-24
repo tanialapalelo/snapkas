@@ -43,7 +43,7 @@ func TestServiceCreate(t *testing.T) {
 			tc.change(&tx)
 			store := &spyStore{}
 
-			err := transaction.NewService(store).Create(context.Background(), devUser, tx)
+			err := transaction.NewService(store).Create(context.Background(), otherUser, tx)
 
 			if tc.ok != (err == nil) || (!tc.ok && !errors.Is(err, transaction.ErrInvalid)) {
 				t.Errorf("err = %v, want ok %v", err, tc.ok)

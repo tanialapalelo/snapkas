@@ -3,11 +3,13 @@ package main
 import (
 	"context"
 	"log"
+	"net"
 	"net/http"
 	"os/exec"
 	"strconv"
 	"time"
 
+	"snapkas/api/internal/auth"
 	"snapkas/api/internal/claude"
 	"snapkas/api/internal/config"
 	"snapkas/api/internal/extraction"
@@ -19,9 +21,6 @@ import (
 
 // readHeaderTimeout stops a slow client from holding a connection open.
 const readHeaderTimeout = 10 * time.Second
-
-// devUserID is the seeded user every request acts as until accounts exist.
-const devUserID = "00000000-0000-4000-8000-000000000001"
 
 func main() {
 	cfg, err := config.Load()
@@ -37,8 +36,14 @@ func main() {
 
 	mux := http.NewServeMux()
 	mux.Handle("GET /health", httpx.HealthHandler(pool))
+	if len(cfg.AllowedEmails) == 0 {
+		log.Print("ALLOWED_EMAILS is empty: nobody can sign up")
+	}
+	accounts := auth.NewService(auth.NewRepository(pool), cfg.AllowedEmails, time.Now)
+	guard := httpx.NewGuard(accounts)
+	httpx.RegisterAuth(mux, accounts)
 	service := transaction.NewService(transaction.NewRepository(pool))
-	httpx.RegisterTransactions(mux, service, devUserID)
+	httpx.RegisterTransactions(mux, guard, service)
 	var extractor extraction.Extractor = extraction.Fake{}
 	if !cfg.FakeExtractor {
 		command, err := exec.LookPath("claude")
@@ -47,10 +52,11 @@ func main() {
 		}
 		extractor = claude.New(command)
 	}
-	httpx.RegisterExtractions(mux, extractor, service, devUserID)
+	httpx.RegisterExtractions(mux, extractor, guard, service)
 	server := &http.Server{
-		Addr:              ":" + strconv.Itoa(cfg.Port),
-		Handler:           mux,
+		Addr: net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.Port)),
+		// Refuses writes that another website makes the browser send.
+		Handler:           http.NewCrossOriginProtection().Handler(mux),
 		ReadHeaderTimeout: readHeaderTimeout,
 	}
 	if err := server.ListenAndServe(); err != nil {

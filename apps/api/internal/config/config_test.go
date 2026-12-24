@@ -1,6 +1,7 @@
 package config
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -41,12 +42,14 @@ func TestLoad_Valid(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://x")
 	t.Setenv("PORT", "8080")
 	t.Setenv("EXTRACTOR", "")
+	t.Setenv("HOST", "")
+	t.Setenv("ALLOWED_EMAILS", " a@b.c, ,d@e.f")
 	got, err := Load()
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	want := Config{DatabaseURL: "postgres://x", Port: 8080}
-	if got != want {
+	want := Config{DatabaseURL: "postgres://x", Port: 8080, Host: "127.0.0.1", AllowedEmails: []string{"a@b.c", "d@e.f"}}
+	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 
+	"snapkas/api/internal/auth"
 	"snapkas/api/internal/domain"
 	"snapkas/api/internal/transaction"
 )
@@ -21,25 +22,24 @@ type Transactions interface {
 	Categories(ctx context.Context, userID string) ([]domain.Category, error)
 }
 
-// RegisterTransactions adds the transaction routes. userID stands in for the
-// session until accounts exist.
-func RegisterTransactions(mux *http.ServeMux, service Transactions, userID string) {
-	mux.HandleFunc("GET /categories", func(w http.ResponseWriter, r *http.Request) {
-		list, err := service.Categories(r.Context(), userID)
+// RegisterTransactions adds the transaction routes, all for the signed-in user.
+func RegisterTransactions(mux *http.ServeMux, guard Guard, service Transactions) {
+	mux.HandleFunc("GET /categories", guard(func(w http.ResponseWriter, r *http.Request, user auth.User) {
+		list, err := service.Categories(r.Context(), user.ID)
 		respond(w, http.StatusOK, list, err)
-	})
-	mux.HandleFunc("GET /transactions", func(w http.ResponseWriter, r *http.Request) {
-		list, err := service.List(r.Context(), userID)
+	}))
+	mux.HandleFunc("GET /transactions", guard(func(w http.ResponseWriter, r *http.Request, user auth.User) {
+		list, err := service.List(r.Context(), user.ID)
 		respond(w, http.StatusOK, list, err)
-	})
-	mux.HandleFunc("POST /transactions", func(w http.ResponseWriter, r *http.Request) {
+	}))
+	mux.HandleFunc("POST /transactions", guard(func(w http.ResponseWriter, r *http.Request, user auth.User) {
 		var t domain.Transaction
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBytes)).Decode(&t); err != nil {
 			writeJSON(w, http.StatusBadRequest, errorBody{"the request body is not a valid transaction"})
 			return
 		}
-		respond(w, http.StatusCreated, t, service.Create(r.Context(), userID, t))
-	})
+		respond(w, http.StatusCreated, t, service.Create(r.Context(), user.ID, t))
+	}))
 }
 
 type errorBody struct {
@@ -49,8 +49,14 @@ type errorBody struct {
 // respond is the one place errors become HTTP statuses.
 func respond(w http.ResponseWriter, status int, body any, err error) {
 	switch {
-	case errors.Is(err, transaction.ErrInvalid):
+	case errors.Is(err, transaction.ErrInvalid), errors.Is(err, auth.ErrWeakPassword):
 		writeJSON(w, http.StatusBadRequest, errorBody{err.Error()})
+	case errors.Is(err, auth.ErrNoSession), errors.Is(err, auth.ErrCredentials):
+		writeJSON(w, http.StatusUnauthorized, errorBody{err.Error()})
+	case errors.Is(err, auth.ErrSignUpClosed):
+		writeJSON(w, http.StatusForbidden, errorBody{err.Error()})
+	case errors.Is(err, auth.ErrTooMany):
+		writeJSON(w, http.StatusTooManyRequests, errorBody{err.Error()})
 	case err != nil:
 		log.Printf("request failed: %v", err)
 		writeJSON(w, http.StatusInternalServerError, errorBody{"something went wrong"})

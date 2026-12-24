@@ -1,7 +1,8 @@
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import App from './App'
 
+beforeEach(() => window.history.pushState({}, '', '/me'))
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
@@ -11,10 +12,17 @@ const food = { id: 'c1', name: 'Food', type: 'expense', emoji: '🍜' }
 const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }))
 
 /** A fake API. The first `failures` saves answer 500. */
-function fakeApi(failures = 0) {
+function fakeApi({ failures = 0, signedIn = true } = {}) {
   const sent: { id: string; amount: number }[] = []
   const saved: unknown[] = []
+  let user = signedIn ? { id: 'u1', email: 'me@example.com' } : null
   vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+    if (url === '/api/me') return user ? json(user) : json({ error: 'not signed in' }, 401)
+    if (url === '/api/auth/login') return json((user = { id: 'u1', email: 'me@example.com' }))
+    if (url === '/api/auth/logout') {
+      user = null
+      return json({})
+    }
     if (url === '/api/categories') return json([food])
     if (init?.method !== 'POST') return json(saved)
     const body = JSON.parse(String(init.body))
@@ -41,7 +49,7 @@ it('saves a transaction and lists it', async () => {
 })
 
 it('retries with the same id, then uses a new one for the next entry', async () => {
-  const sent = fakeApi(1)
+  const sent = fakeApi({ failures: 1 })
   render(<App />)
   await fillAndSave()
   await screen.findByRole('alert')
@@ -52,6 +60,16 @@ it('retries with the same id, then uses a new one for the next entry', async () 
   await waitFor(() => expect(sent).toHaveLength(3))
   expect(sent[1].id).toBe(sent[0].id)
   expect(sent[2].id).not.toBe(sent[1].id)
+})
+
+it('sends a signed-out visitor to login, and back after logging out', async () => {
+  fakeApi({ signedIn: false })
+  render(<App />)
+  fireEvent.change(await screen.findByLabelText('Email'), { target: { value: 'me@example.com' } })
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'a long enough password' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Log out' }))
+  expect(await screen.findByRole('button', { name: 'Log in' })).toBeTruthy()
 })
 
 it('offers a retry when the API cannot be reached', async () => {

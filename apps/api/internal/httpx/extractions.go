@@ -9,6 +9,7 @@ import (
 	"slices"
 	"time"
 
+	"snapkas/api/internal/auth"
 	"snapkas/api/internal/extraction"
 )
 
@@ -22,8 +23,8 @@ const (
 var photoTypes = []string{"image/jpeg", "image/png", "image/webp"}
 
 // RegisterExtractions adds the photo route. The photo stays in memory.
-func RegisterExtractions(mux *http.ServeMux, extractor extraction.Extractor, service Transactions, userID string) {
-	mux.HandleFunc("POST /extractions", func(w http.ResponseWriter, r *http.Request) {
+func RegisterExtractions(mux *http.ServeMux, extractor extraction.Extractor, guard Guard, service Transactions) {
+	mux.HandleFunc("POST /extractions", guard(func(w http.ResponseWriter, r *http.Request, user auth.User) {
 		photo, status := readPhoto(w, r)
 		if status != 0 {
 			writeJSON(w, status, errorBody{"send one JPEG, PNG or WebP photo of at most 5 MB"})
@@ -34,7 +35,7 @@ func RegisterExtractions(mux *http.ServeMux, extractor extraction.Extractor, ser
 			writeJSON(w, http.StatusBadRequest, errorBody{"that file is not a JPEG, PNG or WebP photo"})
 			return
 		}
-		categories, err := service.Categories(r.Context(), userID)
+		categories, err := service.Categories(r.Context(), user.ID)
 		if err != nil {
 			respond(w, http.StatusOK, nil, err)
 			return
@@ -56,7 +57,7 @@ func RegisterExtractions(mux *http.ServeMux, extractor extraction.Extractor, ser
 		default:
 			writeJSON(w, http.StatusOK, draft)
 		}
-	})
+	}))
 }
 
 // readPhoto returns the "photo" file, or the status to answer with. Parts are

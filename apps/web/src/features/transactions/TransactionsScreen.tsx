@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createTransaction, listCategories, listTransactions } from '../../lib/api'
+import { LoadFailed } from '../../ui/LoadFailed'
 import { PhotoReview } from '../review/PhotoReview'
 import { TransactionForm } from './TransactionForm'
 import { TransactionList } from './TransactionList'
@@ -15,18 +16,12 @@ export function TransactionsScreen() {
 
   if (categories.isError || transactions.isError) {
     return (
-      <div role="alert">
-        <p className="text-error">Could not reach Snapkas.</p>
-        <button
-          className="underline"
-          onClick={() => {
-            void categories.refetch()
-            void transactions.refetch()
-          }}
-        >
-          Try again
-        </button>
-      </div>
+      <LoadFailed
+        onRetry={() => {
+          void categories.refetch()
+          void transactions.refetch()
+        }}
+      />
     )
   }
   if (!categories.data || !transactions.data) return <p className="text-muted">Loading…</p>

@@ -12,8 +12,9 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: process.env.API_URL ?? 'http://localhost:8080',
-        changeOrigin: true,
+        target: process.env.API_URL ?? 'http://127.0.0.1:8080',
+        // Keep the page's Host, so the API can tell our writes from a stranger's.
+        changeOrigin: false,
         rewrite: (path) => path.replace(/^\/api/, ''),
       },
     },

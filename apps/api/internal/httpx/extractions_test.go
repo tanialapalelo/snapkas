@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"snapkas/api/internal/auth"
 	"snapkas/api/internal/domain"
 	"snapkas/api/internal/extraction"
 )
@@ -16,6 +17,11 @@ type stubTransactions struct{ Transactions }
 
 func (stubTransactions) Categories(context.Context, string) ([]domain.Category, error) {
 	return []domain.Category{{ID: "c1", Name: "Food", Type: domain.Expense}}, nil
+}
+
+// signedIn skips the session check.
+var signedIn Guard = func(next func(http.ResponseWriter, *http.Request, auth.User)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) { next(w, r, auth.User{ID: "user"}) }
 }
 
 type stubExtractor struct {
@@ -45,7 +51,7 @@ func TestPostExtraction(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			mux := http.NewServeMux()
-			RegisterExtractions(mux, tc.extractor, stubTransactions{}, "user")
+			RegisterExtractions(mux, tc.extractor, signedIn, stubTransactions{})
 			var body bytes.Buffer
 			form := multipart.NewWriter(&body)
 			part, err := form.CreateFormFile("photo", "a.jpg")
