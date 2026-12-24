@@ -1,10 +1,10 @@
 # Snapkas code standards
 
-The quality bar for everything Tania writes. `tutor` coaches toward it, `tdd` protects it, `review` checks it, `improve-codebase-architecture` audits it.
+The quality bar for all code here. The factory Reviewer checks every pull request against it, `improve-codebase-architecture` audits it.
 
 **Principle: scalable design, not scaled infrastructure.** Structure code so it can grow (layers, indexes, pagination, stateless API). Do not build the growth yet (no queues, caches, microservices, extra abstractions) until a real need shows up. Measure before optimizing, but never ship a known-bad pattern (N+1 queries, unbounded lists, giant uploads).
 
-Each rule is tagged **[now]** (do it in v1) or **[later]** (do it when it grows). Anything not listed is a judgment call: name the trade-off, then she decides.
+Each rule is tagged **[now]** (do it in v1) or **[later]** (do it when it grows). Anything not listed is a judgment call: name the trade-off, the maintainer decides.
 
 ## Both sides
 - **[now]** Names say what a thing is or does. A function does one job. Small interface, real behaviour behind it (deep modules).
