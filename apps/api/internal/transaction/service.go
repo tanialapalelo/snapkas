@@ -15,10 +15,7 @@ import (
 )
 
 const (
-	maxTextLength = 100
-	// maxAmount keeps amounts exact in JavaScript numbers.
-	maxAmount = 1_000_000_000_000
-	maxPage   = 10_000
+	maxPage = 10_000
 )
 
 var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
@@ -120,11 +117,11 @@ func validate(t domain.Transaction) error {
 		return invalid("id must be a UUID")
 	case t.Type != domain.Expense && t.Type != domain.Income:
 		return invalid("type must be expense or income")
-	case t.Amount <= 0 || t.Amount > maxAmount:
+	case t.Amount <= 0 || t.Amount > domain.MaxAmount:
 		return invalid("amount is out of range")
-	case t.Merchant == "" || utf8.RuneCountInString(t.Merchant) > maxTextLength:
+	case t.Merchant == "" || utf8.RuneCountInString(t.Merchant) > domain.MaxTextLength:
 		return invalid("merchant is required, at most 100 characters")
-	case utf8.RuneCountInString(t.Source) > maxTextLength:
+	case utf8.RuneCountInString(t.Source) > domain.MaxTextLength:
 		return invalid("source is at most 100 characters")
 	case !uuidPattern.MatchString(t.CategoryID):
 		return invalid("category is required")

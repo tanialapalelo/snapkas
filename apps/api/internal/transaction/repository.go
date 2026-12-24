@@ -27,16 +27,24 @@ func NewRepository(pool *pgxpool.Pool) *Repository { return &Repository{pool: po
 
 // Create inserts t. A repeated ID is ignored, so a retry never duplicates.
 func (r *Repository) Create(ctx context.Context, userID string, t domain.Transaction) error {
-	_, err := r.pool.Exec(ctx, `
+	// A repeat of the same id is a retry, possibly after the user corrected
+	// something, so the latest values win. Another user's row is left alone.
+	tag, err := r.pool.Exec(ctx, `
 		INSERT INTO transactions (id, user_id, type, amount, merchant, date, category_id, source)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-		ON CONFLICT (id) DO NOTHING`,
+		ON CONFLICT (id) DO UPDATE SET
+			type = EXCLUDED.type, amount = EXCLUDED.amount, merchant = EXCLUDED.merchant,
+			date = EXCLUDED.date, category_id = EXCLUDED.category_id, source = EXCLUDED.source
+		WHERE transactions.user_id = EXCLUDED.user_id`,
 		t.ID, userID, t.Type, t.Amount, t.Merchant, t.Date, t.CategoryID, t.Source)
 	if isUnknownCategory(err) {
 		return fmt.Errorf("%w: unknown category for this type", ErrInvalid)
 	}
 	if err != nil {
 		return fmt.Errorf("insert transaction %s: %w", t.ID, err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
 	}
 	return nil
 }

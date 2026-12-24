@@ -53,6 +53,7 @@ type Service struct {
 	allowed []string
 	now     func() time.Time
 	logins  throttle
+	signups throttle
 }
 
 // NewService lets only the allowed emails sign up. now is the clock.
@@ -74,6 +75,10 @@ func (s *Service) SignUp(ctx context.Context, email, password string) (User, str
 	}
 	if n := utf8.RuneCountInString(password); n < minPasswordLength || n > maxPasswordLength {
 		return User{}, "", ErrWeakPassword
+	}
+	// Only allowed emails get this far, so this bounds the hashing they cost.
+	if !s.signups.allow(email, s.now()) {
+		return User{}, "", ErrTooMany
 	}
 	user, err := s.store.CreateUser(ctx, email, hashPassword(password))
 	if errors.Is(err, ErrEmailTaken) {

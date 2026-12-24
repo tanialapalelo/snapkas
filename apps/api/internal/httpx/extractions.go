@@ -24,6 +24,7 @@ var photoTypes = []string{"image/jpeg", "image/png", "image/webp"}
 
 // RegisterExtractions adds the photo route. The photo stays in memory.
 func RegisterExtractions(mux *http.ServeMux, extractor extraction.Extractor, guard Guard, service Transactions) {
+	budget := newPhotoBudget()
 	mux.HandleFunc("POST /extractions", guard(func(w http.ResponseWriter, r *http.Request, user auth.User) {
 		photo, status := readPhoto(w, r)
 		if status != 0 {
@@ -40,6 +41,16 @@ func RegisterExtractions(mux *http.ServeMux, extractor extraction.Extractor, gua
 			respond(w, http.StatusOK, nil, err)
 			return
 		}
+
+		release, err := budget.take(r.Context(), user.ID)
+		if errors.Is(err, errPhotoLimit) {
+			writeJSON(w, http.StatusTooManyRequests, errorBody{err.Error()})
+			return
+		}
+		if err != nil {
+			return // the browser gave up while waiting
+		}
+		defer release()
 
 		ctx, cancel := context.WithTimeout(r.Context(), extractTimeout)
 		defer cancel()

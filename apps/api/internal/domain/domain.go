@@ -37,3 +37,10 @@ type Page struct {
 	Transactions []Transaction `json:"transactions"`
 	HasMore      bool          `json:"hasMore"`
 }
+
+// Limits of one transaction.
+const (
+	MaxTextLength = 100
+	// MaxAmount keeps amounts exact in JavaScript numbers.
+	MaxAmount = 1_000_000_000_000
+)

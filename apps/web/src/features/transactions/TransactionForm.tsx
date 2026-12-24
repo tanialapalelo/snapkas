@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import type { Category, Transaction, TransactionType } from '../../lib/api'
+import { ApiError, type Category, type Transaction, type TransactionType } from '../../lib/api'
 import { formatRupiah, parseRupiah } from '../../lib/money'
 import { newId } from '../../lib/uuid'
 
@@ -64,8 +64,9 @@ export function TransactionForm({ categories, onSave, initial, editing, doubtful
         setAmount('')
         setMerchant('')
       }
-    } catch {
-      setError('Not saved. Try again.')
+    } catch (failure) {
+      // The API says why it refused; other failures are worth another try.
+      setError(failure instanceof ApiError && failure.status < 500 ? `Not saved: ${failure.message}` : 'Not saved. Try again.')
     } finally {
       setSaving(false)
     }

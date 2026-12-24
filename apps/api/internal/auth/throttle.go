@@ -23,8 +23,11 @@ type throttle struct {
 func (t *throttle) allow(key string, now time.Time) bool {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	if len(t.failures) >= maxTrackedKeys || t.failures == nil {
+	if t.failures == nil {
 		t.failures = map[string][]time.Time{}
+	}
+	if _, known := t.failures[key]; !known && len(t.failures) >= maxTrackedKeys {
+		t.evict()
 	}
 	recent := t.failures[key][:0]
 	for _, at := range t.failures[key] {
@@ -44,4 +47,16 @@ func (t *throttle) succeeded(key string) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	delete(t.failures, key)
+}
+
+// evict drops the key with the fewest attempts, so a flood of made-up emails
+// cannot clear the record of the one being guessed.
+func (t *throttle) evict() {
+	victim, fewest := "", maxFailures+1
+	for key, attempts := range t.failures {
+		if len(attempts) < fewest {
+			victim, fewest = key, len(attempts)
+		}
+	}
+	delete(t.failures, victim)
 }

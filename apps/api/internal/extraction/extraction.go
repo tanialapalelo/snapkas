@@ -57,7 +57,7 @@ func Parse(raw []byte, categories []domain.Category) (Draft, error) {
 	if answer.Type != domain.Expense && answer.Type != domain.Income {
 		return unreadable("unknown type")
 	}
-	if answer.Amount <= 0 {
+	if answer.Amount <= 0 || answer.Amount > domain.MaxAmount {
 		return unreadable("no amount")
 	}
 	if _, err := time.Parse(time.DateOnly, answer.Date); err != nil {
@@ -78,10 +78,16 @@ func Parse(raw []byte, categories []domain.Category) (Draft, error) {
 	return Draft{
 		Type:       answer.Type,
 		Amount:     answer.Amount,
-		Merchant:   strings.TrimSpace(answer.Merchant),
+		Merchant:   clip(answer.Merchant),
 		Date:       answer.Date,
 		CategoryID: categories[at].ID,
-		Source:     strings.TrimSpace(answer.Source),
+		Source:     clip(answer.Source),
 		Doubtful:   doubtful,
 	}, nil
+}
+
+// clip keeps text short enough to be saved.
+func clip(text string) string {
+	runes := []rune(strings.TrimSpace(text))
+	return string(runes[:min(len(runes), domain.MaxTextLength)])
 }

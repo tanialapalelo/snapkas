@@ -58,6 +58,8 @@ func main() {
 		// Refuses writes that another website makes the browser send.
 		Handler:           http.NewCrossOriginProtection().Handler(mux),
 		ReadHeaderTimeout: readHeaderTimeout,
+		ReadTimeout:       30 * time.Second,
+		IdleTimeout:       2 * time.Minute,
 	}
 	if err := server.ListenAndServe(); err != nil {
 		log.Fatal(err)

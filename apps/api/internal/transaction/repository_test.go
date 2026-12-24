@@ -113,6 +113,17 @@ func TestMonthBoundsPagingAndOwnership(t *testing.T) {
 
 	theirs := page.Transactions[0]
 	theirs.Amount = 1
+	if err := repo.Create(ctx, otherUser, theirs); err == nil {
+		t.Error("another user reused the id")
+	}
+	// A retry with a corrected amount must not keep the old one.
+	if err := repo.Create(ctx, owner.ID, theirs); err != nil {
+		t.Fatal(err)
+	}
+	var amount int
+	if err := pool.QueryRow(ctx, "SELECT amount FROM transactions WHERE id = $1", theirs.ID).Scan(&amount); err != nil || amount != 1 {
+		t.Errorf("after retry: %d, %v", amount, err)
+	}
 	if err := repo.Update(ctx, otherUser, theirs); !errors.Is(err, transaction.ErrNotFound) {
 		t.Errorf("update by another user: %v", err)
 	}
