@@ -1,0 +1,80 @@
+// Package transaction records and lists money movements.
+package transaction
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"regexp"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"snapkas/api/internal/domain"
+)
+
+const (
+	maxTextLength = 100
+	// maxAmount keeps amounts exact in JavaScript numbers.
+	maxAmount = 1_000_000_000_000
+)
+
+var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+
+// ErrInvalid marks input the caller has to fix.
+var ErrInvalid = errors.New("invalid transaction")
+
+// Store keeps transactions, always per user.
+type Store interface {
+	Create(ctx context.Context, userID string, t domain.Transaction) error
+	List(ctx context.Context, userID string) ([]domain.Transaction, error)
+	Categories(ctx context.Context, userID string) ([]domain.Category, error)
+}
+
+// Service applies the rules before anything reaches the store.
+type Service struct{ store Store }
+
+// NewService returns a Service on top of store.
+func NewService(store Store) *Service { return &Service{store: store} }
+
+// Create validates and saves t. Saving the same ID again changes nothing.
+func (s *Service) Create(ctx context.Context, userID string, t domain.Transaction) error {
+	t.Merchant = strings.TrimSpace(t.Merchant)
+	t.Source = strings.TrimSpace(t.Source)
+	if err := validate(t); err != nil {
+		return err
+	}
+	return s.store.Create(ctx, userID, t)
+}
+
+// List returns the user's latest transactions, newest first.
+func (s *Service) List(ctx context.Context, userID string) ([]domain.Transaction, error) {
+	return s.store.List(ctx, userID)
+}
+
+// Categories returns the user's categories.
+func (s *Service) Categories(ctx context.Context, userID string) ([]domain.Category, error) {
+	return s.store.Categories(ctx, userID)
+}
+
+func validate(t domain.Transaction) error {
+	invalid := func(reason string) error { return fmt.Errorf("%w: %s", ErrInvalid, reason) }
+	switch {
+	case !uuidPattern.MatchString(t.ID):
+		return invalid("id must be a UUID")
+	case t.Type != domain.Expense && t.Type != domain.Income:
+		return invalid("type must be expense or income")
+	case t.Amount <= 0 || t.Amount > maxAmount:
+		return invalid("amount is out of range")
+	case t.Merchant == "" || utf8.RuneCountInString(t.Merchant) > maxTextLength:
+		return invalid("merchant is required, at most 100 characters")
+	case utf8.RuneCountInString(t.Source) > maxTextLength:
+		return invalid("source is at most 100 characters")
+	case !uuidPattern.MatchString(t.CategoryID):
+		return invalid("category is required")
+	}
+	if _, err := time.Parse(time.DateOnly, t.Date); err != nil {
+		return invalid("date must be YYYY-MM-DD")
+	}
+	return nil
+}
