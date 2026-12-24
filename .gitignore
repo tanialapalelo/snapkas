@@ -6,3 +6,7 @@ dist/
 .env
 .env.*
 !.env.example
+
+# factory working files
+.factory/
+qa-artifacts/
