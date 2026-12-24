@@ -23,7 +23,5 @@
 # ── Before committing ───────────────────────────────────────────────
 # [ ] lint + build (+ tests) pass
 # [ ] clicked through it in the browser
-# [ ] I wrote this code myself
-# [ ] review.sh findings fixed, teach-back passed
 # [ ] no secrets in the diff
 # [ ] no Co-Authored-By line
