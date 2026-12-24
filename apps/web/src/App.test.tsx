@@ -29,7 +29,7 @@ function fakeApi({ failures = 0, signedIn = true } = {}) {
       saved.splice(0, saved.length, ...saved.filter((t) => !url.endsWith(t.id)))
       return json({})
     }
-    if (init?.method !== 'POST') return json({ transactions: saved.map((t) => ({ ...t, date: today })), hasMore: false })
+    if (init?.method !== 'POST') return json({ transactions: saved.map((t) => ({ ...t, date: today })), hasMore: false, dayTotals: saved.length ? { [today]: -25000 } : {} })
     const body = JSON.parse(String(init.body))
     sent.push(body)
     if (sent.length <= failures) return json({}, 500)

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { listCategories, listTransactions, type Category, type Transaction } from '../../lib/api'
 import { currentMonth } from '../../lib/month'
 import { LoadFailed } from '../../ui/LoadFailed'
@@ -59,13 +60,16 @@ function RowActions({ transaction, categories }: { transaction: Transaction; cat
 }
 
 export function TransactionsScreen() {
-  const [month, setMonth] = useState(currentMonth)
+  const [params] = useSearchParams()
+  const [chosenMonth, setMonth] = useState(() => params.get('month')?.match(/^\d{4}-\d{2}$/)?.[0])
+  const month = chosenMonth ?? currentMonth()
   const [page, setPage] = useState(1)
   const categories = useQuery({ queryKey: ['categories'], queryFn: listCategories })
   const list = useQuery({ queryKey: ['transactions', month, page], queryFn: () => listTransactions(month, page) })
   const { create } = useTransactionChanges()
 
-  if (categories.isError || list.isError) {
+  // A failed refresh keeps what is on screen, including a half-typed edit.
+  if ((categories.isError && !categories.data) || (list.isError && !list.data)) {
     return (
       <LoadFailed
         onRetry={() => {
@@ -98,14 +102,15 @@ export function TransactionsScreen() {
           <TransactionList
             transactions={list.data.transactions}
             categories={categories.data}
+            dayTotals={list.data.dayTotals}
             actions={(t) => <RowActions transaction={t} categories={categories.data} />}
           />
           {(page > 1 || list.data.hasMore) && (
             <nav className="flex justify-between">
-              <button type="button" className="underline disabled:opacity-40" disabled={page === 1} onClick={() => setPage(page - 1)}>
+              <button type="button" className="min-h-11 px-2 underline disabled:opacity-40" disabled={page === 1} onClick={() => setPage(page - 1)}>
                 Newer
               </button>
-              <button type="button" className="underline disabled:opacity-40" disabled={!list.data.hasMore} onClick={() => setPage(page + 1)}>
+              <button type="button" className="min-h-11 px-2 underline disabled:opacity-40" disabled={!list.data.hasMore} onClick={() => setPage(page + 1)}>
                 Older
               </button>
             </nav>

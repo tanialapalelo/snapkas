@@ -38,7 +38,12 @@ async function request<T>(path: string, schema: z.ZodType<T>, init?: RequestInit
 
 export const listCategories = () => request('/categories', z.array(category))
 
-const page = z.object({ transactions: z.array(transaction), hasMore: z.boolean() })
+const page = z.object({
+  transactions: z.array(transaction),
+  hasMore: z.boolean(),
+  /** Each day's total over the whole month, not only this page. */
+  dayTotals: z.record(z.string(), z.number().int()),
+})
 
 export const listTransactions = (month: string, pageNumber = 1) =>
   request(`/transactions?month=${month}&page=${pageNumber}`, page)
@@ -59,10 +64,10 @@ export const createTransaction = (body: Transaction) =>
     body: JSON.stringify(body),
   })
 
-export function extractPhoto(photo: Blob) {
+export function extractPhoto(photo: Blob, signal?: AbortSignal) {
   const form = new FormData()
   form.append('photo', photo, 'photo.jpg')
-  return request('/extractions', draft, { method: 'POST', body: form })
+  return request('/extractions', draft, { method: 'POST', body: form, signal })
 }
 
 const user = z.object({ id: z.string(), email: z.string() })

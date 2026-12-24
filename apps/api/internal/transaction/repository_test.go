@@ -111,6 +111,11 @@ func TestMonthBoundsPagingAndOwnership(t *testing.T) {
 		t.Errorf("paging: %d more=%v, then %d", len(first.Transactions), first.HasMore, len(second.Transactions))
 	}
 
+	// The day is split over both pages, and each still gets the whole total.
+	if want := first.DayTotals["2026-12-15"]; want >= 0 || second.DayTotals["2026-12-15"] != want ||
+		want != -first.Transactions[1].Amount*domain.Rupiah(transaction.PageSize) {
+		t.Errorf("day totals: %v then %v", first.DayTotals, second.DayTotals)
+	}
 	theirs := page.Transactions[0]
 	theirs.Amount = 1
 	if err := repo.Create(ctx, otherUser, theirs); err == nil {

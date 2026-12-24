@@ -1,6 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router'
+import { PhotoQueueProvider } from '../review/PhotoQueueProvider'
 import { DashboardScreen } from './DashboardScreen'
 
 afterEach(() => {
@@ -15,12 +17,16 @@ it('shows the numbers, with a negative left, and an empty month', async () => {
     if (url.startsWith('/api/summary')) {
       return json({ spent: 50000, income: 20000, left: -30000, top: [{ categoryId: 'c1', amount: 50000 }] })
     }
-    if (url.startsWith('/api/transactions')) return json({ transactions: [], hasMore: false })
+    if (url.startsWith('/api/transactions')) return json({ transactions: [], hasMore: false, dayTotals: {} })
     return json([{ id: 'c1', name: 'Food', type: 'expense', emoji: '🍜' }])
   })
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <DashboardScreen />
+      <MemoryRouter>
+        <PhotoQueueProvider>
+          <DashboardScreen />
+        </PhotoQueueProvider>
+      </MemoryRouter>
     </QueryClientProvider>,
   )
 

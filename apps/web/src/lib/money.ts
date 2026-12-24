@@ -16,3 +16,9 @@ export function parseRupiah(text: string): number | null {
   const amount = Number(match[1].replaceAll('.', ''))
   return Number.isSafeInteger(amount) && amount > 0 ? amount : null
 }
+
+/** Regroups what is being typed, so a filled amount can be extended without dots. */
+export function typedRupiah(text: string): string {
+  const digits = text.split(',')[0].replace(/\D/g, '').slice(0, 13)
+  return digits && formatRupiah(Number(digits))
+}

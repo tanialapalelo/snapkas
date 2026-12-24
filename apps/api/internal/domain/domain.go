@@ -36,6 +36,8 @@ type Transaction struct {
 type Page struct {
 	Transactions []Transaction `json:"transactions"`
 	HasMore      bool          `json:"hasMore"`
+	// DayTotals covers the whole month, since a day can span two pages.
+	DayTotals map[string]Rupiah `json:"dayTotals"`
 }
 
 // Limits of one transaction.

@@ -6,6 +6,8 @@ import { dayLabel } from '../../lib/month'
 type Props = {
   transactions: Transaction[]
   categories: Category[]
+  /** By date. A day can be split over two pages, so the rows cannot tell. */
+  dayTotals: Record<string, number>
   /** Extra controls under a row. */
   actions?: (transaction: Transaction) => ReactNode
 }
@@ -15,7 +17,7 @@ const signed = (t: Transaction) => (t.type === 'income' ? t.amount : -t.amount)
 const money = (amount: number) => `${amount > 0 ? '+' : ''}${formatRupiah(amount)}`
 
 /** Rows grouped by day, in the order given, with each day's total. */
-export function TransactionList({ transactions, categories, actions }: Props) {
+export function TransactionList({ transactions, categories, dayTotals, actions }: Props) {
   if (transactions.length === 0) return <p className="text-muted">Nothing saved yet.</p>
 
   const emojiOf = new Map(categories.map((category) => [category.id, category.emoji]))
@@ -28,7 +30,7 @@ export function TransactionList({ transactions, categories, actions }: Props) {
         <section key={date}>
           <h3 className="flex justify-between px-4 pb-1 text-xs text-muted">
             <span>{dayLabel(date)}</span>
-            <span className="amount">{money(rows.reduce((sum, t) => sum + signed(t), 0))}</span>
+            <span className="amount">{money(dayTotals[date] ?? 0)}</span>
           </h3>
           <ul className="divide-y divide-line rounded-xl bg-surface px-4">
             {rows.map((t) => (

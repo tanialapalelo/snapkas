@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { ApiError, type Category, type Transaction, type TransactionType } from '../../lib/api'
-import { formatRupiah, parseRupiah } from '../../lib/money'
+import { formatRupiah, parseRupiah, typedRupiah } from '../../lib/money'
 import { newId } from '../../lib/uuid'
 
 type Props = {
@@ -32,7 +32,9 @@ export function TransactionForm({ categories, onSave, initial, editing, doubtful
   const [type, setType] = useState<TransactionType>(initial?.type ?? 'expense')
   const [amount, setAmount] = useState(initial ? formatRupiah(initial.amount) : '')
   const [merchant, setMerchant] = useState(initial?.merchant ?? '')
-  const [date, setDate] = useState(initial?.date ?? today)
+  // Empty means today, asked on every render: a page left open overnight moves on.
+  const [chosenDate, setDate] = useState(initial?.date ?? '')
+  const date = chosenDate || today()
   const [chosenCategory, setCategory] = useState(initial?.categoryId ?? '')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -83,7 +85,7 @@ export function TransactionForm({ categories, onSave, initial, editing, doubtful
       </label>
       <label>
         Amount
-        <input {...check('amount')} inputMode="numeric" required value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <input {...check('amount')} inputMode="numeric" required value={amount} onChange={(e) => setAmount(typedRupiah(e.target.value))} />
       </label>
       <label>
         Merchant

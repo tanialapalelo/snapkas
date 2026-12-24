@@ -20,3 +20,9 @@ body {
   font-family: var(--font-ui);
   font-size: var(--fs-body);
 }
+
+/* Below 16px, iOS zooms the page each time a field is focused. */
+input,
+select {
+  font-size: max(16px, 1em);
+}

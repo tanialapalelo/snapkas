@@ -1,41 +1,38 @@
-import { useEffect, useRef, useState } from 'react'
-import { extractPhoto, type Draft } from '../../lib/api'
-import { createLimiter } from '../../lib/limiter'
-import { newId } from '../../lib/uuid'
-import { resizeImage } from '../../lib/resizeImage'
-
-const MAX_UPLOADS = 3
+import { createContext, useContext, useEffect, useRef } from 'react'
+import type { Draft, Transaction } from '../../lib/api'
 
 export type Card = { id: string; name: string } & (
   | { status: 'reading' }
   | { status: 'ready'; draft: Draft }
-  | { status: 'failed' }
+  | { status: 'failed'; reason: string }
 )
 
-/** One card per photo, added by picking, dropping or pasting. */
-export function usePhotoQueue() {
-  const [cards, setCards] = useState<Card[]>([])
-  const [run] = useState(() => createLimiter(MAX_UPLOADS))
+export type PhotoQueue = {
+  cards: Card[]
+  add: (files: Iterable<File>) => void
+  retry: (id: string) => void
+  /** Also stops the upload of a card that is still being read. */
+  remove: (id: string) => void
+  /** The entry confirmed last, to say where it went. */
+  saved: Transaction | null
+  confirmed: (id: string, transaction: Transaction) => void
+}
 
-  function add(files: Iterable<File>) {
-    for (const file of files) {
-      if (!file.type.startsWith('image/')) continue
-      const card = { id: newId(), name: file.name }
-      setCards((all) => [...all, { ...card, status: 'reading' }])
-      const update = (next: Card) => setCards((all) => all.map((c) => (c.id === card.id ? next : c)))
-      run(async () => extractPhoto(await resizeImage(file))).then(
-        (draft) => update({ ...card, status: 'ready', draft }),
-        () => update({ ...card, status: 'failed' }),
-      )
-    }
-  }
+export const PhotoQueueContext = createContext<PhotoQueue | null>(null)
 
+export function usePhotoQueue(): PhotoQueue {
+  const queue = useContext(PhotoQueueContext)
+  if (!queue) throw new Error('usePhotoQueue needs a PhotoQueueProvider')
+  return queue
+}
+
+/** Lets a drop or a paste anywhere on the page add photos. */
+export function useDropAndPaste(add: (files: Iterable<File>) => void) {
   const addRef = useRef(add)
   useEffect(() => {
     addRef.current = add
   })
 
-  // Drop and paste work anywhere on the page.
   useEffect(() => {
     const take = (event: Event, data: DataTransfer | null) => {
       if (!data?.files.length) return
@@ -55,8 +52,4 @@ export function usePhotoQueue() {
       window.removeEventListener('dragover', over)
     }
   }, [])
-
-  const remove = (id: string) => setCards((all) => all.filter((c) => c.id !== id))
-
-  return { cards, add, remove }
 }

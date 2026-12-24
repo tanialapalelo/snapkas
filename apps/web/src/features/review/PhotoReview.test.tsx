@@ -1,5 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router'
+import { PhotoQueueProvider } from './PhotoQueueProvider'
 import { PhotoReview } from './PhotoReview'
 
 vi.mock('../../lib/resizeImage', () => ({ resizeImage: (file: Blob) => Promise.resolve(file) }))
@@ -16,7 +19,15 @@ const read = () => Promise.resolve(new Response(JSON.stringify(draft)))
 
 function setUp() {
   const onSave = vi.fn(() => Promise.resolve())
-  render(<PhotoReview categories={categories} onSave={onSave} />)
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <PhotoQueueProvider>
+          <PhotoReview categories={categories} onSave={onSave} />
+        </PhotoQueueProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
   return onSave
 }
 
@@ -32,10 +43,14 @@ it('highlights only doubtful fields and confirms the edited values', async () =>
   expect(screen.getByLabelText('Merchant').getAttribute('aria-description')).toBeNull()
   expect(onSave).not.toHaveBeenCalled()
 
+  // A digit typed after the filled amount, as on a phone keypad with no dot.
+  fireEvent.change(amount, { target: { value: 'Rp 25.0000' } })
+  expect((amount as HTMLInputElement).value).toBe('Rp 250.000')
   fireEvent.change(amount, { target: { value: '30.000' } })
   fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
 
   await waitFor(() => expect(screen.queryByRole('article')).toBeNull())
+  expect(screen.getByRole('status').textContent).toContain('Saved Warung')
   expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ amount: 30000, source: 'GoPay', id: expect.any(String) }))
 })
 
@@ -50,6 +65,26 @@ it('turns only the failed photo into an empty manual card', async () => {
   expect(await broken.findByRole('alert')).toBeTruthy()
   expect(broken.getByLabelText<HTMLInputElement>('Amount').value).toBe('')
   expect((await good.findByLabelText<HTMLInputElement>('Amount')).value).toBe('Rp 25.000')
+})
+
+it('reads a failed photo again, and does not upload a discarded one', async () => {
+  let calls = 0
+  const signals: AbortSignal[] = []
+  vi.stubGlobal('fetch', (_url: string, init: RequestInit) => {
+    signals.push(init.signal as AbortSignal)
+    if (++calls === 1) return Promise.resolve(new Response('{"error":"too many photos"}', { status: 429 }))
+    return calls === 2 ? read() : new Promise(() => {})
+  })
+  setUp()
+  pick(photo('a.png'))
+  expect((await screen.findByRole('alert')).textContent).toContain('too many photos')
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  expect((await screen.findByLabelText<HTMLInputElement>('Merchant')).value).toBe('Warung')
+
+  pick(photo('b.png'))
+  await waitFor(() => expect(signals).toHaveLength(3))
+  fireEvent.click(within(screen.getByRole('article', { name: 'b.png' })).getByRole('button', { name: 'Discard' }))
+  expect(signals[2].aborted).toBe(true)
 })
 
 it('adds a card for a pasted or dropped image, not for text or other files', () => {

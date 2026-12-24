@@ -69,7 +69,33 @@ func (r *Repository) List(ctx context.Context, userID string, from time.Time, pa
 	if more {
 		list = list[:PageSize]
 	}
-	return domain.Page{Transactions: list, HasMore: more}, nil
+	totals, err := r.dayTotals(ctx, userID, from)
+	if err != nil {
+		return domain.Page{}, err
+	}
+	return domain.Page{Transactions: list, HasMore: more, DayTotals: totals}, nil
+}
+
+// dayTotals is income minus expenses for each date of the month.
+func (r *Repository) dayTotals(ctx context.Context, userID string, from time.Time) (map[string]domain.Rupiah, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT date::text, SUM(CASE WHEN type = 'income' THEN amount ELSE -amount END)::bigint
+		FROM transactions
+		WHERE user_id = $1 AND date >= $2 AND date < $3
+		GROUP BY date`, userID, from, from.AddDate(0, 1, 0))
+	if err != nil {
+		return nil, fmt.Errorf("query day totals: %w", err)
+	}
+	totals := map[string]domain.Rupiah{}
+	var date string
+	var total domain.Rupiah
+	if _, err := pgx.ForEachRow(rows, []any{&date, &total}, func() error {
+		totals[date] = total
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("read day totals: %w", err)
+	}
+	return totals, nil
 }
 
 // Month returns everything the user recorded in the month starting at from.

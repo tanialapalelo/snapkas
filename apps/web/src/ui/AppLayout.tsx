@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router'
+import { PhotoQueueProvider } from '../features/review/PhotoQueueProvider'
 import { useSession } from '../features/auth/useSession'
 
 const link = ({ isActive }: { isActive: boolean }) => `py-2 ${isActive ? 'font-semibold underline' : ''}`
@@ -22,7 +23,9 @@ export function AppLayout() {
           </button>
         </nav>
       </header>
-      <Outlet />
+      <PhotoQueueProvider>
+        <Outlet />
+      </PhotoQueueProvider>
     </main>
   )
 }
