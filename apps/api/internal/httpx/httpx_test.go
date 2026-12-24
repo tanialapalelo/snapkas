@@ -16,6 +16,14 @@ func (fp fakePinger) Ping(ctx context.Context) error {
 	return fp.err
 }
 
+// hungPinger never answers: it returns only when its context ends.
+type hungPinger struct{}
+
+func (hungPinger) Ping(ctx context.Context) error {
+	<-ctx.Done()
+	return ctx.Err()
+}
+
 func TestHealthHandler(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -24,6 +32,7 @@ func TestHealthHandler(t *testing.T) {
 	}{
 		{"database answers", fakePinger{err: nil}, http.StatusOK},
 		{"database is down", fakePinger{err: errors.New("down")}, http.StatusServiceUnavailable},
+		{"database hangs", hungPinger{}, http.StatusServiceUnavailable},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

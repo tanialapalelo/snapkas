@@ -7,9 +7,13 @@ import (
 	"snapkas/api/internal/config"
 	"snapkas/api/internal/httpx"
 	"strconv"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+// readHeaderTimeout stops a slow client from holding a connection open.
+const readHeaderTimeout = 10 * time.Second
 
 func main() {
 	cfg, err := config.Load()
@@ -24,9 +28,13 @@ func main() {
 	defer pool.Close()
 
 	mux := http.NewServeMux()
-	mux.Handle("/health", httpx.HealthHandler(pool))
-	err = http.ListenAndServe(":"+strconv.Itoa(cfg.Port), mux)
-	if err != nil {
+	mux.Handle("GET /health", httpx.HealthHandler(pool))
+	server := &http.Server{
+		Addr:              ":" + strconv.Itoa(cfg.Port),
+		Handler:           mux,
+		ReadHeaderTimeout: readHeaderTimeout,
+	}
+	if err := server.ListenAndServe(); err != nil {
 		log.Fatal(err)
 	}
 }
