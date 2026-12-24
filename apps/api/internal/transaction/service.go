@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"snapkas/api/internal/domain"
+	"snapkas/api/internal/report"
 )
 
 const (
@@ -33,6 +34,7 @@ var (
 type Store interface {
 	Create(ctx context.Context, userID string, t domain.Transaction) error
 	List(ctx context.Context, userID string, from time.Time, page int) (domain.Page, error)
+	Month(ctx context.Context, userID string, from time.Time) ([]domain.Transaction, error)
 	Update(ctx context.Context, userID string, t domain.Transaction) error
 	Delete(ctx context.Context, userID, id string) error
 	Categories(ctx context.Context, userID string) ([]domain.Category, error)
@@ -64,6 +66,19 @@ func (s *Service) List(ctx context.Context, userID, month string, page int) (dom
 		return domain.Page{}, fmt.Errorf("%w: page is out of range", ErrInvalid)
 	}
 	return s.store.List(ctx, userID, from, page)
+}
+
+// Summary totals one month.
+func (s *Service) Summary(ctx context.Context, userID, month string) (report.Summary, error) {
+	from, err := ParseMonth(month)
+	if err != nil {
+		return report.Summary{}, err
+	}
+	all, err := s.store.Month(ctx, userID, from)
+	if err != nil {
+		return report.Summary{}, err
+	}
+	return report.Summarize(all, from), nil
 }
 
 // Update replaces the user's transaction with the same ID.

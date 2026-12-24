@@ -10,6 +10,7 @@ import (
 
 	"snapkas/api/internal/auth"
 	"snapkas/api/internal/domain"
+	"snapkas/api/internal/report"
 	"snapkas/api/internal/transaction"
 )
 
@@ -23,6 +24,7 @@ type Transactions interface {
 	Update(ctx context.Context, userID string, t domain.Transaction) error
 	Delete(ctx context.Context, userID, id string) error
 	Categories(ctx context.Context, userID string) ([]domain.Category, error)
+	Summary(ctx context.Context, userID, month string) (report.Summary, error)
 }
 
 // RegisterTransactions adds the transaction routes, all for the signed-in user.
@@ -30,6 +32,10 @@ func RegisterTransactions(mux *http.ServeMux, guard Guard, service Transactions)
 	mux.HandleFunc("GET /categories", guard(func(w http.ResponseWriter, r *http.Request, user auth.User) {
 		list, err := service.Categories(r.Context(), user.ID)
 		respond(w, http.StatusOK, list, err)
+	}))
+	mux.HandleFunc("GET /summary", guard(func(w http.ResponseWriter, r *http.Request, user auth.User) {
+		summary, err := service.Summary(r.Context(), user.ID, r.URL.Query().Get("month"))
+		respond(w, http.StatusOK, summary, err)
 	}))
 	mux.HandleFunc("GET /transactions", guard(func(w http.ResponseWriter, r *http.Request, user auth.User) {
 		page := 1

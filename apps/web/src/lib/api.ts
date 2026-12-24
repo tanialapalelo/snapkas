@@ -85,3 +85,12 @@ export const currentUser = () =>
     if (error instanceof ApiError && error.status === 401) return null
     throw error
   })
+
+const summary = z.object({
+  spent: z.number().int(),
+  income: z.number().int(),
+  left: z.number().int(),
+  top: z.array(z.object({ categoryId: z.string(), amount: z.number().int() })),
+})
+
+export const getSummary = (month: string) => request(`/summary?month=${month}`, summary)

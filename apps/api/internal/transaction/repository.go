@@ -64,6 +64,23 @@ func (r *Repository) List(ctx context.Context, userID string, from time.Time, pa
 	return domain.Page{Transactions: list, HasMore: more}, nil
 }
 
+// Month returns everything the user recorded in the month starting at from.
+// One person's month is small; the summary needs all of it.
+func (r *Repository) Month(ctx context.Context, userID string, from time.Time) ([]domain.Transaction, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT id::text, type, amount, merchant, date::text, category_id::text, source
+		FROM transactions
+		WHERE user_id = $1 AND date >= $2 AND date < $3`, userID, from, from.AddDate(0, 1, 0))
+	if err != nil {
+		return nil, fmt.Errorf("query month: %w", err)
+	}
+	list, err := pgx.CollectRows(rows, pgx.RowToStructByPos[domain.Transaction])
+	if err != nil {
+		return nil, fmt.Errorf("read month: %w", err)
+	}
+	return list, nil
+}
+
 // Update rewrites the row with t.ID, only if it is the user's.
 func (r *Repository) Update(ctx context.Context, userID string, t domain.Transaction) error {
 	tag, err := r.pool.Exec(ctx, `
