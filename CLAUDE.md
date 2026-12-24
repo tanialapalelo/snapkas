@@ -10,12 +10,12 @@ A software factory builds snapkas: tickets are GitHub issues, and agents on GitH
 
 ## Stack (decided in the PRD, `issues/prd-v1.md`)
 - `apps/web`: React 19 + TypeScript (strict) + Vite, pnpm, oxlint. Tailwind CSS mapped from `tokens.css` (no shadcn), TanStack Query for server data, React Router, Zod to parse API responses. Tests: Vitest + Testing Library.
-- `apps/api`: **Go**, stdlib `net/http` (no framework), `handler → service → repository`, `pgx`, versioned SQL migrations, official Anthropic Go SDK (Claude Haiku 5.5, one request per photo, never auto-save). Tests: `go test`, table-driven, real Postgres for repositories, only Claude faked.
+- `apps/api`: **Go**, stdlib `net/http` (no framework), `handler → service → repository`, `pgx`, versioned SQL migrations, Claude Haiku through the Claude Code CLI on the maintainer's subscription, no API key (one run per photo, never auto-save). Tests: `go test`, table-driven, real Postgres for repositories, only Claude faked.
 - **Data/auth:** PostgreSQL in Docker Desktop. Money = `BIGINT` rupiah. Email + password, session cookie stored in Postgres, sign-up limited by `ALLOWED_EMAILS`. Photos are never stored. Idempotency = browser UUID as primary key.
 - **Hosting:** local first (phone over LAN). Tunnel/VPS comes after v1.
 - **Quality bar:** everything follows `docs/standards.md` (clean, maintainable, scalable design, efficient). The factory Reviewer checks it.
 - **Lean v1** (1–2 days of building). The vault's `Developments/Plan.md` (VPS, Nginx, Redis, payments, CI/CD) is the long-term vision, not v1. Out-of-scope list: PRD section 7.
-- Secrets (Claude API key) live on the server only, in `.env` (gitignored). Never in `apps/web`.
+- Secrets live on the server only, in `.env` (gitignored). Never in `apps/web`. The API needs `claude` installed and signed in on the same machine, so hosting it elsewhere needs a new decision.
 
 ## Feedback loop
 `make db && make check`. `make migrate` needs `DATABASE_URL` set.

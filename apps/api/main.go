@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	"net/http"
+	"os/exec"
 	"strconv"
 	"time"
 
@@ -40,7 +41,11 @@ func main() {
 	httpx.RegisterTransactions(mux, service, devUserID)
 	var extractor extraction.Extractor = extraction.Fake{}
 	if !cfg.FakeExtractor {
-		extractor = claude.New(cfg.AnthropicAPIKey)
+		command, err := exec.LookPath("claude")
+		if err != nil {
+			log.Fatal("the claude command is not installed: install Claude Code, or set EXTRACTOR=fake")
+		}
+		extractor = claude.New(command)
 	}
 	httpx.RegisterExtractions(mux, extractor, service, devUserID)
 	server := &http.Server{

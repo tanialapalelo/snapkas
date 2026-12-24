@@ -3,50 +3,61 @@ package claude_test
 import (
 	"context"
 	"errors"
-	"io"
-	"net/http"
-	"net/http/httptest"
-	"strings"
+	"os"
+	"path/filepath"
 	"testing"
-
-	"github.com/anthropics/anthropic-sdk-go/v2/option"
+	"time"
 
 	"snapkas/api/internal/claude"
 	"snapkas/api/internal/domain"
 	"snapkas/api/internal/extraction"
 )
 
-func TestExtract(t *testing.T) {
-	tests := []struct {
-		name, stopReason string
-		wantErr          error
-	}{
-		{"returns the text", "end_turn", nil},
-		{"cut off", "max_tokens", extraction.ErrUnreadable},
-		{"refused", "refusal", extraction.ErrUnreadable},
+// fakeCLI writes a script that stands in for the `claude` command.
+func fakeCLI(t *testing.T, script string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "claude")
+	if err := os.WriteFile(path, []byte("#!/bin/sh\n"+script+"\n"), 0o700); err != nil { //nolint:gosec // must be executable
+		t.Fatal(err)
 	}
+	return path
+}
+
+func TestExtract(t *testing.T) {
+	t.Setenv("ANTHROPIC_API_KEY", "must-not-reach-the-cli")
+	tests := []struct {
+		name, script, want string
+		wantErr            bool
+		unreadable         bool
+	}{
+		{name: "returns the structured answer", want: `{"a":1}`,
+			script: `echo '{"type":"system"}'; echo '{"type":"result","structured_output":{"a":1}}'`},
+		{name: "never passes an API key", want: `{"key":""}`,
+			script: `echo "{\"type\":\"result\",\"structured_output\":{\"key\":\"$ANTHROPIC_API_KEY\"}}"`},
+		{name: "usage limit", wantErr: true,
+			script: `echo '{"type":"result","is_error":true,"result":"usage limit reached"}'; exit 1`},
+		{name: "no answer", wantErr: true, unreadable: true, script: `echo '{"type":"result"}'`},
+		{name: "crash", wantErr: true, script: `echo boom >&2; exit 1`},
+	}
+	categories := []domain.Category{{Name: "Food", Type: domain.Expense}}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			var request string
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				body, _ := io.ReadAll(r.Body)
-				request = string(body)
-				w.Header().Set("Content-Type", "application/json")
-				_, _ = io.WriteString(w, `{"id":"m","type":"message","role":"assistant","model":"claude-haiku-5-5","stop_reason":"`+tc.stopReason+`","content":[{"type":"text","text":"{}"}],"usage":{"input_tokens":1,"output_tokens":1}}`)
-			}))
-			defer server.Close()
+			raw, err := claude.New(fakeCLI(t, "cat >/dev/null; "+tc.script)).Extract(context.Background(), []byte("img"), "image/jpeg", categories)
 
-			raw, err := claude.New("test", option.WithBaseURL(server.URL)).Extract(context.Background(), []byte("img"), "image/jpeg",
-				[]domain.Category{{Name: "Food", Type: domain.Expense}})
-
-			if !errors.Is(err, tc.wantErr) || (tc.wantErr == nil && string(raw) != "{}") {
+			if (err != nil) != tc.wantErr || errors.Is(err, extraction.ErrUnreadable) != tc.unreadable || string(raw) != tc.want {
 				t.Errorf("got %q, %v", raw, err)
 			}
-			for _, part := range []string{`"claude-haiku-5-5"`, `"image/jpeg"`, `"json_schema"`, "Food (expense)"} {
-				if !strings.Contains(request, part) {
-					t.Errorf("request lacks %s", part)
-				}
-			}
 		})
+	}
+}
+
+func TestExtractStopsAtTheDeadline(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+
+	_, err := claude.New(fakeCLI(t, "sleep 5")).Extract(ctx, nil, "image/jpeg", nil)
+
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("err = %v, want deadline exceeded", err)
 	}
 }

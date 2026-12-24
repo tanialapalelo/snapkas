@@ -14,8 +14,9 @@ import (
 
 const (
 	// maxPhotoBytes bounds an upload. The browser resizes to well under it.
-	maxPhotoBytes  = 5 << 20
-	extractTimeout = 30 * time.Second
+	maxPhotoBytes = 5 << 20
+	// The CLI takes a few seconds to start before it reads anything.
+	extractTimeout = 60 * time.Second
 )
 
 var photoTypes = []string{"image/jpeg", "image/png", "image/webp"}

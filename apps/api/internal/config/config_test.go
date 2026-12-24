@@ -16,7 +16,6 @@ func TestLoad_Errors(t *testing.T) {
 		{"missing port", map[string]string{"DATABASE_URL": "postgres://x"}, "PORT"},
 		{"port not a number", map[string]string{"DATABASE_URL": "postgres://x", "PORT": "abc"}, "PORT"},
 		{"port out of range", map[string]string{"DATABASE_URL": "postgres://x", "PORT": "70000"}, "PORT"},
-		{"no api key", map[string]string{"DATABASE_URL": "postgres://x", "PORT": "8080"}, "ANTHROPIC_API_KEY"},
 		{"unknown extractor", map[string]string{"DATABASE_URL": "postgres://x", "PORT": "8080", "EXTRACTOR": "gpt"}, "EXTRACTOR"},
 	}
 	for _, tt := range tests {
@@ -24,7 +23,6 @@ func TestLoad_Errors(t *testing.T) {
 			t.Setenv("DATABASE_URL", "")
 			t.Setenv("PORT", "")
 			t.Setenv("EXTRACTOR", "")
-			t.Setenv("ANTHROPIC_API_KEY", "")
 			for k, v := range tt.env {
 				t.Setenv(k, v)
 			}
@@ -43,12 +41,11 @@ func TestLoad_Valid(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://x")
 	t.Setenv("PORT", "8080")
 	t.Setenv("EXTRACTOR", "")
-	t.Setenv("ANTHROPIC_API_KEY", "key")
 	got, err := Load()
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	want := Config{DatabaseURL: "postgres://x", Port: 8080, AnthropicAPIKey: "key"}
+	want := Config{DatabaseURL: "postgres://x", Port: 8080}
 	if got != want {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
