@@ -4,10 +4,11 @@ import (
 	"context"
 	"log"
 	"net/http"
-	"snapkas/api/internal/config"
-	"snapkas/api/internal/httpx"
 	"strconv"
 	"time"
+
+	"snapkas/api/internal/config"
+	"snapkas/api/internal/httpx"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
