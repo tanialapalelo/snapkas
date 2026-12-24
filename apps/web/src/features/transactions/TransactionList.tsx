@@ -1,27 +1,49 @@
+import type { ReactNode } from 'react'
 import type { Category, Transaction } from '../../lib/api'
 import { formatRupiah } from '../../lib/money'
+import { dayLabel } from '../../lib/month'
 
-type Props = { transactions: Transaction[]; categories: Category[] }
+type Props = {
+  transactions: Transaction[]
+  categories: Category[]
+  /** Extra controls under a row. */
+  actions?: (transaction: Transaction) => ReactNode
+}
 
-export function TransactionList({ transactions, categories }: Props) {
+const signed = (t: Transaction) => (t.type === 'income' ? t.amount : -t.amount)
+
+const money = (amount: number) => `${amount > 0 ? '+' : ''}${formatRupiah(amount)}`
+
+/** Rows grouped by day, in the order given, with each day's total. */
+export function TransactionList({ transactions, categories, actions }: Props) {
   if (transactions.length === 0) return <p className="text-muted">Nothing saved yet.</p>
 
   const emojiOf = new Map(categories.map((category) => [category.id, category.emoji]))
+  const days = new Map<string, Transaction[]>()
+  for (const t of transactions) days.set(t.date, [...(days.get(t.date) ?? []), t])
+
   return (
-    <ul className="divide-y divide-line rounded-xl bg-surface px-4">
-      {transactions.map((t) => (
-        <li key={t.id} className="flex items-center gap-3 py-3">
-          <span aria-hidden>{emojiOf.get(t.categoryId)}</span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate">{t.merchant}</p>
-            <p className="text-xs text-muted">{t.date}</p>
-          </div>
-          <span className={`amount ${t.type === 'income' ? 'text-money-in' : ''}`}>
-            {t.type === 'income' ? '+' : ''}
-            {formatRupiah(t.type === 'income' ? t.amount : -t.amount)}
-          </span>
-        </li>
+    <div className="grid gap-4">
+      {[...days].map(([date, rows]) => (
+        <section key={date}>
+          <h3 className="flex justify-between px-4 pb-1 text-xs text-muted">
+            <span>{dayLabel(date)}</span>
+            <span className="amount">{money(rows.reduce((sum, t) => sum + signed(t), 0))}</span>
+          </h3>
+          <ul className="divide-y divide-line rounded-xl bg-surface px-4">
+            {rows.map((t) => (
+              <li key={t.id} className="py-3">
+                <div className="flex items-center gap-3">
+                  <span aria-hidden>{emojiOf.get(t.categoryId)}</span>
+                  <p className="min-w-0 flex-1 truncate">{t.merchant}</p>
+                  <span className={`amount ${t.type === 'income' ? 'text-money-in' : ''}`}>{money(signed(t))}</span>
+                </div>
+                {actions?.(t)}
+              </li>
+            ))}
+          </ul>
+        </section>
       ))}
-    </ul>
+    </div>
   )
 }

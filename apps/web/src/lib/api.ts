@@ -38,7 +38,19 @@ async function request<T>(path: string, schema: z.ZodType<T>, init?: RequestInit
 
 export const listCategories = () => request('/categories', z.array(category))
 
-export const listTransactions = () => request('/transactions', z.array(transaction))
+const page = z.object({ transactions: z.array(transaction), hasMore: z.boolean() })
+
+export const listTransactions = (month: string, pageNumber = 1) =>
+  request(`/transactions?month=${month}&page=${pageNumber}`, page)
+
+export const updateTransaction = (body: Transaction) =>
+  request(`/transactions/${body.id}`, transaction, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+
+export const deleteTransaction = (id: string) => request(`/transactions/${id}`, z.object({}), { method: 'DELETE' })
 
 export const createTransaction = (body: Transaction) =>
   request('/transactions', transaction, {

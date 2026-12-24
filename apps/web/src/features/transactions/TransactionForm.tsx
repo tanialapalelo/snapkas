@@ -9,6 +9,8 @@ type Props = {
   onSave: (transaction: Transaction) => Promise<unknown>
   /** What a photo said, to check before saving. */
   initial?: Omit<Transaction, 'id'>
+  /** The id of the row being edited. A new entry makes its own. */
+  editing?: string
   /** Field names the reader was not sure about. */
   doubtful?: string[]
   submitLabel?: string
@@ -24,9 +26,9 @@ function today(): string {
   return local.toISOString().slice(0, 10)
 }
 
-export function TransactionForm({ categories, onSave, initial, doubtful = [], submitLabel = 'Save' }: Props) {
+export function TransactionForm({ categories, onSave, initial, editing, doubtful = [], submitLabel = 'Save' }: Props) {
   // One id per entry: a retry or a double tap sends the same one.
-  const [id, setId] = useState(newId)
+  const [id, setId] = useState(() => editing ?? newId())
   const [type, setType] = useState<TransactionType>(initial?.type ?? 'expense')
   const [amount, setAmount] = useState(initial ? formatRupiah(initial.amount) : '')
   const [merchant, setMerchant] = useState(initial?.merchant ?? '')
@@ -57,9 +59,11 @@ export function TransactionForm({ categories, onSave, initial, doubtful = [], su
     setSaving(true)
     try {
       await onSave({ id, type, amount: rupiah, merchant, date, categoryId, source: initial?.source ?? '' })
-      setId(newId())
-      setAmount('')
-      setMerchant('')
+      if (!editing) {
+        setId(newId())
+        setAmount('')
+        setMerchant('')
+      }
     } catch {
       setError('Not saved. Try again.')
     } finally {

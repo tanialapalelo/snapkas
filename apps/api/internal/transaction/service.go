@@ -17,17 +17,24 @@ const (
 	maxTextLength = 100
 	// maxAmount keeps amounts exact in JavaScript numbers.
 	maxAmount = 1_000_000_000_000
+	maxPage   = 10_000
 )
 
 var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
 // ErrInvalid marks input the caller has to fix.
-var ErrInvalid = errors.New("invalid transaction")
+var (
+	ErrInvalid = errors.New("invalid transaction")
+	// ErrNotFound covers both a missing row and another user's row.
+	ErrNotFound = errors.New("transaction not found")
+)
 
 // Store keeps transactions, always per user.
 type Store interface {
 	Create(ctx context.Context, userID string, t domain.Transaction) error
-	List(ctx context.Context, userID string) ([]domain.Transaction, error)
+	List(ctx context.Context, userID string, from time.Time, page int) (domain.Page, error)
+	Update(ctx context.Context, userID string, t domain.Transaction) error
+	Delete(ctx context.Context, userID, id string) error
 	Categories(ctx context.Context, userID string) ([]domain.Category, error)
 }
 
@@ -47,9 +54,43 @@ func (s *Service) Create(ctx context.Context, userID string, t domain.Transactio
 	return s.store.Create(ctx, userID, t)
 }
 
-// List returns the user's latest transactions, newest first.
-func (s *Service) List(ctx context.Context, userID string) ([]domain.Transaction, error) {
-	return s.store.List(ctx, userID)
+// List returns one page of a month ("2026-12"), newest first. Pages start at 1.
+func (s *Service) List(ctx context.Context, userID, month string, page int) (domain.Page, error) {
+	from, err := ParseMonth(month)
+	if err != nil {
+		return domain.Page{}, err
+	}
+	if page < 1 || page > maxPage {
+		return domain.Page{}, fmt.Errorf("%w: page is out of range", ErrInvalid)
+	}
+	return s.store.List(ctx, userID, from, page)
+}
+
+// Update replaces the user's transaction with the same ID.
+func (s *Service) Update(ctx context.Context, userID string, t domain.Transaction) error {
+	t.Merchant = strings.TrimSpace(t.Merchant)
+	t.Source = strings.TrimSpace(t.Source)
+	if err := validate(t); err != nil {
+		return err
+	}
+	return s.store.Update(ctx, userID, t)
+}
+
+// Delete removes the user's transaction.
+func (s *Service) Delete(ctx context.Context, userID, id string) error {
+	if !uuidPattern.MatchString(id) {
+		return ErrNotFound
+	}
+	return s.store.Delete(ctx, userID, id)
+}
+
+// ParseMonth returns the first day of a "YYYY-MM" month.
+func ParseMonth(month string) (time.Time, error) {
+	from, err := time.Parse("2006-01", month)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("%w: month must be YYYY-MM", ErrInvalid)
+	}
+	return from, nil
 }
 
 // Categories returns the user's categories.

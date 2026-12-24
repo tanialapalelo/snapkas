@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"strconv"
 
 	"snapkas/api/internal/auth"
 	"snapkas/api/internal/domain"
@@ -18,7 +19,9 @@ const maxJSONBytes = 16 << 10
 // Transactions is what the handlers need from the business layer.
 type Transactions interface {
 	Create(ctx context.Context, userID string, t domain.Transaction) error
-	List(ctx context.Context, userID string) ([]domain.Transaction, error)
+	List(ctx context.Context, userID, month string, page int) (domain.Page, error)
+	Update(ctx context.Context, userID string, t domain.Transaction) error
+	Delete(ctx context.Context, userID, id string) error
 	Categories(ctx context.Context, userID string) ([]domain.Category, error)
 }
 
@@ -29,17 +32,37 @@ func RegisterTransactions(mux *http.ServeMux, guard Guard, service Transactions)
 		respond(w, http.StatusOK, list, err)
 	}))
 	mux.HandleFunc("GET /transactions", guard(func(w http.ResponseWriter, r *http.Request, user auth.User) {
-		list, err := service.List(r.Context(), user.ID)
+		page := 1
+		if text := r.URL.Query().Get("page"); text != "" {
+			page, _ = strconv.Atoi(text) // 0 is rejected by the service
+		}
+		list, err := service.List(r.Context(), user.ID, r.URL.Query().Get("month"), page)
 		respond(w, http.StatusOK, list, err)
 	}))
 	mux.HandleFunc("POST /transactions", guard(func(w http.ResponseWriter, r *http.Request, user auth.User) {
-		var t domain.Transaction
-		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBytes)).Decode(&t); err != nil {
-			writeJSON(w, http.StatusBadRequest, errorBody{"the request body is not a valid transaction"})
-			return
+		if t, ok := readTransaction(w, r); ok {
+			respond(w, http.StatusCreated, t, service.Create(r.Context(), user.ID, t))
 		}
-		respond(w, http.StatusCreated, t, service.Create(r.Context(), user.ID, t))
 	}))
+	mux.HandleFunc("PUT /transactions/{id}", guard(func(w http.ResponseWriter, r *http.Request, user auth.User) {
+		if t, ok := readTransaction(w, r); ok {
+			t.ID = r.PathValue("id")
+			respond(w, http.StatusOK, t, service.Update(r.Context(), user.ID, t))
+		}
+	}))
+	mux.HandleFunc("DELETE /transactions/{id}", guard(func(w http.ResponseWriter, r *http.Request, user auth.User) {
+		respond(w, http.StatusOK, struct{}{}, service.Delete(r.Context(), user.ID, r.PathValue("id")))
+	}))
+}
+
+// readTransaction decodes the body, or answers 400.
+func readTransaction(w http.ResponseWriter, r *http.Request) (domain.Transaction, bool) {
+	var t domain.Transaction
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBytes)).Decode(&t); err != nil {
+		writeJSON(w, http.StatusBadRequest, errorBody{"the request body is not a valid transaction"})
+		return t, false
+	}
+	return t, true
 }
 
 type errorBody struct {
@@ -55,6 +78,8 @@ func respond(w http.ResponseWriter, status int, body any, err error) {
 		writeJSON(w, http.StatusUnauthorized, errorBody{err.Error()})
 	case errors.Is(err, auth.ErrSignUpClosed):
 		writeJSON(w, http.StatusForbidden, errorBody{err.Error()})
+	case errors.Is(err, transaction.ErrNotFound):
+		writeJSON(w, http.StatusNotFound, errorBody{err.Error()})
 	case errors.Is(err, auth.ErrTooMany):
 		writeJSON(w, http.StatusTooManyRequests, errorBody{err.Error()})
 	case err != nil:

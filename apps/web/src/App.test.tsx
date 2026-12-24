@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import App from './App'
 
-beforeEach(() => window.history.pushState({}, '', '/me'))
+beforeEach(() => window.history.pushState({}, '', '/me/transactions'))
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
@@ -14,7 +14,8 @@ const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.
 /** A fake API. The first `failures` saves answer 500. */
 function fakeApi({ failures = 0, signedIn = true } = {}) {
   const sent: { id: string; amount: number }[] = []
-  const saved: unknown[] = []
+  const saved: { id: string }[] = []
+  const today = new Date().toLocaleDateString('sv-SE')
   let user = signedIn ? { id: 'u1', email: 'me@example.com' } : null
   vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
     if (url === '/api/me') return user ? json(user) : json({ error: 'not signed in' }, 401)
@@ -24,7 +25,11 @@ function fakeApi({ failures = 0, signedIn = true } = {}) {
       return json({})
     }
     if (url === '/api/categories') return json([food])
-    if (init?.method !== 'POST') return json(saved)
+    if (init?.method === 'DELETE') {
+      saved.splice(0, saved.length, ...saved.filter((t) => !url.endsWith(t.id)))
+      return json({})
+    }
+    if (init?.method !== 'POST') return json({ transactions: saved.map((t) => ({ ...t, date: today })), hasMore: false })
     const body = JSON.parse(String(init.body))
     sent.push(body)
     if (sent.length <= failures) return json({}, 500)
@@ -44,7 +49,7 @@ it('saves a transaction and lists it', async () => {
   const sent = fakeApi()
   render(<App />)
   await fillAndSave()
-  expect(await screen.findByText('−Rp 25.000')).toBeTruthy()
+  expect(await screen.findByText('−Rp 25.000', { selector: 'li span' })).toBeTruthy()
   expect(sent).toMatchObject([{ amount: 25000, merchant: 'Kopi', categoryId: 'c1' }])
 })
 
@@ -54,12 +59,22 @@ it('retries with the same id, then uses a new one for the next entry', async () 
   await fillAndSave()
   await screen.findByRole('alert')
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-  await screen.findByText('−Rp 25.000')
+  await screen.findByText('−Rp 25.000', { selector: 'li span' })
   await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy())
   await fillAndSave()
   await waitFor(() => expect(sent).toHaveLength(3))
   expect(sent[1].id).toBe(sent[0].id)
   expect(sent[2].id).not.toBe(sent[1].id)
+})
+
+it('deletes only after asking', async () => {
+  fakeApi()
+  render(<App />)
+  await fillAndSave()
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete Kopi' }))
+  expect(screen.getByText('Kopi')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
+  expect(await screen.findByText('Nothing saved yet.')).toBeTruthy()
 })
 
 it('sends a signed-out visitor to login, and back after logging out', async () => {

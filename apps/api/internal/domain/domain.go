@@ -31,3 +31,9 @@ type Transaction struct {
 	CategoryID string `json:"categoryId"`
 	Source     string `json:"source"`
 }
+
+// Page is one slice of a month's transactions.
+type Page struct {
+	Transactions []Transaction `json:"transactions"`
+	HasMore      bool          `json:"hasMore"`
+}

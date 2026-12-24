@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -13,7 +14,8 @@ import (
 )
 
 const (
-	listLimit           = 100
+	// PageSize is how many transactions one page holds.
+	PageSize            = 50
 	foreignKeyViolation = "23503"
 )
 
@@ -30,8 +32,7 @@ func (r *Repository) Create(ctx context.Context, userID string, t domain.Transac
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 		ON CONFLICT (id) DO NOTHING`,
 		t.ID, userID, t.Type, t.Amount, t.Merchant, t.Date, t.CategoryID, t.Source)
-	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) && pgErr.Code == foreignKeyViolation {
+	if isUnknownCategory(err) {
 		return fmt.Errorf("%w: unknown category for this type", ErrInvalid)
 	}
 	if err != nil {
@@ -40,22 +41,63 @@ func (r *Repository) Create(ctx context.Context, userID string, t domain.Transac
 	return nil
 }
 
-// List returns up to listLimit transactions of the user, newest first.
-func (r *Repository) List(ctx context.Context, userID string) ([]domain.Transaction, error) {
+// List returns a page of the month starting at from, newest first.
+func (r *Repository) List(ctx context.Context, userID string, from time.Time, page int) (domain.Page, error) {
+	// One row beyond the page says whether there is another.
 	rows, err := r.pool.Query(ctx, `
 		SELECT id::text, type, amount, merchant, date::text, category_id::text, source
 		FROM transactions
-		WHERE user_id = $1
-		ORDER BY date DESC, created_at DESC
-		LIMIT $2`, userID, listLimit)
+		WHERE user_id = $1 AND date >= $2 AND date < $3
+		ORDER BY date DESC, created_at DESC, id
+		LIMIT $4 OFFSET $5`, userID, from, from.AddDate(0, 1, 0), PageSize+1, (page-1)*PageSize)
 	if err != nil {
-		return nil, fmt.Errorf("query transactions: %w", err)
+		return domain.Page{}, fmt.Errorf("query transactions: %w", err)
 	}
 	list, err := pgx.CollectRows(rows, pgx.RowToStructByPos[domain.Transaction])
 	if err != nil {
-		return nil, fmt.Errorf("read transactions: %w", err)
+		return domain.Page{}, fmt.Errorf("read transactions: %w", err)
 	}
-	return list, nil
+	more := len(list) > PageSize
+	if more {
+		list = list[:PageSize]
+	}
+	return domain.Page{Transactions: list, HasMore: more}, nil
+}
+
+// Update rewrites the row with t.ID, only if it is the user's.
+func (r *Repository) Update(ctx context.Context, userID string, t domain.Transaction) error {
+	tag, err := r.pool.Exec(ctx, `
+		UPDATE transactions
+		SET type = $3, amount = $4, merchant = $5, date = $6, category_id = $7, source = $8
+		WHERE id = $1 AND user_id = $2`,
+		t.ID, userID, t.Type, t.Amount, t.Merchant, t.Date, t.CategoryID, t.Source)
+	if isUnknownCategory(err) {
+		return fmt.Errorf("%w: unknown category for this type", ErrInvalid)
+	}
+	if err != nil {
+		return fmt.Errorf("update transaction %s: %w", t.ID, err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// Delete removes the row, only if it is the user's.
+func (r *Repository) Delete(ctx context.Context, userID, id string) error {
+	tag, err := r.pool.Exec(ctx, `DELETE FROM transactions WHERE id = $1 AND user_id = $2`, id, userID)
+	if err != nil {
+		return fmt.Errorf("delete transaction %s: %w", id, err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+func isUnknownCategory(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == foreignKeyViolation
 }
 
 // Categories returns the user's categories, in a stable order.

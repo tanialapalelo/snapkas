@@ -1,36 +1,123 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createTransaction, listCategories, listTransactions } from '../../lib/api'
+import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { listCategories, listTransactions, type Category, type Transaction } from '../../lib/api'
+import { currentMonth } from '../../lib/month'
 import { LoadFailed } from '../../ui/LoadFailed'
-import { PhotoReview } from '../review/PhotoReview'
 import { TransactionForm } from './TransactionForm'
 import { TransactionList } from './TransactionList'
+import { useTransactionChanges } from './useTransactionChanges'
+
+/** The buttons of one row: edit, or delete after asking. */
+function RowActions({ transaction, categories }: { transaction: Transaction; categories: Category[] }) {
+  const { update, remove } = useTransactionChanges()
+  const [mode, setMode] = useState<'closed' | 'editing' | 'deleting'>('closed')
+  const button = 'min-h-11 underline'
+
+  if (mode === 'editing') {
+    return (
+      <div className="grid gap-2 pt-3">
+        <TransactionForm
+          categories={categories}
+          initial={transaction}
+          editing={transaction.id}
+          submitLabel="Save changes"
+          onSave={async (changed) => {
+            await update(changed)
+            setMode('closed')
+          }}
+        />
+        <button type="button" className={button} onClick={() => setMode('closed')}>
+          Cancel
+        </button>
+      </div>
+    )
+  }
+  return (
+    <div className="flex justify-end gap-4 text-sm text-muted">
+      {mode === 'deleting' ? (
+        <>
+          <span className="self-center">{remove.isError ? 'Not deleted.' : 'Delete this?'}</span>
+          <button type="button" className={`${button} text-error`} disabled={remove.isPending} onClick={() => remove.mutate(transaction.id)}>
+            Yes, delete
+          </button>
+          <button type="button" className={button} onClick={() => setMode('closed')}>
+            Keep
+          </button>
+        </>
+      ) : (
+        <>
+          <button type="button" className={button} aria-label={`Edit ${transaction.merchant}`} onClick={() => setMode('editing')}>
+            Edit
+          </button>
+          <button type="button" className={button} aria-label={`Delete ${transaction.merchant}`} onClick={() => setMode('deleting')}>
+            Delete
+          </button>
+        </>
+      )}
+    </div>
+  )
+}
 
 export function TransactionsScreen() {
-  const queryClient = useQueryClient()
+  const [month, setMonth] = useState(currentMonth)
+  const [page, setPage] = useState(1)
   const categories = useQuery({ queryKey: ['categories'], queryFn: listCategories })
-  const transactions = useQuery({ queryKey: ['transactions'], queryFn: listTransactions })
-  const create = useMutation({
-    mutationFn: createTransaction,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['transactions'] }),
-  })
+  const list = useQuery({ queryKey: ['transactions', month, page], queryFn: () => listTransactions(month, page) })
+  const { create } = useTransactionChanges()
 
-  if (categories.isError || transactions.isError) {
+  if (categories.isError || list.isError) {
     return (
       <LoadFailed
         onRetry={() => {
           void categories.refetch()
-          void transactions.refetch()
+          void list.refetch()
         }}
       />
     )
   }
-  if (!categories.data || !transactions.data) return <p className="text-muted">Loading…</p>
 
   return (
-    <div className="grid gap-8">
-      <PhotoReview categories={categories.data} onSave={create.mutateAsync} />
-      <TransactionForm categories={categories.data} onSave={create.mutateAsync} />
-      <TransactionList transactions={transactions.data} categories={categories.data} />
+    <div className="grid gap-6">
+      <label>
+        Month
+        <input
+          type="month"
+          className="h-11 w-full rounded-lg border border-line bg-surface px-3"
+          value={month}
+          onChange={(event) => {
+            if (!event.target.value) return
+            setMonth(event.target.value)
+            setPage(1)
+          }}
+        />
+      </label>
+      {!categories.data || !list.data ? (
+        <p className="text-muted">Loading…</p>
+      ) : (
+        <>
+          <TransactionList
+            transactions={list.data.transactions}
+            categories={categories.data}
+            actions={(t) => <RowActions transaction={t} categories={categories.data} />}
+          />
+          {(page > 1 || list.data.hasMore) && (
+            <nav className="flex justify-between">
+              <button type="button" className="underline disabled:opacity-40" disabled={page === 1} onClick={() => setPage(page - 1)}>
+                Newer
+              </button>
+              <button type="button" className="underline disabled:opacity-40" disabled={!list.data.hasMore} onClick={() => setPage(page + 1)}>
+                Older
+              </button>
+            </nav>
+          )}
+          <details className="rounded-xl bg-surface p-4">
+            <summary className="cursor-pointer font-semibold">Add by hand</summary>
+            <div className="pt-3">
+              <TransactionForm categories={categories.data} onSave={create} />
+            </div>
+          </details>
+        </>
+      )}
     </div>
   )
 }

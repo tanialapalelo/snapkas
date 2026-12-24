@@ -29,7 +29,10 @@ func TestTransactionRoutes(t *testing.T) {
 		want                     int
 		contains                 string
 	}{
-		{"empty list is an array", "GET", "/transactions", "", 200, "[]"},
+		{"empty month is an array", "GET", "/transactions?month=2026-12", "", 200, `"transactions":[]`},
+		{"no month", "GET", "/transactions", "", 400, "month"},
+		{"bad page", "GET", "/transactions?month=2026-12&page=x", "", 400, "page"},
+		{"delete unknown", "DELETE", "/transactions/00000000-0000-4000-8000-00000000000f", "", 404, "not found"},
 		{"categories are seeded", "GET", "/categories", "", 200, "Food \\u0026 drink"},
 		{"broken body", "POST", "/transactions", "{", 400, "error"},
 		{"invalid amount", "POST", "/transactions", `{"amount":0}`, 400, "error"},
@@ -55,7 +58,7 @@ func TestRoutesNeedASession(t *testing.T) {
 	RegisterTransactions(mux, NewGuard(accounts), nil)
 	RegisterExtractions(mux, nil, NewGuard(accounts), nil)
 
-	for _, route := range []string{"GET /me", "GET /categories", "GET /transactions", "POST /transactions", "POST /extractions"} {
+	for _, route := range []string{"GET /me", "GET /categories", "GET /transactions", "POST /transactions", "PUT /transactions/x", "DELETE /transactions/x", "POST /extractions"} {
 		method, path, _ := strings.Cut(route, " ")
 		for _, token := range []string{"", "made-up"} {
 			req := httptest.NewRequest(method, path, nil)
