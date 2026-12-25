@@ -13,6 +13,7 @@ import (
 	"snapkas/api/internal/claude"
 	"snapkas/api/internal/config"
 	"snapkas/api/internal/extraction"
+	"snapkas/api/internal/goal"
 	"snapkas/api/internal/httpx"
 	"snapkas/api/internal/report"
 	"snapkas/api/internal/transaction"
@@ -45,6 +46,7 @@ func main() {
 	httpx.RegisterAuth(mux, accounts)
 	service := transaction.NewService(transaction.NewRepository(pool))
 	httpx.RegisterTransactions(mux, guard, service)
+	httpx.RegisterGoals(mux, guard, goal.NewService(goal.NewRepository(pool)))
 	var model interface {
 		extraction.Extractor
 		report.Writer

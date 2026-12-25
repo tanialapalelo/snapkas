@@ -76,6 +76,31 @@ type Stats struct {
 	Categories []CategoryTotal `json:"categories"`
 }
 
+// Goal is something being saved for.
+type Goal struct {
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Target Rupiah `json:"target"`
+	// Due is the month it is wanted by, YYYY-MM, or empty.
+	Due string `json:"due"`
+	// Saved and Months follow from the deposits and are never written.
+	Saved  Rupiah      `json:"saved"`
+	Months []MonthSave `json:"months"`
+}
+
+// MonthSave is what went into a goal in one month.
+type MonthSave struct {
+	Month  string `json:"month"`
+	Amount Rupiah `json:"amount"`
+}
+
+// Deposit is one amount put towards a goal.
+type Deposit struct {
+	ID     string `json:"id"`
+	Amount Rupiah `json:"amount"`
+	Date   string `json:"date"`
+}
+
 // Limits of one transaction.
 const (
 	MaxTextLength = 100

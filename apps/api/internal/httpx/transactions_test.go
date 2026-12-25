@@ -65,9 +65,10 @@ func TestRoutesNeedASession(t *testing.T) {
 	RegisterAuth(mux, accounts)
 	RegisterTransactions(mux, NewGuard(accounts), nil)
 	RegisterExtractions(mux, nil, NewGuard(accounts), nil, NewBudget())
+	RegisterGoals(mux, NewGuard(accounts), nil)
 	RegisterReports(mux, nil, NewGuard(accounts), nil, NewBudget())
 
-	for _, route := range []string{"GET /me", "GET /categories", "GET /transactions", "GET /stats", "POST /transactions", "PUT /transactions/x", "DELETE /transactions/x", "POST /extractions", "POST /report-summary"} {
+	for _, route := range []string{"GET /me", "GET /categories", "GET /transactions", "GET /stats", "POST /transactions", "PUT /transactions/x", "DELETE /transactions/x", "POST /extractions", "POST /report-summary", "GET /goals", "PUT /goals/x", "DELETE /goals/x", "POST /goals/x/deposits", "DELETE /goals/x/deposits/y"} {
 		method, path, _ := strings.Cut(route, " ")
 		for _, token := range []string{"", "made-up"} {
 			req := httptest.NewRequest(method, path, nil)
