@@ -11,7 +11,6 @@ import (
 	"unicode/utf8"
 
 	"snapkas/api/internal/domain"
-	"snapkas/api/internal/report"
 )
 
 const (
@@ -30,8 +29,8 @@ var (
 // Store keeps transactions, always per user.
 type Store interface {
 	Create(ctx context.Context, userID string, t domain.Transaction) error
-	List(ctx context.Context, userID string, from time.Time, page int) (domain.Page, error)
-	Month(ctx context.Context, userID string, from time.Time) ([]domain.Transaction, error)
+	List(ctx context.Context, userID string, f domain.Filter, page int) (domain.Page, error)
+	Stats(ctx context.Context, userID string, from, to time.Time) (domain.Stats, error)
 	Update(ctx context.Context, userID string, t domain.Transaction) error
 	Delete(ctx context.Context, userID, id string) error
 	Categories(ctx context.Context, userID string) ([]domain.Category, error)
@@ -53,29 +52,38 @@ func (s *Service) Create(ctx context.Context, userID string, t domain.Transactio
 	return s.store.Create(ctx, userID, t)
 }
 
-// List returns one page of a month ("2026-12"), newest first. Pages start at 1.
-func (s *Service) List(ctx context.Context, userID, month string, page int) (domain.Page, error) {
-	from, err := ParseMonth(month)
+// Search is what a caller asks to see, as typed.
+type Search struct {
+	From, To, Query, Type, CategoryID string
+}
+
+// List returns one page of the matches, newest first. Pages start at 1.
+func (s *Service) List(ctx context.Context, userID string, search Search, page int) (domain.Page, error) {
+	from, to, err := ParseRange(search.From, search.To)
 	if err != nil {
 		return domain.Page{}, err
 	}
-	if page < 1 || page > maxPage {
+	f := domain.Filter{From: from, To: to, Query: strings.TrimSpace(search.Query), Type: domain.Type(search.Type), CategoryID: search.CategoryID}
+	switch {
+	case page < 1 || page > maxPage:
 		return domain.Page{}, fmt.Errorf("%w: page is out of range", ErrInvalid)
+	case utf8.RuneCountInString(f.Query) > domain.MaxTextLength:
+		return domain.Page{}, fmt.Errorf("%w: search is at most 100 characters", ErrInvalid)
+	case f.Type != "" && f.Type != domain.Expense && f.Type != domain.Income:
+		return domain.Page{}, fmt.Errorf("%w: type must be expense or income", ErrInvalid)
+	case f.CategoryID != "" && !uuidPattern.MatchString(f.CategoryID):
+		return domain.Page{}, fmt.Errorf("%w: unknown category", ErrInvalid)
 	}
-	return s.store.List(ctx, userID, from, page)
+	return s.store.List(ctx, userID, f, page)
 }
 
-// Summary totals one month.
-func (s *Service) Summary(ctx context.Context, userID, month string) (report.Summary, error) {
-	from, err := ParseMonth(month)
+// Stats totals a range of dates.
+func (s *Service) Stats(ctx context.Context, userID, from, to string) (domain.Stats, error) {
+	start, end, err := ParseRange(from, to)
 	if err != nil {
-		return report.Summary{}, err
+		return domain.Stats{}, err
 	}
-	all, err := s.store.Month(ctx, userID, from)
-	if err != nil {
-		return report.Summary{}, err
-	}
-	return report.Summarize(all, from), nil
+	return s.store.Stats(ctx, userID, start, end)
 }
 
 // Update replaces the user's transaction with the same ID.
@@ -96,13 +104,20 @@ func (s *Service) Delete(ctx context.Context, userID, id string) error {
 	return s.store.Delete(ctx, userID, id)
 }
 
-// ParseMonth returns the first day of a "YYYY-MM" month.
-func ParseMonth(month string) (time.Time, error) {
-	from, err := time.Parse("2006-01", month)
-	if err != nil {
-		return time.Time{}, fmt.Errorf("%w: month must be YYYY-MM", ErrInvalid)
+// maxDays is a leap year: the longest range any screen shows.
+const maxDays = 366
+
+// ParseRange reads two "YYYY-MM-DD" dates, both included.
+func ParseRange(from, to string) (time.Time, time.Time, error) {
+	start, errFrom := time.Parse(time.DateOnly, from)
+	end, errTo := time.Parse(time.DateOnly, to)
+	switch {
+	case errFrom != nil || errTo != nil:
+		return start, end, fmt.Errorf("%w: from and to must be YYYY-MM-DD", ErrInvalid)
+	case end.Before(start) || end.Sub(start) >= maxDays*24*time.Hour:
+		return start, end, fmt.Errorf("%w: a range is 1 to %d days", ErrInvalid, maxDays)
 	}
-	return from, nil
+	return start, end, nil
 }
 
 // Categories returns the user's categories.

@@ -38,15 +38,38 @@ async function request<T>(path: string, schema: z.ZodType<T>, init?: RequestInit
 
 export const listCategories = () => request('/categories', z.array(category))
 
+const amounts = z.object({ spent: z.number().int(), income: z.number().int() })
+export type Amounts = z.infer<typeof amounts>
+
 const page = z.object({
   transactions: z.array(transaction),
   hasMore: z.boolean(),
-  /** Each day's total over the whole month, not only this page. */
-  dayTotals: z.record(z.string(), z.number().int()),
+  /** Each day's totals over every match, not only this page. */
+  dayTotals: z.record(z.string(), amounts),
 })
 
-export const listTransactions = (month: string, pageNumber = 1) =>
-  request(`/transactions?month=${month}&page=${pageNumber}`, page)
+export type Search = {
+  from: string
+  to: string
+  q?: string
+  type?: TransactionType
+  category?: string
+  page?: number
+}
+
+export function listTransactions(search: Search) {
+  const query = new URLSearchParams()
+  for (const [key, value] of Object.entries(search)) if (value) query.set(key, String(value))
+  return request(`/transactions?${query}`, page)
+}
+
+const stats = z.object({
+  days: z.array(amounts.extend({ date: z.string() })),
+  categories: z.array(z.object({ categoryId: z.string(), amount: z.number().int() })),
+})
+export type Stats = z.infer<typeof stats>
+
+export const getStats = (from: string, to: string) => request(`/stats?from=${from}&to=${to}`, stats)
 
 export const updateTransaction = (body: Transaction) =>
   request(`/transactions/${body.id}`, transaction, {
@@ -91,11 +114,26 @@ export const currentUser = () =>
     throw error
   })
 
-const summary = z.object({
-  spent: z.number().int(),
-  income: z.number().int(),
-  left: z.number().int(),
-  top: z.array(z.object({ categoryId: z.string(), amount: z.number().int() })),
-})
+export const writeSummary = (body: { period: 'month' | 'year'; today: string }) =>
+  request('/report-summary', z.object({ summary: z.string() }), post(body))
 
-export const getSummary = (month: string) => request(`/summary?month=${month}`, summary)
+const goal = z.object({
+  id: z.string(),
+  name: z.string(),
+  target: z.number().int(),
+  /** "YYYY-MM", or empty. */
+  due: z.string(),
+  saved: z.number().int(),
+  months: z.array(z.object({ month: z.string(), amount: z.number().int() })),
+})
+export type Goal = z.infer<typeof goal>
+
+export const listGoals = () => request('/goals', z.array(goal))
+const nothing = z.object({})
+export const saveGoal = ({ id, name, target, due }: Pick<Goal, 'id' | 'name' | 'target' | 'due'>) =>
+  request(`/goals/${id}`, nothing, { ...post({ name, target, due }), method: 'PUT' })
+export const deleteGoal = (id: string) => request(`/goals/${id}`, nothing, { method: 'DELETE' })
+export const addDeposit = ({ goalId, ...deposit }: { goalId: string; id: string; amount: number; date: string }) =>
+  request(`/goals/${goalId}/deposits`, nothing, post(deposit))
+export const undoDeposit = ({ goalId, id }: { goalId: string; id: string }) =>
+  request(`/goals/${goalId}/deposits/${id}`, nothing, { method: 'DELETE' })

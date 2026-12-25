@@ -1,6 +1,8 @@
 // Package domain holds the types every layer shares.
 package domain
 
+import "time"
+
 // Rupiah is a whole number of rupiah. Money is never a float.
 type Rupiah int64
 
@@ -32,12 +34,71 @@ type Transaction struct {
 	Source     string `json:"source"`
 }
 
-// Page is one slice of a month's transactions.
+// Filter narrows a list to the dates From..To, both included.
+type Filter struct {
+	From, To time.Time
+	// Query matches the merchant, the source or the digits of the amount.
+	Query      string
+	Type       Type
+	CategoryID string
+}
+
+// Amounts is money out and money in.
+type Amounts struct {
+	Spent  Rupiah `json:"spent"`
+	Income Rupiah `json:"income"`
+}
+
+// Page is one slice of the transactions that match a filter.
 type Page struct {
 	Transactions []Transaction `json:"transactions"`
 	HasMore      bool          `json:"hasMore"`
-	// DayTotals covers the whole month, since a day can span two pages.
-	DayTotals map[string]Rupiah `json:"dayTotals"`
+	// DayTotals covers every match, since a day can span two pages.
+	DayTotals map[string]Amounts `json:"dayTotals"`
+}
+
+// Day is the totals of one date.
+type Day struct {
+	Date string `json:"date"`
+	Amounts
+}
+
+// CategoryTotal is what was spent in one category.
+type CategoryTotal struct {
+	CategoryID string `json:"categoryId"`
+	Amount     Rupiah `json:"amount"`
+}
+
+// Stats is a range of dates in numbers. Days without entries are left out, and
+// Categories holds expenses only, largest first.
+type Stats struct {
+	Days       []Day           `json:"days"`
+	Categories []CategoryTotal `json:"categories"`
+}
+
+// Goal is something being saved for.
+type Goal struct {
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Target Rupiah `json:"target"`
+	// Due is the month it is wanted by, YYYY-MM, or empty.
+	Due string `json:"due"`
+	// Saved and Months follow from the deposits and are never written.
+	Saved  Rupiah      `json:"saved"`
+	Months []MonthSave `json:"months"`
+}
+
+// MonthSave is what went into a goal in one month.
+type MonthSave struct {
+	Month  string `json:"month"`
+	Amount Rupiah `json:"amount"`
+}
+
+// Deposit is one amount put towards a goal.
+type Deposit struct {
+	ID     string `json:"id"`
+	Amount Rupiah `json:"amount"`
+	Date   string `json:"date"`
 }
 
 // Limits of one transaction.

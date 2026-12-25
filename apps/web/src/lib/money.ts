@@ -22,3 +22,11 @@ export function typedRupiah(text: string): string {
   const digits = text.split(',')[0].replace(/\D/g, '').slice(0, 13)
   return digits && formatRupiah(Number(digits))
 }
+
+/** "2,3 jt" or "450 rb", for chart labels. */
+export function shortRupiah(amount: number): string {
+  const size = Math.abs(amount)
+  const sign = amount < 0 ? '−' : ''
+  if (size >= 1_000_000) return `${sign}${(size / 1_000_000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} jt`
+  return `${sign}${Math.round(size / 1000)} rb`
+}

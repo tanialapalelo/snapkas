@@ -51,7 +51,7 @@ func TestPostExtraction(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			mux := http.NewServeMux()
-			RegisterExtractions(mux, tc.extractor, signedIn, stubTransactions{})
+			RegisterExtractions(mux, tc.extractor, signedIn, stubTransactions{}, NewBudget())
 			var body bytes.Buffer
 			form := multipart.NewWriter(&body)
 			part, err := form.CreateFormFile("photo", "a.jpg")

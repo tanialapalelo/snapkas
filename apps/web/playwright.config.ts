@@ -25,6 +25,6 @@ export default defineConfig({
         ALLOWED_EMAILS: ['a', 'b'].flatMap((n) => [`${n}-desktop@e2e.test`, `${n}-phone@e2e.test`]).join(','),
       },
     },
-    { command: 'pnpm dev --port 5190 --strictPort', url: WEB, env: { API_URL: API } },
+    { command: 'pnpm dev --port 5190 --strictPort --bypass-lock', url: WEB, env: { API_URL: API } },
   ],
 })
