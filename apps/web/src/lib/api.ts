@@ -113,3 +113,6 @@ export const currentUser = () =>
     if (error instanceof ApiError && error.status === 401) return null
     throw error
   })
+
+export const writeSummary = (body: { period: 'month' | 'year'; today: string }) =>
+  request('/report-summary', z.object({ summary: z.string() }), post(body))

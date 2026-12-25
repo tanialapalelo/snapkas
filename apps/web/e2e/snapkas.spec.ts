@@ -78,6 +78,12 @@ test('from landing to photo, edit, delete and log out', async ({ page }, info) =
   await expect(summary(page)).toContainText('Kept in')
   await shot(page, info.project.name, 'home-year')
 
+  await page.getByRole('link', { name: 'Report' }).click()
+  await expect(page.getByText('By category')).toBeVisible()
+  await page.getByRole('button', { name: 'Write a summary' }).click()
+  await expect(page.getByText('This is a sample summary')).toBeVisible()
+  await shot(page, info.project.name, 'report')
+
   await page.getByRole('link', { name: 'Activity' }).click()
   await page.getByLabel('Search shops or amounts').fill('warung')
   await expect(page.getByText('Studio')).toHaveCount(0)

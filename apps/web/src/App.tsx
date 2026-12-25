@@ -7,6 +7,7 @@ import { AuthForm } from './features/auth/AuthForm'
 import { RequireAuth } from './features/auth/RequireAuth'
 import { HomeScreen } from './features/home/HomeScreen'
 import { LandingPage } from './features/landing/LandingPage'
+import { ReportScreen } from './features/report/ReportScreen'
 import { CheckScreen } from './features/review/CheckScreen'
 import { createQueryClient } from './lib/queryClient'
 import { AppLayout } from './ui/AppLayout'
@@ -26,6 +27,7 @@ function App() {
               <Route path="/me/add" element={<AddScreen />} />
               <Route path="/me/check" element={<CheckScreen />} />
               <Route path="/me/activity" element={<ActivityScreen />} />
+              <Route path="/me/report" element={<ReportScreen />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

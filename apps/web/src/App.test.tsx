@@ -72,6 +72,17 @@ it('asks the API for what is searched and filtered', async () => {
   expect(searches.at(-1)?.get('q')).toBe('kopi')
 })
 
+it('reports the month, and writes a summary only when asked', async () => {
+  fakeApi({ rows: [kopi, pay] })
+  open('/me/report')
+  expect(await screen.findByText('By category')).toBeTruthy()
+  expect(screen.queryByText('You spent less than last month.')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Write a summary' }))
+  expect(await screen.findByText('You spent less than last month.')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'year' }))
+  expect(await screen.findByText(`Kept in ${today.slice(0, 4)}`)).toBeTruthy()
+})
+
 it('shows the landing page to a visitor, and the app to a signed-in user', async () => {
   fakeApi({ signedIn: false })
   open('/')

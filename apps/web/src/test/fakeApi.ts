@@ -54,6 +54,7 @@ export function fakeApi({ failures = 0, signedIn = true, rows = [], extract = ()
       return json({})
     }
     if (pathname === '/api/categories') return json(categories)
+    if (pathname === '/api/report-summary') return json({ summary: 'You spent less than last month.' })
     if (pathname === '/api/extractions') return extract(init!, ++reads)
     if (pathname === '/api/stats') {
       const list = within()
