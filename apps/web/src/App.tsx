@@ -5,6 +5,7 @@ import { ActivityScreen } from './features/activity/ActivityScreen'
 import { AddScreen } from './features/add/AddScreen'
 import { AuthForm } from './features/auth/AuthForm'
 import { RequireAuth } from './features/auth/RequireAuth'
+import { GoalsScreen } from './features/goals/GoalsScreen'
 import { HomeScreen } from './features/home/HomeScreen'
 import { LandingPage } from './features/landing/LandingPage'
 import { ReportScreen } from './features/report/ReportScreen'
@@ -28,6 +29,7 @@ function App() {
               <Route path="/me/check" element={<CheckScreen />} />
               <Route path="/me/activity" element={<ActivityScreen />} />
               <Route path="/me/report" element={<ReportScreen />} />
+              <Route path="/me/goals" element={<GoalsScreen />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

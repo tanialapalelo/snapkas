@@ -1,4 +1,4 @@
-import { ChartColumn, Gauge, List, ScanLine } from 'lucide-react'
+import { ChartColumn, Gauge, List, ScanLine, Target } from 'lucide-react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { PhotoQueueProvider } from '../features/review/PhotoQueueProvider'
 import { useDropAndPaste, usePhotoQueue } from '../features/review/usePhotoQueue'
@@ -39,6 +39,7 @@ export function AppLayout() {
           <NavLink to="/me/add" className="fab" aria-label="Scan a receipt or screenshot">
             <ScanLine aria-hidden size={28} strokeWidth={1.75} />
           </NavLink>
+          <Tab to="/me/goals" icon={Target} label="Goals" className="col-start-4" />
           <Tab to="/me/report" icon={ChartColumn} label="Report" className="col-start-5" />
         </nav>
       )}

@@ -6,6 +6,8 @@ import { dayOfMonth, daysInMonth, monthName, monthRange, today } from '../../lib
 import { useMoney } from '../../lib/mask'
 import { LoadFailed } from '../../ui/LoadFailed'
 import { Header } from '../../ui/Screen'
+import { reservedFor } from '../goals/pace'
+import { useGoals } from '../goals/useGoals'
 import { BarChart } from '../home/BarChart'
 import { barsOf, rangeOf, sum } from '../home/periods'
 import { change, cumulative, percent, sameDaysBefore } from './compare'
@@ -104,6 +106,7 @@ function MonthReport() {
   const thisMonth = useQuery(statsQuery(monthRange(month)))
   const lastMonth = useQuery(statsQuery(monthRange(beforeMonth)))
   const lastSoFar = useQuery(statsQuery(before))
+  const goals = useGoals()
 
   if (!thisMonth.data || !lastMonth.data || !lastSoFar.data) {
     const queries = [thisMonth, lastMonth, lastSoFar]
@@ -129,7 +132,7 @@ function MonthReport() {
         <CumulativeChart
           now={{ name: monthName(month), totals: cumulative(thisMonth.data.days, day) }}
           before={{ name: monthName(beforeMonth), totals: cumulative(lastMonth.data.days, daysInMonth(beforeMonth)) }}
-          room={sum(thisMonth.data.days).income}
+          room={Math.max(0, sum(thisMonth.data.days).income - reservedFor(goals.data ?? [], month))}
           days={daysInMonth(month)}
         />
         <p className="mt-2 flex flex-wrap gap-4 text-xs text-[var(--text-secondary)]">

@@ -83,6 +83,22 @@ it('reports the month, and writes a summary only when asked', async () => {
   expect(await screen.findByText(`Kept in ${today.slice(0, 4)}`)).toBeTruthy()
 })
 
+it('creates a goal, adds money to it and takes it back', async () => {
+  fakeApi()
+  open('/me/goals')
+  fireEvent.click(await screen.findByRole('button', { name: 'Create your first goal' }))
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Trip' } })
+  fireEvent.change(screen.getByLabelText('Target'), { target: { value: '2.000.000' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save goal' }))
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Add money' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Add to goal' }))
+  expect(await screen.findByText(/saved of Rp 2.000.000 · 25%/)).toBeTruthy()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  expect(await screen.findByText(/saved of Rp 2.000.000 · 0%/)).toBeTruthy()
+})
+
 it('shows the landing page to a visitor, and the app to a signed-in user', async () => {
   fakeApi({ signedIn: false })
   open('/')

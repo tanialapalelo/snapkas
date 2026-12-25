@@ -116,3 +116,24 @@ export const currentUser = () =>
 
 export const writeSummary = (body: { period: 'month' | 'year'; today: string }) =>
   request('/report-summary', z.object({ summary: z.string() }), post(body))
+
+const goal = z.object({
+  id: z.string(),
+  name: z.string(),
+  target: z.number().int(),
+  /** "YYYY-MM", or empty. */
+  due: z.string(),
+  saved: z.number().int(),
+  months: z.array(z.object({ month: z.string(), amount: z.number().int() })),
+})
+export type Goal = z.infer<typeof goal>
+
+export const listGoals = () => request('/goals', z.array(goal))
+const nothing = z.object({})
+export const saveGoal = ({ id, name, target, due }: Pick<Goal, 'id' | 'name' | 'target' | 'due'>) =>
+  request(`/goals/${id}`, nothing, { ...post({ name, target, due }), method: 'PUT' })
+export const deleteGoal = (id: string) => request(`/goals/${id}`, nothing, { method: 'DELETE' })
+export const addDeposit = ({ goalId, ...deposit }: { goalId: string; id: string; amount: number; date: string }) =>
+  request(`/goals/${goalId}/deposits`, nothing, post(deposit))
+export const undoDeposit = ({ goalId, id }: { goalId: string; id: string }) =>
+  request(`/goals/${goalId}/deposits/${id}`, nothing, { method: 'DELETE' })

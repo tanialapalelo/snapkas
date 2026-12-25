@@ -3,12 +3,15 @@ import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, CircleCheck, Lo
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { getStats, listCategories, listTransactions } from '../../lib/api'
-import { addMonths, dayLabel, dayOfMonth, daysInMonth, monthName, monthRange, today, weekday } from '../../lib/dates'
+import { addMonths, dayLabel, dayOfMonth, daysInMonth, monthName, monthRange, monthTitle, today, weekday } from '../../lib/dates'
 import { useMoney } from '../../lib/mask'
 import { CategoryIcon } from '../../ui/categoryIcon'
 import { LoadFailed } from '../../ui/LoadFailed'
 import { EyeButton, Header } from '../../ui/Screen'
 import { useSession } from '../auth/useSession'
+import { GoalBar } from '../goals/GoalBar'
+import { paceOf, progress, reservedFor } from '../goals/pace'
+import { useGoals } from '../goals/useGoals'
 import { usePhotoQueue } from '../review/usePhotoQueue'
 import { TransactionList } from '../transactions/TransactionList'
 import { BarChart, type Series } from './BarChart'
@@ -54,16 +57,16 @@ function DateStrip({ date, selected, incomeDays, onPick }: { date: string; selec
   )
 }
 
-function Advice({ view }: { view: Overview }) {
+function Advice({ view, goal }: { view: Overview; goal?: string }) {
   const { money } = useMoney()
   const { advice } = view
   if (advice.kind === 'daily') {
     return advice.amount > 0 ? (
       <>
-        Spend up to <b className="amount">{money(advice.amount)}</b> a day until the month ends.
+        Spend up to <b className="amount">{money(advice.amount)}</b> a day until the month ends{goal ? ` to keep ${goal} on time` : ''}.
       </>
     ) : (
-      <>This month's room is used up. Try to spend nothing more.</>
+      <>{goal ? `Nothing is left to spend if you want to keep ${goal} on time.` : "This month's room is used up. Try to spend nothing more."}</>
     )
   }
   if (advice.kind === 'within') return <>Within the room of {money(advice.room)}.</>
@@ -98,6 +101,7 @@ export function HomeScreen() {
   const shown = period === 'day' ? { from: date, to: date } : range
   const recent = useQuery({ queryKey: ['transactions', shown], queryFn: () => listTransactions(shown), placeholderData: keepPreviousData })
 
+  const goals = useGoals()
   const queries = [categories, inMonth, inRange, recent]
   if (!categories.data || !inMonth.data || !inRange.data || !recent.data) {
     return (
@@ -110,9 +114,12 @@ export function HomeScreen() {
   const days = inRange.data.days
   const totals = sum(period === 'day' ? days.filter((d) => d.date === date) : days)
   const monthTotals = sum(inMonth.data.days)
-  const view = overview({ period, date, now, range: totals, month: monthTotals, reserved: 0 })
+  // Goals that fail to load must not take the numbers away.
+  const reserved = reservedFor(goals.data ?? [], date.slice(0, 7))
+  const goal = goals.data?.[0]
+  const view = overview({ period, date, now, range: totals, month: monthTotals, reserved })
   const bars = barsOf(period, date, days, now)
-  const dailyRoom = period === 'year' ? 0 : Math.floor(Math.max(0, monthTotals.income) / daysInMonth(date.slice(0, 7)) / 1000) * 1000
+  const dailyRoom = period === 'year' ? 0 : Math.floor(Math.max(0, monthTotals.income - reserved) / daysInMonth(date.slice(0, 7)) / 1000) * 1000
   const categoryOf = new Map(categories.data.map((c) => [c.id, c]))
   const categoryTotals = period === 'day' ? inMonth.data.categories : inRange.data.categories
   const largest = categoryTotals[0]?.amount ?? 0
@@ -196,7 +203,7 @@ export function HomeScreen() {
                 </>
               )}
               <p className="text-sm">
-                <Advice view={view} />
+                <Advice view={view} goal={reserved > 0 ? goal?.name : undefined} />
               </p>
             </div>
             <dl className="grid grid-cols-2 gap-2">
@@ -249,6 +256,20 @@ export function HomeScreen() {
         </div>
 
         <div className="grid min-w-0 content-start gap-3">
+          {goal && (
+            <Link to="/me/goals" className="card grid gap-3">
+              <span className="flex items-center justify-between gap-3">
+                <b className="truncate">{goal.name}</b>
+                <span className="wide text-xl font-semibold">{Math.floor(progress(goal) * 100)}%</span>
+              </span>
+              <GoalBar share={progress(goal)} />
+              <span className="text-[13px] text-[var(--text-secondary)]">
+                {money(goal.saved)} saved of {money(goal.target)}
+                {goal.due && `, by ${monthTitle(goal.due)}`}.
+                {paceOf(goal, now.slice(0, 7)).late && <strong className="block font-medium text-[var(--accent-text)]">Behind at your average so far.</strong>}
+              </span>
+            </Link>
+          )}
           {categoryTotals.length > 0 && (
             <section className="card">
               <div className="card-h">

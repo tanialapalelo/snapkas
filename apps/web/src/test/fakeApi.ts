@@ -35,6 +35,9 @@ export function fakeApi({ failures = 0, signedIn = true, rows = [], extract = ()
   const sent: Row[] = []
   const searches: URLSearchParams[] = []
   let saved = [...rows]
+  type Goal = { id: string; name: string; target: number; due: string }
+  const goals: Goal[] = []
+  let deposits: { id: string; goalId: string; amount: number; date: string }[] = []
   let user = signedIn ? { id: 'u1', email: 'me@example.com' } : null
   let reads = 0
 
@@ -54,6 +57,22 @@ export function fakeApi({ failures = 0, signedIn = true, rows = [], extract = ()
       return json({})
     }
     if (pathname === '/api/categories') return json(categories)
+    if (pathname.startsWith('/api/goals')) {
+      const [, , , goalId, , depositId] = pathname.split('/')
+      if (init?.method === 'PUT') goals.push({ id: goalId, ...(JSON.parse(String(init.body)) as Omit<Goal, 'id'>) })
+      else if (init?.method === 'POST') deposits.push({ goalId, ...JSON.parse(String(init.body)) })
+      else if (init?.method === 'DELETE') deposits = deposits.filter((d) => d.id !== depositId)
+      else {
+        return json(
+          goals.map((g) => {
+            const mine = deposits.filter((d) => d.goalId === g.id)
+            const amount = mine.reduce((total, d) => total + d.amount, 0)
+            return { ...g, saved: amount, months: mine.length ? [{ month: today.slice(0, 7), amount }] : [] }
+          }),
+        )
+      }
+      return json({})
+    }
     if (pathname === '/api/report-summary') return json({ summary: 'You spent less than last month.' })
     if (pathname === '/api/extractions') return extract(init!, ++reads)
     if (pathname === '/api/stats') {
