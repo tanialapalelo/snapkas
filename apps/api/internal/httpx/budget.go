@@ -8,27 +8,29 @@ import (
 	"time"
 )
 
-// Every photo starts a CLI process and uses the maintainer's subscription.
+// Every photo or summary starts a CLI process and uses the maintainer's subscription.
 const (
 	maxReading    = 3
-	photosPerHour = 60
+	photosPerHour = 60 // summaries count too
 )
 
-var errPhotoLimit = errors.New("too many photos this hour, try again later")
+var errPhotoLimit = errors.New("too many requests to Claude this hour, try again later")
 
-type photoBudget struct {
+// Budget bounds how often Claude is asked.
+type Budget struct {
 	slots chan struct{}
 	mu    sync.Mutex
 	used  map[string][]time.Time
 }
 
-func newPhotoBudget() *photoBudget {
-	return &photoBudget{slots: make(chan struct{}, maxReading), used: map[string][]time.Time{}}
+// NewBudget returns an unused Budget.
+func NewBudget() *Budget {
+	return &Budget{slots: make(chan struct{}, maxReading), used: map[string][]time.Time{}}
 }
 
 // take counts one photo for user and waits for a free slot. The caller must
 // call release when the photo has been read.
-func (b *photoBudget) take(ctx context.Context, user string) (release func(), err error) {
+func (b *Budget) take(ctx context.Context, user string) (release func(), err error) {
 	if !b.count(user, time.Now()) {
 		return nil, errPhotoLimit
 	}
@@ -40,7 +42,7 @@ func (b *photoBudget) take(ctx context.Context, user string) (release func(), er
 	}
 }
 
-func (b *photoBudget) count(user string, now time.Time) bool {
+func (b *Budget) count(user string, now time.Time) bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	recent := slices.DeleteFunc(b.used[user], func(at time.Time) bool { return now.Sub(at) >= time.Hour })

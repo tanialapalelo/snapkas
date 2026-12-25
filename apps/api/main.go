@@ -14,6 +14,7 @@ import (
 	"snapkas/api/internal/config"
 	"snapkas/api/internal/extraction"
 	"snapkas/api/internal/httpx"
+	"snapkas/api/internal/report"
 	"snapkas/api/internal/transaction"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -44,15 +45,20 @@ func main() {
 	httpx.RegisterAuth(mux, accounts)
 	service := transaction.NewService(transaction.NewRepository(pool))
 	httpx.RegisterTransactions(mux, guard, service)
-	var extractor extraction.Extractor = extraction.Fake{}
+	var model interface {
+		extraction.Extractor
+		report.Writer
+	} = extraction.Fake{}
 	if !cfg.FakeExtractor {
 		command, err := exec.LookPath("claude")
 		if err != nil {
 			log.Fatal("the claude command is not installed: install Claude Code, or set EXTRACTOR=fake")
 		}
-		extractor = claude.New(command)
+		model = claude.New(command)
 	}
-	httpx.RegisterExtractions(mux, extractor, guard, service)
+	budget := httpx.NewBudget()
+	httpx.RegisterExtractions(mux, model, guard, service, budget)
+	httpx.RegisterReports(mux, model, guard, service, budget)
 	server := &http.Server{
 		Addr: net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.Port)),
 		// Refuses writes that another website makes the browser send.

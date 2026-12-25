@@ -23,8 +23,7 @@ const (
 var photoTypes = []string{"image/jpeg", "image/png", "image/webp"}
 
 // RegisterExtractions adds the photo route. The photo stays in memory.
-func RegisterExtractions(mux *http.ServeMux, extractor extraction.Extractor, guard Guard, service Transactions) {
-	budget := newPhotoBudget()
+func RegisterExtractions(mux *http.ServeMux, extractor extraction.Extractor, guard Guard, service Transactions, budget *Budget) {
 	mux.HandleFunc("POST /extractions", guard(func(w http.ResponseWriter, r *http.Request, user auth.User) {
 		photo, status := readPhoto(w, r)
 		if status != 0 {

@@ -61,3 +61,15 @@ func TestExtractStopsAtTheDeadline(t *testing.T) {
 		t.Errorf("err = %v, want deadline exceeded", err)
 	}
 }
+
+func TestWrite(t *testing.T) {
+	answer := `echo '{"type":"result","structured_output":{"summary":" You spent less. "}}'`
+	got, err := claude.New(fakeCLI(t, "cat >/dev/null; "+answer)).Write(context.Background(), "Spent 1")
+	if err != nil || got != "You spent less." {
+		t.Errorf("got %q, %v", got, err)
+	}
+	empty := `echo '{"type":"result","structured_output":{"summary":""}}'`
+	if _, err := claude.New(fakeCLI(t, "cat >/dev/null; "+empty)).Write(context.Background(), "x"); !errors.Is(err, extraction.ErrUnreadable) {
+		t.Errorf("empty summary: %v", err)
+	}
+}

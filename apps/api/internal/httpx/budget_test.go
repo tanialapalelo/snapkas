@@ -7,7 +7,7 @@ import (
 )
 
 func TestPhotoBudget(t *testing.T) {
-	budget := newPhotoBudget()
+	budget := NewBudget()
 	gone, cancel := context.WithCancel(context.Background())
 	cancel()
 

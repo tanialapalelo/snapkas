@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"snapkas/api/internal/auth"
+	"snapkas/api/internal/extraction"
 	"snapkas/api/internal/testdb"
 	"snapkas/api/internal/transaction"
 )
@@ -18,7 +19,9 @@ func TestTransactionRoutes(t *testing.T) {
 	mux := http.NewServeMux()
 	accounts := auth.NewService(auth.NewRepository(pool), []string{"a@example.com", "b@example.com"}, time.Now)
 	RegisterAuth(mux, accounts)
-	RegisterTransactions(mux, NewGuard(accounts), transaction.NewService(transaction.NewRepository(pool)))
+	service := transaction.NewService(transaction.NewRepository(pool))
+	RegisterTransactions(mux, NewGuard(accounts), service)
+	RegisterReports(mux, extraction.Fake{}, NewGuard(accounts), service, NewBudget())
 	_, token, err := accounts.SignUp(context.Background(), "a@example.com", "a long enough password")
 	if err != nil {
 		t.Fatal(err)
@@ -35,6 +38,8 @@ func TestTransactionRoutes(t *testing.T) {
 		{"range too long", "GET", "/stats?from=2025-01-01&to=2026-12-31", "", 400, "366"},
 		{"unknown type", "GET", "/transactions?from=2026-12-01&to=2026-12-31&type=x", "", 400, "type"},
 		{"bad page", "GET", "/transactions?from=2026-12-01&to=2026-12-31&page=x", "", 400, "page"},
+		{"summary", "POST", "/report-summary", `{"period":"month","today":"2026-12-17"}`, 200, "sample summary"},
+		{"summary of what", "POST", "/report-summary", `{"period":"week","today":"2026-12-17"}`, 400, "period"},
 		{"delete unknown", "DELETE", "/transactions/00000000-0000-4000-8000-00000000000f", "", 404, "not found"},
 		{"categories are seeded", "GET", "/categories", "", 200, "Food \\u0026 drink"},
 		{"broken body", "POST", "/transactions", "{", 400, "error"},
@@ -59,9 +64,10 @@ func TestRoutesNeedASession(t *testing.T) {
 	mux := http.NewServeMux()
 	RegisterAuth(mux, accounts)
 	RegisterTransactions(mux, NewGuard(accounts), nil)
-	RegisterExtractions(mux, nil, NewGuard(accounts), nil)
+	RegisterExtractions(mux, nil, NewGuard(accounts), nil, NewBudget())
+	RegisterReports(mux, nil, NewGuard(accounts), nil, NewBudget())
 
-	for _, route := range []string{"GET /me", "GET /categories", "GET /transactions", "GET /stats", "POST /transactions", "PUT /transactions/x", "DELETE /transactions/x", "POST /extractions"} {
+	for _, route := range []string{"GET /me", "GET /categories", "GET /transactions", "GET /stats", "POST /transactions", "PUT /transactions/x", "DELETE /transactions/x", "POST /extractions", "POST /report-summary"} {
 		method, path, _ := strings.Cut(route, " ")
 		for _, token := range []string{"", "made-up"} {
 			req := httptest.NewRequest(method, path, nil)
