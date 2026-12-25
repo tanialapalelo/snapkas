@@ -7,6 +7,11 @@ dist/
 .env.*
 !.env.example
 
+# local builds and test reports
+.dev/
+test-results/
+playwright-report/
+
 # factory working files
 .factory/
 qa-artifacts/

@@ -3,12 +3,18 @@ package main
 import (
 	"context"
 	"log"
+	"net"
 	"net/http"
+	"os/exec"
 	"strconv"
 	"time"
 
+	"snapkas/api/internal/auth"
+	"snapkas/api/internal/claude"
 	"snapkas/api/internal/config"
+	"snapkas/api/internal/extraction"
 	"snapkas/api/internal/httpx"
+	"snapkas/api/internal/transaction"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -30,10 +36,30 @@ func main() {
 
 	mux := http.NewServeMux()
 	mux.Handle("GET /health", httpx.HealthHandler(pool))
+	if len(cfg.AllowedEmails) == 0 {
+		log.Print("ALLOWED_EMAILS is empty: nobody can sign up")
+	}
+	accounts := auth.NewService(auth.NewRepository(pool), cfg.AllowedEmails, time.Now)
+	guard := httpx.NewGuard(accounts)
+	httpx.RegisterAuth(mux, accounts)
+	service := transaction.NewService(transaction.NewRepository(pool))
+	httpx.RegisterTransactions(mux, guard, service)
+	var extractor extraction.Extractor = extraction.Fake{}
+	if !cfg.FakeExtractor {
+		command, err := exec.LookPath("claude")
+		if err != nil {
+			log.Fatal("the claude command is not installed: install Claude Code, or set EXTRACTOR=fake")
+		}
+		extractor = claude.New(command)
+	}
+	httpx.RegisterExtractions(mux, extractor, guard, service)
 	server := &http.Server{
-		Addr:              ":" + strconv.Itoa(cfg.Port),
-		Handler:           mux,
+		Addr: net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.Port)),
+		// Refuses writes that another website makes the browser send.
+		Handler:           http.NewCrossOriginProtection().Handler(mux),
 		ReadHeaderTimeout: readHeaderTimeout,
+		ReadTimeout:       30 * time.Second,
+		IdleTimeout:       2 * time.Minute,
 	}
 	if err := server.ListenAndServe(); err != nil {
 		log.Fatal(err)

@@ -1,0 +1,55 @@
+import { createContext, useContext, useEffect, useRef } from 'react'
+import type { Draft, Transaction } from '../../lib/api'
+
+export type Card = { id: string; name: string } & (
+  | { status: 'reading' }
+  | { status: 'ready'; draft: Draft }
+  | { status: 'failed'; reason: string }
+)
+
+export type PhotoQueue = {
+  cards: Card[]
+  add: (files: Iterable<File>) => void
+  retry: (id: string) => void
+  /** Also stops the upload of a card that is still being read. */
+  remove: (id: string) => void
+  /** The entry confirmed last, to say where it went. */
+  saved: Transaction | null
+  confirmed: (id: string, transaction: Transaction) => void
+}
+
+export const PhotoQueueContext = createContext<PhotoQueue | null>(null)
+
+export function usePhotoQueue(): PhotoQueue {
+  const queue = useContext(PhotoQueueContext)
+  if (!queue) throw new Error('usePhotoQueue needs a PhotoQueueProvider')
+  return queue
+}
+
+/** Lets a drop or a paste anywhere on the page add photos. */
+export function useDropAndPaste(add: (files: Iterable<File>) => void) {
+  const addRef = useRef(add)
+  useEffect(() => {
+    addRef.current = add
+  })
+
+  useEffect(() => {
+    const take = (event: Event, data: DataTransfer | null) => {
+      if (!data?.files.length) return
+      event.preventDefault()
+      addRef.current(data.files)
+    }
+    const paste = (event: ClipboardEvent) => take(event, event.clipboardData)
+    const drop = (event: DragEvent) => take(event, event.dataTransfer)
+    // Without this the browser opens a dropped file instead.
+    const over = (event: DragEvent) => event.preventDefault()
+    window.addEventListener('paste', paste)
+    window.addEventListener('drop', drop)
+    window.addEventListener('dragover', over)
+    return () => {
+      window.removeEventListener('paste', paste)
+      window.removeEventListener('drop', drop)
+      window.removeEventListener('dragover', over)
+    }
+  }, [])
+}

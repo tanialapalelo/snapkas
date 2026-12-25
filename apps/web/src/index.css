@@ -1,4 +1,28 @@
+@import '../../../docs/design/tokens.css';
+@import 'tailwindcss';
+
+/* Tailwind names for the design tokens */
+@theme inline {
+  --color-page: var(--bg-page);
+  --color-surface: var(--bg-surface);
+  --color-ink: var(--text-primary);
+  --color-muted: var(--text-muted);
+  --color-line: var(--border-input);
+  --color-accent: var(--accent-fill);
+  --color-money-in: var(--money-in-text);
+  --color-error: var(--status-error);
+  --font-sans: var(--font-ui);
+}
+
 body {
-  margin: 0;
-  font-family: system-ui, sans-serif;
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: var(--fs-body);
+}
+
+/* Below 16px, iOS zooms the page each time a field is focused. */
+input,
+select {
+  font-size: max(16px, 1em);
 }

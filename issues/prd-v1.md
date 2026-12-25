@@ -45,7 +45,7 @@ Snapkas is a photo-first money tracker. I snap or drop several receipts and e-wa
 | Money | Rupiah only, `BIGINT` in Postgres, `int64` (`Rupiah`) in Go, `number` of whole rupiah in TS, no currency column | Rupiah has no decimals: no floats, safe for large values |
 | Auth | Email + password (argon2id or bcrypt), session cookie (`HttpOnly`, `SameSite=Lax`) with the session stored in Postgres; no JWT, refresh tokens or Google | Stateless API, least moving parts |
 | Sign-up gate | Email must be in env `ALLOWED_EMAILS` | Protects Claude credit once deployed |
-| AI call | Claude Haiku 5.5 (`claude-haiku-5-5`), official Anthropic Go SDK, one request per photo, image resized to about 1600 px in the browser, 2–3 requests in parallel, timeout on every call | A failed photo can't block others; about Rp 10 per scan |
+| AI call | Claude Haiku through the Claude Code CLI (`claude -p`) on the maintainer's own subscription, no API key (changed 2026-12-24). One run per photo, no tools, no saved session, image resized to about 1600 px, 2–3 in parallel, 60 s timeout | No extra cost; usage counts against the subscription limits |
 | AI output | Structured JSON: `type` (expense/income), `amount`, `merchant`, `date`, `category`, `source` (GoPay, BCA…) + `doubtful: []` field names. Validated server-side by `extraction.Parse`; invalid → manual card. No Sonnet retry | Never trust model output; keep v1 cheap |
 | Never auto-save | AI only returns a draft. A transaction exists only after the confirm request | AI can be wrong |
 | Images | Processed in memory, never written to disk or storage | Privacy, no storage to build |
