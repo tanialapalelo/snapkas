@@ -17,7 +17,10 @@ const (
 	otherUser = "00000000-0000-4000-8000-000000000002"
 )
 
-var december = time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+var december = domain.Filter{
+	From: time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
+	To:   time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC),
+}
 
 func sample(id, categoryID, date string) domain.Transaction {
 	return domain.Transaction{ID: id, Type: domain.Expense, Amount: 25000, Merchant: "Kopi", Date: date, CategoryID: categoryID}
@@ -112,8 +115,8 @@ func TestMonthBoundsPagingAndOwnership(t *testing.T) {
 	}
 
 	// The day is split over both pages, and each still gets the whole total.
-	if want := first.DayTotals["2026-12-15"]; want >= 0 || second.DayTotals["2026-12-15"] != want ||
-		want != -first.Transactions[1].Amount*domain.Rupiah(transaction.PageSize) {
+	want := domain.Amounts{Spent: first.Transactions[1].Amount * domain.Rupiah(transaction.PageSize)}
+	if first.DayTotals["2026-12-15"] != want || second.DayTotals["2026-12-15"] != want {
 		t.Errorf("day totals: %v then %v", first.DayTotals, second.DayTotals)
 	}
 	theirs := page.Transactions[0]
@@ -151,5 +154,58 @@ func TestMigrationsRunDownAndUpAgain(t *testing.T) {
 	}
 	if _, err := migrator.Up(ctx); err != nil {
 		t.Fatalf("up again: %v", err)
+	}
+}
+
+func TestFiltersAndStats(t *testing.T) {
+	ctx := context.Background()
+	pool := testdb.New(t)
+	repo := transaction.NewRepository(pool)
+	owner, err := auth.NewRepository(pool).CreateUser(ctx, "owner@example.com", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	food := categoryOf(t, repo, owner.ID, domain.Expense)
+	salary := categoryOf(t, repo, owner.ID, domain.Income)
+	coffee := sample("11111111-1111-4111-8111-111111111111", food, "2026-12-01")
+	coffee.Source = "GoPay"
+	pay := domain.Transaction{ID: "22222222-2222-4222-8222-222222222222", Type: domain.Income, Amount: 900000, Merchant: "Studio 54", Date: "2026-12-01", CategoryID: salary}
+	for _, tx := range []domain.Transaction{coffee, pay} {
+		if err := repo.Create(ctx, owner.ID, tx); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	for name, tc := range map[string]struct {
+		change func(*domain.Filter)
+		want   int
+	}{
+		"merchant, any case":   {func(f *domain.Filter) { f.Query = "kOp" }, 1},
+		"source":               {func(f *domain.Filter) { f.Query = "gopay" }, 1},
+		"amount with dots":     {func(f *domain.Filter) { f.Query = "Rp 25.000" }, 1},
+		"digit in a name only": {func(f *domain.Filter) { f.Query = "Studio 5" }, 1},
+		"no wildcard":          {func(f *domain.Filter) { f.Query = "%" }, 0},
+		"type":                 {func(f *domain.Filter) { f.Type = domain.Income }, 1},
+		"category":             {func(f *domain.Filter) { f.CategoryID = food }, 1},
+	} {
+		f := december
+		tc.change(&f)
+		page, err := repo.List(ctx, owner.ID, f, 1)
+		if err != nil || len(page.Transactions) != tc.want {
+			t.Errorf("%s: %d matches, %v, want %d", name, len(page.Transactions), err, tc.want)
+		}
+	}
+
+	stats, err := repo.Stats(ctx, owner.ID, december.From, december.To)
+	if err != nil {
+		t.Fatal(err)
+	}
+	day := domain.Day{Date: "2026-12-01", Amounts: domain.Amounts{Spent: 25000, Income: 900000}}
+	if len(stats.Days) != 1 || stats.Days[0] != day || len(stats.Categories) != 1 || stats.Categories[0].Amount != 25000 {
+		t.Errorf("stats = %+v", stats)
+	}
+	theirs, err := repo.Stats(ctx, otherUser, december.From, december.To)
+	if err != nil || len(theirs.Days) != 0 || len(theirs.Categories) != 0 {
+		t.Errorf("another user sees %+v, %v", theirs, err)
 	}
 }

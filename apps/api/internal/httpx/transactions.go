@@ -10,7 +10,6 @@ import (
 
 	"snapkas/api/internal/auth"
 	"snapkas/api/internal/domain"
-	"snapkas/api/internal/report"
 	"snapkas/api/internal/transaction"
 )
 
@@ -20,11 +19,11 @@ const maxJSONBytes = 16 << 10
 // Transactions is what the handlers need from the business layer.
 type Transactions interface {
 	Create(ctx context.Context, userID string, t domain.Transaction) error
-	List(ctx context.Context, userID, month string, page int) (domain.Page, error)
+	List(ctx context.Context, userID string, search transaction.Search, page int) (domain.Page, error)
 	Update(ctx context.Context, userID string, t domain.Transaction) error
 	Delete(ctx context.Context, userID, id string) error
 	Categories(ctx context.Context, userID string) ([]domain.Category, error)
-	Summary(ctx context.Context, userID, month string) (report.Summary, error)
+	Stats(ctx context.Context, userID, from, to string) (domain.Stats, error)
 }
 
 // RegisterTransactions adds the transaction routes, all for the signed-in user.
@@ -33,16 +32,18 @@ func RegisterTransactions(mux *http.ServeMux, guard Guard, service Transactions)
 		list, err := service.Categories(r.Context(), user.ID)
 		respond(w, http.StatusOK, list, err)
 	}))
-	mux.HandleFunc("GET /summary", guard(func(w http.ResponseWriter, r *http.Request, user auth.User) {
-		summary, err := service.Summary(r.Context(), user.ID, r.URL.Query().Get("month"))
-		respond(w, http.StatusOK, summary, err)
+	mux.HandleFunc("GET /stats", guard(func(w http.ResponseWriter, r *http.Request, user auth.User) {
+		stats, err := service.Stats(r.Context(), user.ID, r.URL.Query().Get("from"), r.URL.Query().Get("to"))
+		respond(w, http.StatusOK, stats, err)
 	}))
 	mux.HandleFunc("GET /transactions", guard(func(w http.ResponseWriter, r *http.Request, user auth.User) {
 		page := 1
 		if text := r.URL.Query().Get("page"); text != "" {
 			page, _ = strconv.Atoi(text) // 0 is rejected by the service
 		}
-		list, err := service.List(r.Context(), user.ID, r.URL.Query().Get("month"), page)
+		q := r.URL.Query()
+		search := transaction.Search{From: q.Get("from"), To: q.Get("to"), Query: q.Get("q"), Type: q.Get("type"), CategoryID: q.Get("category")}
+		list, err := service.List(r.Context(), user.ID, search, page)
 		respond(w, http.StatusOK, list, err)
 	}))
 	mux.HandleFunc("POST /transactions", guard(func(w http.ResponseWriter, r *http.Request, user auth.User) {

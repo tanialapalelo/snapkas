@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -49,15 +51,39 @@ func (r *Repository) Create(ctx context.Context, userID string, t domain.Transac
 	return nil
 }
 
-// List returns a page of the month starting at from, newest first.
-func (r *Repository) List(ctx context.Context, userID string, from time.Time, page int) (domain.Page, error) {
+// matching is the WHERE clause of every filtered read. Its arguments come from
+// filterArgs.
+const matching = `
+	WHERE user_id = $1 AND date >= $2 AND date <= $3
+		AND ($4 = '' OR type::text = $4)
+		AND ($5 = '' OR category_id::text = $5)
+		AND ($6 = '' OR strpos(lower(merchant), lower($6)) > 0 OR strpos(lower(source), lower($6)) > 0
+			OR ($7 <> '' AND strpos(amount::text, $7) > 0))`
+
+var amountSearch = regexp.MustCompile(`^(?i:rp)?[ .]*[0-9][0-9.]*$`)
+
+func filterArgs(userID string, f domain.Filter) []any {
+	// "25.000" and "Rp 25000" find the amount; a shop name with a digit does not.
+	digits := ""
+	if amountSearch.MatchString(f.Query) {
+		digits = strings.Map(func(r rune) rune {
+			if r >= '0' && r <= '9' {
+				return r
+			}
+			return -1
+		}, f.Query)
+	}
+	return []any{userID, f.From, f.To, string(f.Type), f.CategoryID, f.Query, digits}
+}
+
+// List returns a page of the matching transactions, newest first.
+func (r *Repository) List(ctx context.Context, userID string, f domain.Filter, page int) (domain.Page, error) {
 	// One row beyond the page says whether there is another.
 	rows, err := r.pool.Query(ctx, `
 		SELECT id::text, type, amount, merchant, date::text, category_id::text, source
-		FROM transactions
-		WHERE user_id = $1 AND date >= $2 AND date < $3
+		FROM transactions`+matching+`
 		ORDER BY date DESC, created_at DESC, id
-		LIMIT $4 OFFSET $5`, userID, from, from.AddDate(0, 1, 0), PageSize+1, (page-1)*PageSize)
+		LIMIT $8 OFFSET $9`, append(filterArgs(userID, f), PageSize+1, (page-1)*PageSize)...)
 	if err != nil {
 		return domain.Page{}, fmt.Errorf("query transactions: %w", err)
 	}
@@ -69,50 +95,59 @@ func (r *Repository) List(ctx context.Context, userID string, from time.Time, pa
 	if more {
 		list = list[:PageSize]
 	}
-	totals, err := r.dayTotals(ctx, userID, from)
+	days, err := r.days(ctx, userID, f)
 	if err != nil {
 		return domain.Page{}, err
+	}
+	totals := make(map[string]domain.Amounts, len(days))
+	for _, day := range days {
+		totals[day.Date] = day.Amounts
 	}
 	return domain.Page{Transactions: list, HasMore: more, DayTotals: totals}, nil
 }
 
-// dayTotals is income minus expenses for each date of the month.
-func (r *Repository) dayTotals(ctx context.Context, userID string, from time.Time) (map[string]domain.Rupiah, error) {
+// days totals each date that has a matching transaction, oldest first.
+func (r *Repository) days(ctx context.Context, userID string, f domain.Filter) ([]domain.Day, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT date::text, SUM(CASE WHEN type = 'income' THEN amount ELSE -amount END)::bigint
-		FROM transactions
-		WHERE user_id = $1 AND date >= $2 AND date < $3
-		GROUP BY date`, userID, from, from.AddDate(0, 1, 0))
+		SELECT date::text,
+			COALESCE(SUM(amount) FILTER (WHERE type = 'expense'), 0)::bigint,
+			COALESCE(SUM(amount) FILTER (WHERE type = 'income'), 0)::bigint
+		FROM transactions`+matching+`
+		GROUP BY date ORDER BY date`, filterArgs(userID, f)...)
 	if err != nil {
 		return nil, fmt.Errorf("query day totals: %w", err)
 	}
-	totals := map[string]domain.Rupiah{}
-	var date string
-	var total domain.Rupiah
-	if _, err := pgx.ForEachRow(rows, []any{&date, &total}, func() error {
-		totals[date] = total
-		return nil
-	}); err != nil {
+	days, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (domain.Day, error) {
+		var d domain.Day
+		err := row.Scan(&d.Date, &d.Spent, &d.Income)
+		return d, err
+	})
+	if err != nil {
 		return nil, fmt.Errorf("read day totals: %w", err)
 	}
-	return totals, nil
+	return days, nil
 }
 
-// Month returns everything the user recorded in the month starting at from.
-// One person's month is small; the summary needs all of it.
-func (r *Repository) Month(ctx context.Context, userID string, from time.Time) ([]domain.Transaction, error) {
+// Stats totals the dates from..to by day and by category.
+func (r *Repository) Stats(ctx context.Context, userID string, from, to time.Time) (domain.Stats, error) {
+	days, err := r.days(ctx, userID, domain.Filter{From: from, To: to})
+	if err != nil {
+		return domain.Stats{}, err
+	}
+	// Ties are broken by id, so the order never changes between requests.
 	rows, err := r.pool.Query(ctx, `
-		SELECT id::text, type, amount, merchant, date::text, category_id::text, source
+		SELECT category_id::text, SUM(amount)::bigint AS total
 		FROM transactions
-		WHERE user_id = $1 AND date >= $2 AND date < $3`, userID, from, from.AddDate(0, 1, 0))
+		WHERE user_id = $1 AND date >= $2 AND date <= $3 AND type = 'expense'
+		GROUP BY category_id ORDER BY total DESC, category_id`, userID, from, to)
 	if err != nil {
-		return nil, fmt.Errorf("query month: %w", err)
+		return domain.Stats{}, fmt.Errorf("query category totals: %w", err)
 	}
-	list, err := pgx.CollectRows(rows, pgx.RowToStructByPos[domain.Transaction])
+	categories, err := pgx.CollectRows(rows, pgx.RowToStructByPos[domain.CategoryTotal])
 	if err != nil {
-		return nil, fmt.Errorf("read month: %w", err)
+		return domain.Stats{}, fmt.Errorf("read category totals: %w", err)
 	}
-	return list, nil
+	return domain.Stats{Days: days, Categories: categories}, nil
 }
 
 // Update rewrites the row with t.ID, only if it is the user's.

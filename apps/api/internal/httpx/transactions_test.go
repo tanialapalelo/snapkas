@@ -29,10 +29,12 @@ func TestTransactionRoutes(t *testing.T) {
 		want                     int
 		contains                 string
 	}{
-		{"empty month is an array", "GET", "/transactions?month=2026-12", "", 200, `"transactions":[]`},
-		{"summary of an empty month", "GET", "/summary?month=2026-12", "", 200, `"left":0,"top":[]`},
-		{"no month", "GET", "/transactions", "", 400, "month"},
-		{"bad page", "GET", "/transactions?month=2026-12&page=x", "", 400, "page"},
+		{"empty month is an array", "GET", "/transactions?from=2026-12-01&to=2026-12-31", "", 200, `"transactions":[]`},
+		{"stats of an empty month", "GET", "/stats?from=2026-12-01&to=2026-12-31", "", 200, `{"days":[],"categories":[]}`},
+		{"no range", "GET", "/transactions", "", 400, "from"},
+		{"range too long", "GET", "/stats?from=2025-01-01&to=2026-12-31", "", 400, "366"},
+		{"unknown type", "GET", "/transactions?from=2026-12-01&to=2026-12-31&type=x", "", 400, "type"},
+		{"bad page", "GET", "/transactions?from=2026-12-01&to=2026-12-31&page=x", "", 400, "page"},
 		{"delete unknown", "DELETE", "/transactions/00000000-0000-4000-8000-00000000000f", "", 404, "not found"},
 		{"categories are seeded", "GET", "/categories", "", 200, "Food \\u0026 drink"},
 		{"broken body", "POST", "/transactions", "{", 400, "error"},
@@ -59,7 +61,7 @@ func TestRoutesNeedASession(t *testing.T) {
 	RegisterTransactions(mux, NewGuard(accounts), nil)
 	RegisterExtractions(mux, nil, NewGuard(accounts), nil)
 
-	for _, route := range []string{"GET /me", "GET /categories", "GET /transactions", "GET /summary", "POST /transactions", "PUT /transactions/x", "DELETE /transactions/x", "POST /extractions"} {
+	for _, route := range []string{"GET /me", "GET /categories", "GET /transactions", "GET /stats", "POST /transactions", "PUT /transactions/x", "DELETE /transactions/x", "POST /extractions"} {
 		method, path, _ := strings.Cut(route, " ")
 		for _, token := range []string{"", "made-up"} {
 			req := httptest.NewRequest(method, path, nil)
