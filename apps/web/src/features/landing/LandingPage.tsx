@@ -1,4 +1,5 @@
 import { Link, Navigate } from 'react-router'
+import { Wordmark } from '../../ui/Wordmark'
 import { useSession } from '../auth/useSession'
 
 const steps = [
@@ -12,29 +13,32 @@ export function LandingPage() {
   if (me.data) return <Navigate to="/me" replace />
 
   return (
-    <main className="mx-auto grid max-w-md gap-8 px-4 py-12">
-      <header className="grid gap-3">
-        <p className="font-semibold">Snapkas</p>
-        <h1 className="text-4xl font-bold">Snap it. Done.</h1>
-        <p className="text-muted">Keep track of your money without typing it all in.</p>
+    <main className="mx-auto grid max-w-md gap-10 px-6 py-6 md:max-w-3xl">
+      <header className="flex items-center justify-between">
+        <Wordmark />
+        <Link className="link grid place-items-center" to="/login">
+          Log in
+        </Link>
       </header>
-      <ol className="grid gap-3">
-        {steps.map(([title, text]) => (
-          <li key={title} className="rounded-xl bg-surface p-4">
+      <div className="grid gap-4">
+        <h1 className="wide text-[40px] leading-[1.02] font-semibold">Snap it. Done.</h1>
+        <p className="text-lg text-[var(--text-secondary)]">Keep track of your money without typing it all in.</p>
+        <Link className="btn btn-primary justify-self-start px-6!" to="/signup">
+          Sign up
+        </Link>
+      </div>
+      <ol className="grid gap-5 md:grid-cols-3">
+        {steps.map(([title, text], i) => (
+          <li key={title} className="grid grid-cols-[36px_minmax(0,1fr)] gap-x-4 gap-y-1">
+            <span aria-hidden className="row-span-2 grid size-9 place-items-center rounded-xl bg-accent font-semibold">
+              {i + 1}
+            </span>
             <h2 className="font-semibold">{title}</h2>
-            <p className="text-muted">{text}</p>
+            <p className="text-sm text-[var(--text-secondary)]">{text}</p>
           </li>
         ))}
       </ol>
-      <div className="grid gap-3 text-center">
-        <Link className="grid h-13 place-items-center rounded-full bg-accent font-semibold" to="/signup">
-          Sign up
-        </Link>
-        <Link className="underline" to="/login">
-          Log in
-        </Link>
-      </div>
-      <p className="text-center text-xs text-muted">
+      <p className="text-xs text-muted">
         Your photos are sent to Claude to be read and are not stored by Snapkas. Only what you confirm is saved.
       </p>
     </main>

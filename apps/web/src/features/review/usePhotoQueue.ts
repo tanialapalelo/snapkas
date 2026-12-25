@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useRef } from 'react'
 import type { Draft, Transaction } from '../../lib/api'
 
-export type Card = { id: string; name: string } & (
+/** preview is an object URL of the photo, empty where the browser has none. */
+export type Card = { id: string; name: string; preview: string } & (
   | { status: 'reading' }
   | { status: 'ready'; draft: Draft }
   | { status: 'failed'; reason: string }
@@ -9,12 +10,13 @@ export type Card = { id: string; name: string } & (
 
 export type PhotoQueue = {
   cards: Card[]
-  add: (files: Iterable<File>) => void
+  /** Returns how many photos it took. */
+  add: (files: Iterable<File>) => number
   retry: (id: string) => void
   /** Also stops the upload of a card that is still being read. */
   remove: (id: string) => void
-  /** The entry confirmed last, to say where it went. */
-  saved: Transaction | null
+  /** Confirmed since photos were last added, to say what was filed. */
+  saved: Transaction[]
   confirmed: (id: string, transaction: Transaction) => void
 }
 
@@ -27,7 +29,7 @@ export function usePhotoQueue(): PhotoQueue {
 }
 
 /** Lets a drop or a paste anywhere on the page add photos. */
-export function useDropAndPaste(add: (files: Iterable<File>) => void) {
+export function useDropAndPaste(add: (files: Iterable<File>) => unknown) {
   const addRef = useRef(add)
   useEffect(() => {
     addRef.current = add
@@ -53,3 +55,6 @@ export function useDropAndPaste(add: (files: Iterable<File>) => void) {
     }
   }, [])
 }
+
+/** How many photos one round can hold. */
+export const MAX_CARDS = 10

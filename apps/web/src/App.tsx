@@ -1,11 +1,13 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { ActivityScreen } from './features/activity/ActivityScreen'
+import { AddScreen } from './features/add/AddScreen'
 import { AuthForm } from './features/auth/AuthForm'
 import { RequireAuth } from './features/auth/RequireAuth'
-import { DashboardScreen } from './features/dashboard/DashboardScreen'
+import { HomeScreen } from './features/home/HomeScreen'
 import { LandingPage } from './features/landing/LandingPage'
-import { TransactionsScreen } from './features/transactions/TransactionsScreen'
+import { CheckScreen } from './features/review/CheckScreen'
 import { createQueryClient } from './lib/queryClient'
 import { AppLayout } from './ui/AppLayout'
 
@@ -20,8 +22,10 @@ function App() {
           <Route path="/signup" element={<AuthForm mode="signup" />} />
           <Route element={<RequireAuth />}>
             <Route element={<AppLayout />}>
-              <Route path="/me" element={<DashboardScreen />} />
-              <Route path="/me/transactions" element={<TransactionsScreen />} />
+              <Route path="/me" element={<HomeScreen />} />
+              <Route path="/me/add" element={<AddScreen />} />
+              <Route path="/me/check" element={<CheckScreen />} />
+              <Route path="/me/activity" element={<ActivityScreen />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -38,15 +38,38 @@ async function request<T>(path: string, schema: z.ZodType<T>, init?: RequestInit
 
 export const listCategories = () => request('/categories', z.array(category))
 
+const amounts = z.object({ spent: z.number().int(), income: z.number().int() })
+export type Amounts = z.infer<typeof amounts>
+
 const page = z.object({
   transactions: z.array(transaction),
   hasMore: z.boolean(),
-  /** Each day's total over the whole month, not only this page. */
-  dayTotals: z.record(z.string(), z.number().int()),
+  /** Each day's totals over every match, not only this page. */
+  dayTotals: z.record(z.string(), amounts),
 })
 
-export const listTransactions = (month: string, pageNumber = 1) =>
-  request(`/transactions?month=${month}&page=${pageNumber}`, page)
+export type Search = {
+  from: string
+  to: string
+  q?: string
+  type?: TransactionType
+  category?: string
+  page?: number
+}
+
+export function listTransactions(search: Search) {
+  const query = new URLSearchParams()
+  for (const [key, value] of Object.entries(search)) if (value) query.set(key, String(value))
+  return request(`/transactions?${query}`, page)
+}
+
+const stats = z.object({
+  days: z.array(amounts.extend({ date: z.string() })),
+  categories: z.array(z.object({ categoryId: z.string(), amount: z.number().int() })),
+})
+export type Stats = z.infer<typeof stats>
+
+export const getStats = (from: string, to: string) => request(`/stats?from=${from}&to=${to}`, stats)
 
 export const updateTransaction = (body: Transaction) =>
   request(`/transactions/${body.id}`, transaction, {
@@ -90,12 +113,3 @@ export const currentUser = () =>
     if (error instanceof ApiError && error.status === 401) return null
     throw error
   })
-
-const summary = z.object({
-  spent: z.number().int(),
-  income: z.number().int(),
-  left: z.number().int(),
-  top: z.array(z.object({ categoryId: z.string(), amount: z.number().int() })),
-})
-
-export const getSummary = (month: string) => request(`/summary?month=${month}`, summary)

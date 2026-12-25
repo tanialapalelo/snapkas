@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest'
+import { barsOf, overview, rangeOf } from './periods'
+
+// 1 December 2026 is a Tuesday.
+const now = '2026-12-17'
+const month = { spent: 7_842_300, income: 14_250_000 }
+const base = { date: now, now, month, range: month, reserved: 1_450_000 }
+
+describe('rangeOf', () => {
+  it('runs a week from Monday, across a month', () => {
+    expect(rangeOf('week', '2026-12-01')).toEqual({ from: '2026-11-30', to: '2026-12-06' })
+    expect(rangeOf('month', '2028-02-10')).toEqual({ from: '2028-02-01', to: '2028-02-29' })
+  })
+})
+
+describe('overview', () => {
+  it('matches the design: left, room used and the daily amount', () => {
+    const view = overview({ ...base, period: 'month' })
+    expect(view.headline).toBe(6_407_700)
+    expect(Math.round((view.runway?.used ?? 0) * 100)).toBe(61)
+    expect(Math.round((view.runway?.passed ?? 0) * 100)).toBe(55)
+    expect(view.careful).toBe(true)
+    expect(view.advice).toEqual({ kind: 'daily', amount: 354_000 })
+  })
+
+  it('has no room to talk about before any income', () => {
+    const empty = { spent: 50_000, income: 0 }
+    const view = overview({ ...base, period: 'day', month: empty, range: empty, reserved: 0 })
+    expect(view).toMatchObject({ label: 'Spent', headline: 50_000, runway: null, advice: { kind: 'no-income' } })
+  })
+
+  it('never advises a negative amount', () => {
+    const over = { spent: 20_000_000, income: 1_000_000 }
+    expect(overview({ ...base, period: 'month', month: over, range: over }).advice).toEqual({ kind: 'daily', amount: 0 })
+  })
+})
+
+describe('barsOf', () => {
+  it('fills the days without entries and marks the future', () => {
+    const bars = barsOf('month', now, [{ date: '2026-12-02', spent: 5, income: 0 }], now)
+    expect(bars).toHaveLength(31)
+    expect(bars[1]).toMatchObject({ spent: 5, future: false })
+    expect(bars[17].future).toBe(true)
+  })
+})

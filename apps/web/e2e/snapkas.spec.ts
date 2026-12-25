@@ -14,7 +14,7 @@ async function signUp(page: Page, email: string) {
   await page.goto('/signup')
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(password)
-  await page.getByRole('button', { name: 'Sign up' }).click()
+  await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page).toHaveURL(/\/me$/)
 }
 
@@ -23,55 +23,77 @@ async function fitsTheScreen(page: Page) {
   expect(overflow, `horizontal scroll on ${page.url()}`).toBeLessThanOrEqual(0)
 }
 
-const summary = (page: Page) => page.locator('section', { hasText: 'Left this month' })
+const summary = (page: Page) => page.getByRole('region', { name: 'Summary' })
+const today = new Date().toLocaleDateString('sv-SE')
+
+async function shot(page: Page, project: string, name: string) {
+  await fitsTheScreen(page)
+  await page.screenshot({ path: `screenshots/${name}-${project}.png`, fullPage: false })
+}
 
 test('from landing to photo, edit, delete and log out', async ({ page }, info) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Snap it. Done.' })).toBeVisible()
-  await fitsTheScreen(page)
+  await shot(page, info.project.name, 'landing')
 
   await page.goto('/me')
   await expect(page).toHaveURL(/\/login$/)
+  await page.goto('/signup')
+  await shot(page, info.project.name, 'signup')
 
   await signUp(page, `a-${info.project.name}@e2e.test`)
   await expect(page.getByText('Nothing saved yet.')).toBeVisible()
 
+  await page.getByRole('link', { name: 'Scan a receipt or screenshot' }).click()
+  await shot(page, info.project.name, 'add')
   await page.getByLabel('Add from photos').setInputFiles(photo)
   const card = page.getByRole('article', { name: 'receipt.png' })
-  await expect(card.getByLabel('Merchant')).toHaveValue('Fake Warung')
-  await expect(summary(page), 'nothing is saved before Confirm').not.toContainText('25.000')
-  await fitsTheScreen(page)
-  await page.screenshot({ path: `test-results/card-${info.project.name}.png`, fullPage: true })
-  await card.getByRole('button', { name: 'Confirm' }).click()
-  await expect(card).toHaveCount(0)
-  await expect(page.getByRole('status')).toContainText('Saved Fake Warung')
-  await expect(summary(page)).toContainText('−Rp 25.000')
+  await expect(card.getByLabel('Place')).toHaveValue('Fake Warung')
+  await shot(page, info.project.name, 'check')
 
   // A card that is not confirmed yet survives a look at another screen.
-  await page.getByLabel('Take a photo').setInputFiles({ ...photo, name: 'waiting.png' })
-  await page.getByRole('link', { name: 'Transactions' }).click()
-  await page.getByRole('link', { name: 'Home' }).click()
-  const waiting = page.getByRole('article', { name: 'waiting.png' })
-  await expect(waiting.getByLabel('Merchant')).toHaveValue('Fake Warung')
-  await waiting.getByRole('button', { name: 'Discard' }).click()
+  await page.getByRole('link', { name: 'Back' }).click()
+  await expect(summary(page), 'nothing is saved before Confirm').not.toContainText('25.000')
+  await page.getByRole('link', { name: '1 photo waiting to be checked' }).click()
+  await card.getByRole('button', { name: 'Confirm' }).click()
+  await expect(page.getByRole('heading', { name: '1 item added' })).toBeVisible()
+  await page.getByRole('link', { name: 'Back to home' }).click()
+  await expect(summary(page)).toContainText('−Rp 25.000')
 
-  await page.getByRole('link', { name: 'Transactions' }).click()
-  await page.getByText('Add by hand').click()
-  await page.getByLabel('Amount').fill('10.000')
-  await page.getByLabel('Merchant').fill('Parkir')
+  await page.getByRole('link', { name: 'Scan a receipt or screenshot' }).click()
+  await page.getByRole('button', { name: 'Type it instead' }).click()
+  await page.getByRole('button', { name: 'In', exact: true }).click()
+  await page.getByRole('textbox', { name: 'Amount' }).fill('1.000.000')
+  await page.getByLabel('From').fill('Studio')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Edit Parkir' })).toBeVisible()
+  await expect(page.getByRole('status')).toContainText('Saved Studio')
+  await page.getByRole('link', { name: 'Close' }).click()
+  await expect(summary(page)).toContainText('Rp 975.000')
+  await expect(summary(page)).toContainText('a day until the month ends')
+  await shot(page, info.project.name, 'home')
 
+  await page.getByRole('button', { name: 'day', exact: true }).click()
+  await expect(summary(page)).toContainText('Room left today')
+  await page.getByRole('button', { name: 'year', exact: true }).click()
+  await expect(summary(page)).toContainText('Kept in')
+  await shot(page, info.project.name, 'home-year')
+
+  await page.getByRole('link', { name: 'Activity' }).click()
+  await page.getByLabel('Search shops or amounts').fill('warung')
+  await expect(page.getByText('Studio')).toHaveCount(0)
+  await page.getByRole('button', { name: /Fake Warung/ }).click()
   await page.getByRole('button', { name: 'Edit Fake Warung' }).click()
-  const editing = page.locator('li', { has: page.getByRole('button', { name: 'Save changes' }) })
-  await editing.getByLabel('Amount').fill('40.000')
-  await editing.getByRole('button', { name: 'Save changes' }).click()
+  await page.getByRole('textbox', { name: 'Amount' }).fill('40.000')
+  await page.getByRole('button', { name: 'Save changes' }).click()
   await expect(page.locator('li', { hasText: 'Fake Warung' })).toContainText('−Rp 40.000')
-  await fitsTheScreen(page)
+  await page.getByLabel('Search shops or amounts').fill('')
+  await expect(page.getByText('Studio')).toBeVisible()
+  await shot(page, info.project.name, 'activity')
 
-  await page.getByRole('button', { name: 'Delete Parkir' }).click()
+  await page.getByRole('button', { name: /Studio/ }).click()
+  await page.getByRole('button', { name: 'Delete Studio' }).click()
   await page.getByRole('button', { name: 'Yes, delete' }).click()
-  await expect(page.getByText('Parkir')).toHaveCount(0)
+  await expect(page.getByText('Studio')).toHaveCount(0)
 
   await page.getByRole('link', { name: 'Home' }).click()
   await expect(summary(page)).toContainText('−Rp 40.000')
@@ -79,7 +101,7 @@ test('from landing to photo, edit, delete and log out', async ({ page }, info) =
   await expect(summary(page), 'still there after a reload').toContainText('−Rp 40.000')
 
   await page.getByRole('button', { name: 'Log out' }).click()
-  await page.goto('/me/transactions')
+  await page.goto('/me/activity')
   await expect(page).toHaveURL(/\/login$/)
 })
 
@@ -91,7 +113,7 @@ test('one account never sees or changes another', async ({ page, browser, baseUR
     type: 'expense',
     amount: 77000,
     merchant: 'Private shop',
-    date: new Date().toLocaleDateString('sv-SE'),
+    date: today,
     categoryId: categories[0].id,
     source: '',
   }
@@ -112,7 +134,7 @@ test('one account never sees or changes another', async ({ page, browser, baseUR
   const url = `/api/transactions/${mine.id}`
   expect((await other.request.delete(url)).status()).toBe(404)
   expect((await other.request.put(url, { data: mine })).status()).toBe(404)
-  await page.goto('/me/transactions')
+  await page.goto('/me/activity')
   await expect(page.getByText('Private shop')).toBeVisible()
 })
 

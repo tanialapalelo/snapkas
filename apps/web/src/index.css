@@ -26,3 +26,268 @@ input,
 select {
   font-size: max(16px, 1em);
 }
+
+/* Shapes shared by the screens, taken from the design's mockups. */
+@layer components {
+  .wide {
+    font-stretch: var(--width-expanded);
+  }
+  .screen {
+    max-width: 30rem;
+    margin: 0 auto;
+    padding: 12px 20px calc(var(--size-tab-bar) + 56px);
+    display: grid;
+    gap: 12px;
+    align-content: start;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hd {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+  }
+  .hd h1 {
+    flex: 1;
+    font-size: var(--fs-heading-m);
+    font-weight: 600;
+    font-stretch: var(--width-expanded);
+  }
+  .iconbtn {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border-radius: 12px;
+    border: 1px solid var(--border-hairline);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .iconbtn:disabled {
+    opacity: 0.4;
+  }
+  .card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-l);
+    padding: 16px;
+    min-width: 0;
+  }
+  .card-h {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .card-h h2 {
+    font-size: var(--fs-heading-s);
+    font-weight: 500;
+  }
+  .card-h > span,
+  .card-h > a {
+    font-size: var(--fs-label);
+    color: var(--text-muted);
+  }
+  .btn {
+    min-height: var(--size-button);
+    border-radius: var(--radius-m);
+    border: 1px solid var(--border-hairline);
+    background: var(--bg-raised);
+    font-weight: 600;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+  .btn-primary {
+    background: var(--accent-fill);
+    border-color: transparent;
+  }
+  .btn-dark {
+    background: var(--text-primary);
+    color: #fff;
+  }
+  .btn:disabled {
+    opacity: 0.5;
+  }
+  .link {
+    min-height: 44px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .input {
+    width: 100%;
+    height: 48px;
+    border-radius: var(--radius-m);
+    border: 1px solid var(--border-input);
+    background: var(--bg-surface);
+    padding: 0 14px;
+  }
+  .unsure {
+    border: 2px solid var(--accent-pressed);
+    background: var(--accent-tint);
+  }
+  .segmented {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 4px;
+    background: var(--bg-raised);
+    border-radius: var(--radius-m);
+    padding: 4px;
+  }
+  .segmented > * {
+    height: 36px;
+    border-radius: 9px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+  .segmented > [aria-pressed='true'] {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    box-shadow: 0 1px 2px #14141514;
+  }
+  .chip {
+    flex: none;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: var(--radius-full);
+    border: 1px solid var(--border-hairline);
+    background: var(--bg-surface);
+    font-size: var(--fs-label);
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+  .chip[aria-pressed='true'] {
+    background: var(--text-primary);
+    border-color: var(--text-primary);
+    color: #fff;
+  }
+  .scroller {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    min-width: 0;
+  }
+  .badge-icon {
+    width: 40px;
+    height: 40px;
+    flex: none;
+    border-radius: var(--radius-m);
+    background: var(--bg-raised);
+    color: var(--text-secondary);
+    display: grid;
+    place-items: center;
+  }
+  .tabbar {
+    position: fixed;
+    inset: auto 0 0 0;
+    height: var(--size-tab-bar);
+    background: var(--bg-surface);
+    border-top: 1px solid var(--border-hairline);
+    display: grid;
+    grid-template-columns: 1fr 1fr 96px 1fr 1fr;
+    align-items: start;
+    padding-top: 10px;
+    z-index: 10;
+  }
+  .tabbar a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: var(--fs-micro);
+    color: var(--text-muted);
+    min-height: 44px;
+  }
+  .tabbar a[aria-current='page'] {
+    color: var(--text-primary);
+  }
+  .tabbar .fab {
+    position: absolute;
+    left: 50%;
+    bottom: 34px;
+    transform: translateX(-50%);
+    width: var(--size-scan);
+    height: var(--size-scan);
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--accent-fill);
+    color: var(--text-primary);
+    box-shadow:
+      inset 0 1px 0 #ffffff99,
+      0 2px 0 var(--accent-pressed),
+      var(--shadow-float);
+  }
+
+  /* On a wide screen the bar becomes a row at the top. */
+  @media (min-width: 60rem) {
+    .screen {
+      max-width: 62rem;
+      padding-top: 88px;
+      padding-bottom: 48px;
+    }
+    .screen-narrow {
+      max-width: 34rem;
+    }
+    .columns {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+    .tabbar {
+      inset: 0 0 auto 0;
+      height: 64px;
+      border-top: 0;
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 40px;
+      padding: 0;
+    }
+    .tabbar a {
+      flex-direction: row;
+      font-size: var(--fs-body-s);
+      align-items: center;
+      gap: 8px;
+    }
+    .tabbar .fab {
+      position: fixed;
+      left: auto;
+      right: 32px;
+      bottom: 32px;
+      transform: none;
+    }
+  }
+}
+
+input[type='search']::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+
+/* A date lines up with the other values of its card. */
+input[type='date'].text-right::-webkit-date-and-time-value {
+  text-align: right;
+}
+input[type='date'].text-right::-webkit-datetime-edit {
+  display: flex;
+  justify-content: flex-end;
+}

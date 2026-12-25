@@ -5,7 +5,7 @@ import { createTransaction, deleteTransaction, updateTransaction } from '../../l
 export function useTransactionChanges() {
   const client = useQueryClient()
   const onSuccess = () =>
-    Promise.all(['transactions', 'summary'].map((key) => client.invalidateQueries({ queryKey: [key] })))
+    Promise.all(['transactions', 'stats'].map((key) => client.invalidateQueries({ queryKey: [key] })))
 
   return {
     create: useMutation({ mutationFn: createTransaction, onSuccess }).mutateAsync,
