@@ -2,6 +2,8 @@
 
 Status: agreed in `grill-me` (2026-12-05) and the module review in `write-a-prd`. Design: [Figma](https://www.figma.com/design/BVhV48l9lZjG1vbd0TN7xn/Snapkas?node-id=0-1). Quality bar: `docs/standards.md`.
 
+**Changed 2026-12-25:** v1 now follows the mockups screen for screen. Added: day, week, month and year on Home with charts and the daily room; search and filters; the Report screen with a summary Claude writes from totals on request; savings goals. These override the "Parked in grill-me" lines for the savings goal, reports, and search and filters. Google login stays out. Also added: browser tests (`make e2e`), which section 6 had left out.
+
 ## 1. Problem
 
 I get a receipt, a GoPay/OVO/bank transfer screenshot or a QRIS payment on my phone, and I never record it. Typing each one into a spreadsheet or app is slow enough that I stop after a few days. So I don't know where my money went this month or what I have left.
