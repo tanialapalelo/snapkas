@@ -117,6 +117,8 @@ export function HomeScreen() {
   // Goals that fail to load must not take the numbers away.
   const reserved = reservedFor(goals.data ?? [], date.slice(0, 7))
   const goal = goals.data?.[0]
+  // The advice names a goal that still asks for money, not a finished one.
+  const asking = goals.data?.find((g) => paceOf(g, date.slice(0, 7)).needed)
   const view = overview({ period, date, now, range: totals, month: monthTotals, reserved })
   const bars = barsOf(period, date, days, now)
   const dailyRoom = period === 'year' ? 0 : Math.floor(Math.max(0, monthTotals.income - reserved) / daysInMonth(date.slice(0, 7)) / 1000) * 1000
@@ -124,7 +126,10 @@ export function HomeScreen() {
   const categoryTotals = period === 'day' ? inMonth.data.categories : inRange.data.categories
   const largest = categoryTotals[0]?.amount ?? 0
   const spentInCategories = categoryTotals.reduce((total, c) => total + c.amount, 0)
-  const step = (by: number) => setChosen(`${addMonths(date.slice(0, 7), by)}-01`)
+  const step = (by: number) => {
+    const month = addMonths(date.slice(0, 7), period === 'year' ? by * 12 : by)
+    setChosen(`${month > now.slice(0, 7) ? now.slice(0, 7) : month}-01`)
+  }
   const pick = (key: string) => {
     if (key.length === 7) {
       setChosen(`${key}-01`)
@@ -139,10 +144,10 @@ export function HomeScreen() {
   return (
     <div className="screen">
       <Header title={view.title}>
-        <button type="button" className="iconbtn" aria-label="Previous month" onClick={() => step(-1)}>
+        <button type="button" className="iconbtn" aria-label={period === 'year' ? 'Previous year' : 'Previous month'} onClick={() => step(-1)}>
           <ChevronLeft aria-hidden size={18} />
         </button>
-        <button type="button" className="iconbtn" aria-label="Next month" disabled={date.slice(0, 7) >= now.slice(0, 7)} onClick={() => step(1)}>
+        <button type="button" className="iconbtn" aria-label={period === 'year' ? 'Next year' : 'Next month'} disabled={period === 'year' ? date.slice(0, 4) >= now.slice(0, 4) : date.slice(0, 7) >= now.slice(0, 7)} onClick={() => step(1)}>
           <ChevronRight aria-hidden size={18} />
         </button>
         <EyeButton />
@@ -203,7 +208,7 @@ export function HomeScreen() {
                 </>
               )}
               <p className="text-sm">
-                <Advice view={view} goal={reserved > 0 ? goal?.name : undefined} />
+                <Advice view={view} goal={asking?.name} />
               </p>
             </div>
             <dl className="grid grid-cols-2 gap-2">
@@ -251,6 +256,7 @@ export function HomeScreen() {
               selected={period === 'year' ? date.slice(0, 7) : date}
               label={`${view.title} by ${period === 'year' ? 'month' : 'day'}`}
               onPick={pick}
+              keyboard={period === 'year'}
             />
           </section>
         </div>

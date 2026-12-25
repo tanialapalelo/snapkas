@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef } from 'react'
 import type { Draft, Transaction } from '../../lib/api'
+import type { FormValues } from '../transactions/TransactionForm'
 
 /** preview is an object URL of the photo, empty where the browser has none. */
 export type Card = { id: string; name: string; preview: string } & (
@@ -18,6 +19,9 @@ export type PhotoQueue = {
   /** Confirmed since photos were last added, to say what was filed. */
   saved: Transaction[]
   confirmed: (id: string, transaction: Transaction) => void
+  /** Corrections typed on a card, kept while another screen is open. */
+  edits: (id: string) => FormValues | undefined
+  keepEdits: (id: string, values: FormValues) => void
 }
 
 export const PhotoQueueContext = createContext<PhotoQueue | null>(null)

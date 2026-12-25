@@ -4,6 +4,7 @@ import { ApiError, extractPhoto, type Transaction } from '../../lib/api'
 import { createLimiter } from '../../lib/limiter'
 import { resizeImage } from '../../lib/resizeImage'
 import { newId } from '../../lib/uuid'
+import type { FormValues } from '../transactions/TransactionForm'
 import { MAX_CARDS, PhotoQueueContext, type Card } from './usePhotoQueue'
 
 const MAX_UPLOADS = 3
@@ -20,6 +21,8 @@ export function PhotoQueueProvider({ children }: { children: ReactNode }) {
   const [saved, setSaved] = useState<Transaction[]>([])
   const [run] = useState(() => createLimiter(MAX_UPLOADS))
   const jobs = useRef(new Map<string, Job>())
+  // A ref: typing must not redraw every card.
+  const typed = useRef(new Map<string, FormValues>())
 
   // Signing out drops the queue; nothing more should be uploaded.
   useEffect(() => {
@@ -68,6 +71,8 @@ export function PhotoQueueProvider({ children }: { children: ReactNode }) {
   function retry(id: string) {
     const job = jobs.current.get(id)
     if (!job) return
+    // A new reading replaces what was typed over the old one.
+    typed.current.delete(id)
     setCards((all) => all.map((c) => (c.id === id ? { id, name: c.name, preview: c.preview, status: 'reading' } : c)))
     read(id, job.file.name, job.file, job.preview)
   }
@@ -79,13 +84,17 @@ export function PhotoQueueProvider({ children }: { children: ReactNode }) {
       release(job.preview)
       jobs.current.delete(id)
     }
+    typed.current.delete(id)
     setCards((all) => all.filter((c) => c.id !== id))
   }
 
   function confirmed(id: string, transaction: Transaction) {
     remove(id)
-    setSaved((all) => [...all, transaction])
+    setSaved((all) => [...all.filter((t) => t.id !== transaction.id), transaction])
   }
 
-  return <PhotoQueueContext value={{ cards, add, retry, remove, saved, confirmed }}>{children}</PhotoQueueContext>
+  const edits = (id: string) => typed.current.get(id)
+  const keepEdits = (id: string, values: FormValues) => void typed.current.set(id, values)
+
+  return <PhotoQueueContext value={{ cards, add, retry, remove, saved, confirmed, edits, keepEdits }}>{children}</PhotoQueueContext>
 }

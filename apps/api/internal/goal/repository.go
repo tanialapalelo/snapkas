@@ -100,7 +100,8 @@ func (r *Repository) Delete(ctx context.Context, userID, id string) error {
 	return nil
 }
 
-// Deposit adds to the user's goal. A repeated ID is a retry and counts once.
+// Deposit adds to the user's goal. A repeated ID is a retry: it counts once,
+// with the latest amount, since the user may have corrected it.
 func (r *Repository) Deposit(ctx context.Context, userID, goalID string, d domain.Deposit) error {
 	// The goal is looked up with its owner, so nobody can fill another's.
 	var owned bool
@@ -112,7 +113,8 @@ func (r *Repository) Deposit(ctx context.Context, userID, goalID string, d domai
 	}
 	_, err := r.pool.Exec(ctx, `
 		INSERT INTO goal_deposits (id, goal_id, amount, date) VALUES ($1, $2, $3, $4)
-		ON CONFLICT (id) DO NOTHING`, d.ID, goalID, d.Amount, d.Date)
+		ON CONFLICT (id) DO UPDATE SET amount = EXCLUDED.amount, date = EXCLUDED.date
+		WHERE goal_deposits.goal_id = EXCLUDED.goal_id`, d.ID, goalID, d.Amount, d.Date)
 	if err != nil {
 		return fmt.Errorf("insert deposit %s: %w", d.ID, err)
 	}

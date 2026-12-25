@@ -11,6 +11,8 @@ type Props = {
   selected: string
   label: string
   onPick: (key: string) => void
+  /** Bars can be reached by keyboard, where no date strip does the same. */
+  keyboard?: boolean
 }
 
 const W = 350
@@ -26,7 +28,7 @@ function barPath(x: number, base: number, width: number, height: number, up: boo
   return `M${x},${base}V${inner}Q${x},${end} ${x + r},${end}H${x + width - r}Q${x + width},${end} ${x + width},${inner}V${base}Z`
 }
 
-export function BarChart({ bars, series, room, selected, label, onPick }: Props) {
+export function BarChart({ bars, series, room, selected, label, onPick, keyboard }: Props) {
   const { money, short } = useMoney()
   const gap = bars.length > 20 ? 3 : 10
   const width = (W - gap * (bars.length - 1)) / bars.length
@@ -75,6 +77,12 @@ export function BarChart({ bars, series, room, selected, label, onPick }: Props)
               fill="transparent"
               className={bar.future ? '' : 'cursor-pointer'}
               onClick={() => !bar.future && onPick(bar.key)}
+              {...(keyboard && !bar.future && {
+                role: 'button',
+                tabIndex: 0,
+                'aria-label': name,
+                onKeyDown: (event: { code: string }) => event.code === 'Enter' && onPick(bar.key),
+              })}
             >
               <title>{name}</title>
             </rect>

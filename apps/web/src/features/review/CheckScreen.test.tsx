@@ -87,3 +87,18 @@ it('takes images only, ten at most', async () => {
   fireEvent.drop(window, { dataTransfer: { files: Array.from({ length: 12 }, (_, i) => photo(`${i}.png`)) } })
   await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(10))
 })
+
+it('keeps a correction across screens, and saves a double confirm once', async () => {
+  const { sent } = fakeApi()
+  await pick(photo('a.png'))
+  fireEvent.change(await screen.findByLabelText('Amount'), { target: { value: '30.000' } })
+  fireEvent.click(screen.getByRole('link', { name: 'Back' }))
+  fireEvent.click(await screen.findByRole('link', { name: '1 photo waiting to be checked' }))
+  expect((await screen.findByLabelText<HTMLInputElement>('Amount')).value).toBe('Rp 30.000')
+
+  const form = screen.getByRole('article').querySelector('form')!
+  fireEvent.submit(form)
+  fireEvent.submit(form)
+  expect(await screen.findByRole('heading', { name: '1 item added' })).toBeTruthy()
+  expect(sent).toHaveLength(1)
+})

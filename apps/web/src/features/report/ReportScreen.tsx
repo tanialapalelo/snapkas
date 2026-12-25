@@ -23,21 +23,23 @@ const statsQuery = (range: { from: string; to: string }) => ({
 
 /** Uses the phone's share sheet, or the clipboard where there is none. */
 function ShareButton({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false)
+  const [note, setNote] = useState('')
   async function share() {
     try {
       if (navigator.share) return await navigator.share({ text })
       await navigator.clipboard.writeText(text)
-      setCopied(true)
-    } catch {
-      // Closing the share sheet is not a failure worth a message.
+      setNote('Copied')
+    } catch (failure) {
+      // Closing the share sheet is not a failure. A phone on plain HTTP has
+      // neither a share sheet nor a clipboard, so show the text to select.
+      if (!(failure instanceof Error && failure.name === 'AbortError')) setNote(text)
     }
   }
   return (
     <>
-      {copied && (
-        <span role="status" className="text-xs text-muted">
-          Copied
+      {note && (
+        <span role="status" className="min-w-0 text-xs text-muted select-all">
+          {note}
         </span>
       )}
       <button type="button" className="iconbtn" aria-label="Share report" onClick={() => void share()}>
@@ -106,14 +108,15 @@ function MonthReport() {
   const thisMonth = useQuery(statsQuery(monthRange(month)))
   const lastMonth = useQuery(statsQuery(monthRange(beforeMonth)))
   const lastSoFar = useQuery(statsQuery(before))
+  const soFar = useQuery(statsQuery({ from: monthRange(month).from, to: now }))
   const goals = useGoals()
 
-  if (!thisMonth.data || !lastMonth.data || !lastSoFar.data) {
-    const queries = [thisMonth, lastMonth, lastSoFar]
+  if (!thisMonth.data || !lastMonth.data || !lastSoFar.data || !soFar.data) {
+    const queries = [thisMonth, lastMonth, lastSoFar, soFar]
     return queries.some((q) => q.isError) ? <LoadFailed onRetry={() => queries.forEach((q) => void q.refetch())} /> : <p className="text-muted">Loading…</p>
   }
 
-  const totals = sum(thisMonth.data.days.filter((d) => d.date <= now))
+  const totals = sum(soFar.data.days)
   const moved = change(totals.spent, sum(lastSoFar.data.days).spent)
   const than = `1–${dayOfMonth(before.to)} ${monthName(beforeMonth).slice(0, 3)}`
 
@@ -153,7 +156,7 @@ function MonthReport() {
         </p>
       </section>
       <Summary period="month" />
-      <Categories now={thisMonth.data} before={lastSoFar.data} than={than} />
+      <Categories now={soFar.data} before={lastSoFar.data} than={than} />
     </>
   )
 }
@@ -162,7 +165,7 @@ function YearReport() {
   const now = today()
   const year = Number(now.slice(0, 4))
   const { money } = useMoney()
-  const stats = useQuery(statsQuery(rangeOf('year', now)))
+  const stats = useQuery(statsQuery({ from: `${year}-01-01`, to: now }))
   const before = useQuery(statsQuery({ from: `${year - 1}-01-01`, to: `${year - 1}${now.slice(4).replace('-02-29', '-02-28')}` }))
 
   if (!stats.data || !before.data) {

@@ -29,6 +29,15 @@ func TestGoals(t *testing.T) {
 	g := domain.Goal{ID: trip, Name: " Trip ", Target: 15_000_000, Due: "2027-06"}
 	in := domain.Deposit{ID: deposit, Amount: 500_000, Date: "2026-12-17"}
 
+	// A resend with a corrected amount replaces the first one.
+	wrong := in
+	wrong.Amount = 1
+	if err := service.Save(ctx, user.ID, g); err != nil {
+		t.Fatal(err)
+	}
+	if err := service.Deposit(ctx, user.ID, trip, wrong); err != nil {
+		t.Fatal(err)
+	}
 	// Saving and depositing twice must count once.
 	for range 2 {
 		if err := service.Save(ctx, user.ID, g); err != nil {

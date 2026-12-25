@@ -31,6 +31,14 @@ it('reserves nothing without a due month, or once reached', () => {
   expect(paceOf({ ...goal, months: [], saved: 0 }, '2026-12').average).toBeNull()
 })
 
-it('asks for everything left when the due month is here or past', () => {
-  expect(paceOf({ ...goal, due: '2026-10' }, '2026-12').needed).toBe(8_700_000)
+it('asks for everything left in the due month, and nothing once it has passed', () => {
+  expect(paceOf({ ...goal, due: '2026-12' }, '2026-12').needed).toBe(8_700_000)
+  expect(paceOf({ ...goal, due: '2026-10' }, '2026-12').needed).toBeNull()
+})
+
+it('never offers money already set aside as spendable', () => {
+  const month = [{ month: '2026-12', amount: 3_000_000 }]
+  const reached = { ...goal, target: 3_000_000, saved: 3_000_000, months: month }
+  const undated = { ...goal, due: '', saved: 3_000_000, months: month }
+  expect(reservedFor([reached, undated], '2026-12')).toBe(6_000_000)
 })

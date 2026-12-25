@@ -24,7 +24,8 @@ export function paceOf(goal: Goal, now: string): Pace {
   const done = goal.saved >= goal.target
   // This month's deposits are part of this month's share, so they are not taken off first.
   const remaining = Math.max(0, goal.target - goal.saved + thisMonth)
-  const needed = goal.due && !done ? Math.ceil(remaining / Math.max(1, monthsBetween(now, goal.due))) : null
+  // Once the month has passed there is no monthly share left to work out.
+  const needed = goal.due && goal.due >= now && !done ? Math.ceil(remaining / Math.max(1, monthsBetween(now, goal.due))) : null
 
   const first = goal.months[0]?.month
   // A month with nothing in it yet is not over, so it does not count against the average.
@@ -36,7 +37,12 @@ export function paceOf(goal: Goal, now: string): Pace {
   return { needed, average, thisMonth, done, finish, late: !!(goal.due && finish && finish > goal.due) }
 }
 
-/** Income promised to goals this month: the share of every goal with a due month. */
-export const reservedFor = (goals: Goal[], now: string) => goals.reduce((total, goal) => total + (paceOf(goal, now).needed ?? 0), 0)
+/** What of this month's income a goal takes: its share, or what actually went in if that is more. */
+export function reservedBy(goal: Goal, now: string): number {
+  const { needed, thisMonth } = paceOf(goal, now)
+  return Math.max(needed ?? 0, thisMonth)
+}
+
+export const reservedFor = (goals: Goal[], now: string) => goals.reduce((total, goal) => total + reservedBy(goal, now), 0)
 
 export const progress = (goal: Goal) => Math.min(1, goal.saved / goal.target)

@@ -2,17 +2,20 @@ import { useMutation } from '@tanstack/react-query'
 import { FileText, Sparkles } from 'lucide-react'
 import { ApiError, writeSummary } from '../../lib/api'
 import { today } from '../../lib/dates'
+import { useMoney } from '../../lib/mask'
 
 /** Claude's words about the totals, written only when asked for. */
 export function Summary({ period }: { period: 'month' | 'year' }) {
   const write = useMutation({ mutationFn: () => writeSummary({ period, today: today() }) })
+
+  const { hidden } = useMoney()
 
   return (
     <section className="card">
       <div className="card-h">
         <h2>Summary</h2>
       </div>
-      {write.data && <p className="text-sm leading-relaxed">{write.data.summary}</p>}
+      {write.data && <p className="text-sm leading-relaxed">{hidden ? 'Hidden while amounts are hidden.' : write.data.summary}</p>}
       {write.isError && (
         <p role="alert" className="pb-2 text-error">
           Not written: {write.error instanceof ApiError ? write.error.message : 'Snapkas did not answer'}.

@@ -1,5 +1,5 @@
 import { ArrowDownLeft, ArrowUpRight, Check, CircleHelp } from 'lucide-react'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ApiError, type Category, type Transaction, type TransactionType } from '../../lib/api'
 import { today } from '../../lib/dates'
 import { formatRupiah, parseRupiah, typedRupiah } from '../../lib/money'
@@ -16,6 +16,20 @@ type Props = {
   /** Field names the reader was not sure about. */
   doubtful?: string[]
   submitLabel?: string
+  /** What was typed before this form was last closed. */
+  kept?: FormValues
+  onEdit?: (values: FormValues) => void
+}
+
+/** The fields as typed, which may not be a valid transaction yet. */
+export type FormValues = {
+  type: TransactionType
+  amount: string
+  merchant: string
+  source: string
+  date: string
+  category: string
+  answered: boolean
 }
 
 const directions = [
@@ -25,20 +39,26 @@ const directions = [
 
 const value = 'min-w-0 flex-1 bg-transparent py-2 text-right font-medium'
 
-export function TransactionForm({ categories, onSave, initial, editing, doubtful = [], submitLabel = 'Save' }: Props) {
+export function TransactionForm({ categories, onSave, initial, editing, doubtful = [], submitLabel = 'Save', kept, onEdit }: Props) {
   // One id per entry: a retry or a double tap sends the same one.
   const [id, setId] = useState(() => editing ?? newId())
-  const [type, setType] = useState<TransactionType>(initial?.type ?? 'expense')
-  const [amount, setAmount] = useState(initial ? formatRupiah(initial.amount) : '')
-  const [merchant, setMerchant] = useState(initial?.merchant ?? '')
-  const [source, setSource] = useState(initial?.source ?? '')
+  const [type, setType] = useState<TransactionType>(kept?.type ?? initial?.type ?? 'expense')
+  const [amount, setAmount] = useState(kept?.amount ?? (initial ? formatRupiah(initial.amount) : ''))
+  const [merchant, setMerchant] = useState(kept?.merchant ?? initial?.merchant ?? '')
+  const [source, setSource] = useState(kept?.source ?? initial?.source ?? '')
   // Empty means today, asked on every render: a page left open overnight moves on.
-  const [chosenDate, setDate] = useState(initial?.date ?? '')
+  const [chosenDate, setDate] = useState(kept?.date ?? initial?.date ?? '')
   const date = chosenDate || today()
-  const [chosenCategory, setCategory] = useState(initial?.categoryId ?? '')
-  const [answered, setAnswered] = useState(false)
+  const [chosenCategory, setCategory] = useState(kept?.category ?? initial?.categoryId ?? '')
+  const [answered, setAnswered] = useState(kept?.answered ?? false)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  // "Confirm all" submits forms directly, past a disabled button.
+  const busy = useRef(false)
+
+  useEffect(() => {
+    onEdit?.({ type, amount, merchant, source, date: chosenDate, category: chosenCategory, answered })
+  })
 
   const options = categories.filter((category) => category.type === type)
   const categoryId = options.some((option) => option.id === chosenCategory) ? chosenCategory : (options[0]?.id ?? '')
@@ -58,10 +78,12 @@ export function TransactionForm({ categories, onSave, initial, editing, doubtful
 
   async function submit(event: FormEvent) {
     event.preventDefault()
+    if (busy.current) return
     const rupiah = parseRupiah(amount)
     if (rupiah === null) return setError('Type an amount like 25.000')
     setError('')
     setSaving(true)
+    busy.current = true
     try {
       await onSave({ id, type, amount: rupiah, merchant, date, categoryId, source })
       if (!editing) {
@@ -74,6 +96,7 @@ export function TransactionForm({ categories, onSave, initial, editing, doubtful
       // The API says why it refused; other failures are worth another try.
       setError(failure instanceof ApiError && failure.status < 500 ? `Not saved: ${failure.message}` : 'Not saved. Try again.')
     } finally {
+      busy.current = false
       setSaving(false)
     }
   }

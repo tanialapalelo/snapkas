@@ -49,7 +49,7 @@ function Done() {
 }
 
 export function CheckScreen() {
-  const { cards, saved, retry, remove, confirmed } = usePhotoQueue()
+  const { cards, saved, retry, remove, confirmed, edits, keepEdits } = usePhotoQueue()
   const categories = useQuery({ queryKey: ['categories'], queryFn: listCategories })
   const { create } = useTransactionChanges()
   const list = useRef<HTMLDivElement>(null)
@@ -111,6 +111,8 @@ export function CheckScreen() {
                   initial={card.status === 'ready' ? card.draft : undefined}
                   doubtful={card.status === 'ready' ? card.draft.doubtful : undefined}
                   submitLabel="Confirm"
+                  kept={edits(card.id)}
+                  onEdit={(values) => keepEdits(card.id, values)}
                   onSave={async (transaction) => {
                     await create(transaction)
                     confirmed(card.id, transaction)
