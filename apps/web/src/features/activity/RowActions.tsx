@@ -10,7 +10,7 @@ export function RowActions({ transaction, categories }: { transaction: Transacti
 
   if (mode === 'editing') {
     return (
-      <div className="grid gap-1 pt-3">
+      <div className="grid max-w-xl gap-1 pt-3">
         <TransactionForm
           categories={categories}
           initial={transaction}

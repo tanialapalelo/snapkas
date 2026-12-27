@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, CircleCheck, LogOut, TriangleAlert } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, CircleCheck, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { getStats, listCategories, listTransactions } from '../../lib/api'
@@ -8,7 +8,6 @@ import { useMoney } from '../../lib/mask'
 import { CategoryIcon } from '../../ui/categoryIcon'
 import { LoadFailed } from '../../ui/LoadFailed'
 import { EyeButton, Header } from '../../ui/Screen'
-import { useSession } from '../auth/useSession'
 import { GoalBar } from '../goals/GoalBar'
 import { paceOf, progress, reservedFor } from '../goals/pace'
 import { useGoals } from '../goals/useGoals'
@@ -45,7 +44,7 @@ function DateStrip({ date, selected, incomeDays, onPick }: { date: string; selec
             aria-pressed={pressed}
             disabled={day > today()}
             onClick={() => onPick(day)}
-            className={`flex h-13 w-10 flex-none cursor-pointer flex-col items-center justify-center rounded-xl border font-medium disabled:opacity-45 ${pressed ? 'border-ink bg-ink text-white' : 'border-[var(--border-hairline)] bg-surface'}`}
+            className={`flex h-13 w-10 flex-none cursor-pointer lg:w-auto lg:min-w-7 lg:flex-1 flex-col items-center justify-center rounded-xl border font-medium disabled:opacity-45 ${pressed ? 'border-ink bg-ink text-white' : 'border-[var(--border-hairline)] bg-surface'}`}
           >
             <small className="text-[11px] font-normal opacity-60">{'MTWTFSS'[weekday(day)]}</small>
             {dayOfMonth(day)}
@@ -84,7 +83,6 @@ export function HomeScreen() {
   // A year is read against its income, so it starts with both.
   const series = period === 'year' ? { spent: true, income: true } : wanted
   const { money } = useMoney()
-  const { signOut } = useSession()
   const { cards } = usePhotoQueue()
 
   const range = rangeOf(period, date)
@@ -104,11 +102,7 @@ export function HomeScreen() {
   const goals = useGoals()
   const queries = [categories, inMonth, inRange, recent]
   if (!categories.data || !inMonth.data || !inRange.data || !recent.data) {
-    return (
-      <div className="screen">
-        {queries.some((q) => q.isError) ? <LoadFailed onRetry={() => queries.forEach((q) => void q.refetch())} /> : <p className="text-muted">Loading…</p>}
-      </div>
-    )
+    return <div className="screen">{queries.some((q) => q.isError) ? <LoadFailed onRetry={() => queries.forEach((q) => void q.refetch())} /> : <p className="text-muted">Loading…</p>}</div>
   }
 
   const days = inRange.data.days
@@ -143,27 +137,35 @@ export function HomeScreen() {
 
   return (
     <div className="screen">
-      <Header title={view.title}>
-        <button type="button" className="iconbtn" aria-label={period === 'year' ? 'Previous year' : 'Previous month'} onClick={() => step(-1)}>
-          <ChevronLeft aria-hidden size={18} />
-        </button>
-        <button type="button" className="iconbtn" aria-label={period === 'year' ? 'Next year' : 'Next month'} disabled={period === 'year' ? date.slice(0, 4) >= now.slice(0, 4) : date.slice(0, 7) >= now.slice(0, 7)} onClick={() => step(1)}>
-          <ChevronRight aria-hidden size={18} />
-        </button>
-        <EyeButton />
-      </Header>
-      <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Period">
-        {periods.map((p) => (
-          <button
-            key={p}
-            type="button"
-            aria-pressed={period === p}
-            onClick={() => setPeriod(p)}
-            className={`h-9 cursor-pointer rounded-xl border font-medium capitalize ${period === p ? 'border-accent bg-accent' : 'border-[var(--border-hairline)] bg-surface text-[var(--text-secondary)]'}`}
-          >
-            {p}
+      <div className="toolbar">
+        <Header title={view.title}>
+          <button type="button" className="iconbtn" aria-label={period === 'year' ? 'Previous year' : 'Previous month'} onClick={() => step(-1)}>
+            <ChevronLeft aria-hidden size={18} />
           </button>
-        ))}
+          <button
+            type="button"
+            className="iconbtn"
+            aria-label={period === 'year' ? 'Next year' : 'Next month'}
+            disabled={period === 'year' ? date.slice(0, 4) >= now.slice(0, 4) : date.slice(0, 7) >= now.slice(0, 7)}
+            onClick={() => step(1)}
+          >
+            <ChevronRight aria-hidden size={18} />
+          </button>
+          <EyeButton />
+        </Header>
+        <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Period">
+          {periods.map((p) => (
+            <button
+              key={p}
+              type="button"
+              aria-pressed={period === p}
+              onClick={() => setPeriod(p)}
+              className={`h-9 cursor-pointer rounded-xl border font-medium capitalize ${period === p ? 'border-accent bg-accent' : 'border-[var(--border-hairline)] bg-surface text-[var(--text-secondary)]'}`}
+            >
+              {p}
+            </button>
+          ))}
+        </div>
       </div>
       {period !== 'year' && <DateStrip date={date} selected={period === 'day'} incomeDays={new Set(inMonth.data.days.filter((d) => d.income > 0).map((d) => d.date))} onPick={pick} />}
 
@@ -173,7 +175,7 @@ export function HomeScreen() {
         </Link>
       )}
 
-      <div className="columns grid gap-3">
+      <div className="columns columns-3">
         <div className="grid min-w-0 content-start gap-3">
           <section aria-label="Summary" className="grid gap-3">
             <div className="flex items-center justify-between text-[13px] text-[var(--text-secondary)]">
@@ -185,9 +187,7 @@ export function HomeScreen() {
                 </span>
               )}
             </div>
-            <p className={`amount wide text-[clamp(32px,11vw,var(--fs-display-xl))] leading-none font-semibold ${view.headline < 0 ? 'text-error' : ''}`}>
-              {money(view.headline)}
-            </p>
+            <p className={`amount wide text-[clamp(32px,11vw,var(--fs-display-xl))] leading-none font-semibold ${view.headline < 0 ? 'text-error' : ''}`}>{money(view.headline)}</p>
             <div className="card">
               {view.runway && (
                 <>
@@ -200,9 +200,7 @@ export function HomeScreen() {
                   <div className="relative mb-7 h-3 rounded-md bg-[var(--bg-raised)]">
                     <span className="absolute inset-y-0 left-0 rounded-md bg-ink" style={{ width: `${Math.min(100, view.runway.used * 100)}%` }} />
                     <span className="absolute -inset-y-1.5 w-0.5 bg-[var(--accent-text)]" style={{ left: `${Math.min(99.5, view.runway.passed * 100)}%` }}>
-                      <span className="absolute top-7 left-1/2 -translate-x-1/2 text-[11px] font-medium text-[var(--accent-text)]">
-                        {period === 'month' ? 'Today' : ''}
-                      </span>
+                      <span className="absolute top-7 left-1/2 -translate-x-1/2 text-[11px] font-medium text-[var(--accent-text)]">{period === 'month' ? 'Today' : ''}</span>
                     </span>
                   </div>
                 </>
@@ -210,6 +208,7 @@ export function HomeScreen() {
               <p className="text-sm">
                 <Advice view={view} goal={asking?.name} />
               </p>
+              {!!view.setAside && <p className="mt-1.5 text-[13px] text-[var(--text-secondary)]">{money(view.setAside)} is set aside for your goals.</p>}
             </div>
             <dl className="grid grid-cols-2 gap-2">
               <div className="card !px-3.5 !py-3">
@@ -262,6 +261,12 @@ export function HomeScreen() {
         </div>
 
         <div className="grid min-w-0 content-start gap-3">
+          {goals.data?.length === 0 && (
+            <Link to="/me/goals" className="card grid gap-1">
+              <b>Saving for something?</b>
+              <span className="text-[13px] text-[var(--text-secondary)]">Name it, and see what to put away each month.</span>
+            </Link>
+          )}
           {goal && (
             <Link to="/me/goals" className="card grid gap-3">
               <span className="flex items-center justify-between gap-3">
@@ -276,31 +281,32 @@ export function HomeScreen() {
               </span>
             </Link>
           )}
-          {categoryTotals.length > 0 && (
-            <section className="card">
-              <div className="card-h">
-                <h2>Top categories</h2>
-                <span>{period === 'day' ? monthName(date.slice(0, 7)) : view.title}</span>
-              </div>
-              <ul className="grid gap-3">
-                {categoryTotals.slice(0, 4).map(({ categoryId, amount }, i) => (
-                  <li key={categoryId} className="grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-sm">
-                    <span className="badge-icon row-span-2 !size-8">
-                      <CategoryIcon name={categoryOf.get(categoryId)?.name} />
-                    </span>
-                    <span className="truncate">
-                      {categoryOf.get(categoryId)?.name}{' '}
-                      <span className="text-xs text-muted">{Math.round((amount / spentInCategories) * 100)}%</span>
-                    </span>
-                    <span className="amount font-medium">{money(amount)}</span>
-                    <span className="col-span-2 h-1 overflow-hidden rounded-full bg-[var(--bg-raised)]">
-                      <span className={`block h-full rounded-full ${i === 0 ? 'bg-ink' : 'bg-[#14141540]'}`} style={{ width: `${(amount / largest) * 100}%` }} />
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          <section className="card">
+            <div className="card-h">
+              <h2>Top categories</h2>
+              <span>{period === 'day' ? monthName(date.slice(0, 7)) : view.title}</span>
+            </div>
+            {categoryTotals.length === 0 && <p className="text-sm text-muted">Nothing spent yet.</p>}
+            <ul className="grid gap-3">
+              {categoryTotals.slice(0, 4).map(({ categoryId, amount }, i) => (
+                <li key={categoryId} className="grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-sm">
+                  <span className="badge-icon row-span-2 !size-8">
+                    <CategoryIcon name={categoryOf.get(categoryId)?.name} />
+                  </span>
+                  <span className="truncate">
+                    {categoryOf.get(categoryId)?.name} <span className="text-xs text-muted">{Math.round((amount / spentInCategories) * 100)}%</span>
+                  </span>
+                  <span className="amount font-medium">{money(amount)}</span>
+                  <span className="col-span-2 h-1 overflow-hidden rounded-full bg-[var(--bg-raised)]">
+                    <span className={`block h-full rounded-full ${i === 0 ? 'bg-ink' : 'bg-[#14141540]'}`} style={{ width: `${(amount / largest) * 100}%` }} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+
+        <div className="grid min-w-0 content-start gap-3">
           <section className="grid min-w-0 gap-3">
             <div className="card-h !mb-0">
               <h2>Recent</h2>
@@ -310,10 +316,6 @@ export function HomeScreen() {
             </div>
             <TransactionList transactions={recent.data.transactions.slice(0, RECENT)} categories={categories.data} dayTotals={recent.data.dayTotals} />
           </section>
-          <button type="button" className="link flex items-center justify-center gap-2" onClick={() => void signOut()}>
-            <LogOut aria-hidden size={16} />
-            Log out
-          </button>
         </div>
       </div>
     </div>

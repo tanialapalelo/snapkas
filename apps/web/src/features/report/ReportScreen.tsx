@@ -86,9 +86,7 @@ function Categories({ now, before, than }: { now: Stats; before: Stats; than: st
               <span className="size-2.5 rounded-xs" style={{ background: shades[i % shades.length] }} />
               <span className="truncate">{nameOf.get(c.categoryId)}</span>
               <span className="amount font-medium">{money(c.amount)}</span>
-              <span className={`text-right text-xs ${moved && moved > 0 ? 'text-[var(--accent-text)]' : 'text-muted'}`}>
-                {moved === null ? 'new' : percent(moved)}
-              </span>
+              <span className={`text-right text-xs ${moved && moved > 0 ? 'text-[var(--accent-text)]' : 'text-muted'}`}>{moved === null ? 'new' : percent(moved)}</span>
             </li>
           )
         })}
@@ -121,43 +119,47 @@ function MonthReport() {
   const than = `1–${dayOfMonth(before.to)} ${monthName(beforeMonth).slice(0, 3)}`
 
   return (
-    <>
-      <div className="grid gap-1.5">
-        <p className="text-[13px] text-[var(--text-secondary)]">Spent in {monthName(month)} so far</p>
-        <p className="amount wide text-[clamp(30px,10vw,var(--fs-display-l))] leading-tight font-semibold">{money(totals.spent)}</p>
-        {moved !== null && <Delta share={moved} than={than} />}
-      </div>
-      <section className="card">
-        <div className="card-h">
-          <h2>Adding up</h2>
-          <span>Hover or tap a day</span>
+    <div className="columns">
+      <div className="grid min-w-0 content-start gap-3">
+        <div className="grid gap-1.5">
+          <p className="text-[13px] text-[var(--text-secondary)]">Spent in {monthName(month)} so far</p>
+          <p className="amount wide text-[clamp(30px,10vw,var(--fs-display-l))] leading-tight font-semibold">{money(totals.spent)}</p>
+          {moved !== null && <Delta share={moved} than={than} />}
         </div>
-        <CumulativeChart
-          now={{ name: monthName(month), totals: cumulative(thisMonth.data.days, day) }}
-          before={{ name: monthName(beforeMonth), totals: cumulative(lastMonth.data.days, daysInMonth(beforeMonth)) }}
-          room={Math.max(0, sum(thisMonth.data.days).income - reservedFor(goals.data ?? [], month))}
-          days={daysInMonth(month)}
-        />
-        <p className="mt-2 flex flex-wrap gap-4 text-xs text-[var(--text-secondary)]">
-          <span className="flex items-center gap-1.5">
-            <i className="size-2.5 rounded-xs bg-ink" />
-            {monthName(month)}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <i className="size-2.5 rounded-xs bg-[var(--chart-neutral)]" />
-            {monthName(beforeMonth)}
-          </span>
-          {totals.income > 0 && (
+        <section className="card">
+          <div className="card-h">
+            <h2>Adding up</h2>
+            <span>Hover or tap a day</span>
+          </div>
+          <CumulativeChart
+            now={{ name: monthName(month), totals: cumulative(thisMonth.data.days, day) }}
+            before={{ name: monthName(beforeMonth), totals: cumulative(lastMonth.data.days, daysInMonth(beforeMonth)) }}
+            room={Math.max(0, sum(thisMonth.data.days).income - reservedFor(goals.data ?? [], month))}
+            days={daysInMonth(month)}
+          />
+          <p className="mt-2 flex flex-wrap gap-4 text-xs text-[var(--text-secondary)]">
             <span className="flex items-center gap-1.5">
-              <i className="w-3 border-t-2 border-dashed border-[var(--accent-text)]" />
-              Room
+              <i className="size-2.5 rounded-xs bg-ink" />
+              {monthName(month)}
             </span>
-          )}
-        </p>
-      </section>
-      <Summary period="month" />
-      <Categories now={soFar.data} before={lastSoFar.data} than={than} />
-    </>
+            <span className="flex items-center gap-1.5">
+              <i className="size-2.5 rounded-xs bg-[var(--chart-neutral)]" />
+              {monthName(beforeMonth)}
+            </span>
+            {totals.income > 0 && (
+              <span className="flex items-center gap-1.5">
+                <i className="w-3 border-t-2 border-dashed border-[var(--accent-text)]" />
+                Room
+              </span>
+            )}
+          </p>
+        </section>
+      </div>
+      <div className="grid min-w-0 content-start gap-3">
+        <Categories now={soFar.data} before={lastSoFar.data} than={than} />
+        <Summary period="month" />
+      </div>
+    </div>
   )
 }
 
@@ -177,27 +179,31 @@ function YearReport() {
   const kept = totals.income - totals.spent
 
   return (
-    <>
-      <div className="grid gap-1.5">
-        <p className="text-[13px] text-[var(--text-secondary)]">Kept in {year}</p>
-        <p className={`amount wide text-[clamp(30px,10vw,var(--fs-display-l))] leading-tight font-semibold ${kept < 0 ? 'text-error' : ''}`}>{money(kept)}</p>
-        {totals.income > 0 && (
-          <span className="inline-flex items-center gap-1 justify-self-start rounded-lg bg-[var(--money-in-tint)] px-2 py-1 text-[13px] font-medium text-money-in">
-            <ArrowDownLeft aria-hidden size={14} />
-            {Math.round((kept / totals.income) * 100)}% of what came in
-          </span>
-        )}
-      </div>
-      <section className="card">
-        <div className="card-h">
-          <h2>Each month</h2>
-          <span>Income above, spent below</span>
+    <div className="columns">
+      <div className="grid min-w-0 content-start gap-3">
+        <div className="grid gap-1.5">
+          <p className="text-[13px] text-[var(--text-secondary)]">Kept in {year}</p>
+          <p className={`amount wide text-[clamp(30px,10vw,var(--fs-display-l))] leading-tight font-semibold ${kept < 0 ? 'text-error' : ''}`}>{money(kept)}</p>
+          {totals.income > 0 && (
+            <span className="inline-flex items-center gap-1 justify-self-start rounded-lg bg-[var(--money-in-tint)] px-2 py-1 text-[13px] font-medium text-money-in">
+              <ArrowDownLeft aria-hidden size={14} />
+              {Math.round((kept / totals.income) * 100)}% of what came in
+            </span>
+          )}
         </div>
-        <BarChart bars={barsOf('year', now, stats.data.days, now)} series={{ spent: true, income: true }} room={0} selected={now.slice(0, 7)} label={`${year} by month`} onPick={() => {}} />
-      </section>
-      <Summary period="year" />
-      <Categories now={stats.data} before={before.data} than={`${year - 1}`} />
-    </>
+        <section className="card">
+          <div className="card-h">
+            <h2>Each month</h2>
+            <span>Income above, spent below</span>
+          </div>
+          <BarChart bars={barsOf('year', now, stats.data.days, now)} series={{ spent: true, income: true }} room={0} selected={now.slice(0, 7)} label={`${year} by month`} onPick={() => {}} />
+        </section>
+      </div>
+      <div className="grid min-w-0 content-start gap-3">
+        <Categories now={stats.data} before={before.data} than={`${year - 1}`} />
+        <Summary period="year" />
+      </div>
+    </div>
   )
 }
 
@@ -211,16 +217,18 @@ export function ReportScreen() {
   const title = period === 'month' ? `${monthName(now.slice(0, 7))} ${now.slice(0, 4)}` : now.slice(0, 4)
 
   return (
-    <div className="screen screen-narrow">
-      <Header title="Report">
-        <ShareButton text={`Snapkas, ${title}: spent ${money(totals.spent)}, income ${money(totals.income)}.`} />
-      </Header>
-      <div className="segmented" role="group" aria-label="Report period">
-        {(['month', 'year'] as const).map((p) => (
-          <button key={p} type="button" className="capitalize" aria-pressed={period === p} onClick={() => setPeriod(p)}>
-            {p}
-          </button>
-        ))}
+    <div className="screen">
+      <div className="toolbar">
+        <Header title="Report">
+          <ShareButton text={`Snapkas, ${title}: spent ${money(totals.spent)}, income ${money(totals.income)}.`} />
+        </Header>
+        <div className="segmented" role="group" aria-label="Report period">
+          {(['month', 'year'] as const).map((p) => (
+            <button key={p} type="button" className="capitalize" aria-pressed={period === p} onClick={() => setPeriod(p)}>
+              {p}
+            </button>
+          ))}
+        </div>
       </div>
       {period === 'month' ? <MonthReport /> : <YearReport />}
     </div>

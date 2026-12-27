@@ -16,11 +16,19 @@ describe('rangeOf', () => {
 describe('overview', () => {
   it('matches the design: left, room used and the daily amount', () => {
     const view = overview({ ...base, period: 'month' })
-    expect(view.headline).toBe(6_407_700)
+    expect(view.headline).toBe(4_957_700)
     expect(Math.round((view.runway?.used ?? 0) * 100)).toBe(61)
     expect(Math.round((view.runway?.passed ?? 0) * 100)).toBe(55)
     expect(view.careful).toBe(true)
     expect(view.advice).toEqual({ kind: 'daily', amount: 354_000 })
+  })
+
+  it('keeps goal money out of what is left, so it agrees with the daily amount', () => {
+    const view = overview({ ...base, period: 'month' })
+    expect(view.setAside).toBe(1_450_000)
+    expect(Math.floor(view.headline / 14 / 1000) * 1000).toBe(354_000)
+    const past = overview({ ...base, period: 'month', date: '2026-11-30' })
+    expect(past).toMatchObject({ label: 'Left that month', headline: 6_407_700, setAside: 0 })
   })
 
   it('has no room to talk about before any income', () => {

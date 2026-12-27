@@ -26,6 +26,20 @@ async function fitsTheScreen(page: Page) {
 const summary = (page: Page) => page.getByRole('region', { name: 'Summary' })
 const today = new Date().toLocaleDateString('sv-SE')
 
+/** A big window is used, not left empty beside a narrow column. */
+async function fillsTheWindow(page: Page) {
+  const before = page.viewportSize()!
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  for (const path of ['/me', '/me/activity', '/me/goals', '/me/report', '/me/add']) {
+    await page.goto(path)
+    const box = await page.locator('.screen').boundingBox()
+    expect(box!.width, `${path} at 1920px`).toBeGreaterThan(1500)
+    await fitsTheScreen(page)
+  }
+  await page.setViewportSize(before)
+  await page.goto('/me')
+}
+
 async function shot(page: Page, project: string, name: string) {
   await fitsTheScreen(page)
   await page.screenshot({ path: `screenshots/${name}-${project}.png`, fullPage: false })
@@ -61,10 +75,12 @@ test('from landing to photo, edit, delete and log out', async ({ page }, info) =
   await expect(summary(page)).toContainText('−Rp 25.000')
 
   await page.getByRole('link', { name: 'Scan a receipt or screenshot' }).click()
-  await page.getByRole('button', { name: 'Type it instead' }).click()
+  // A wide screen shows the form beside the photos already.
+  if (info.project.name === 'phone') await page.getByRole('button', { name: 'Type it instead' }).click()
   await page.getByRole('button', { name: 'In', exact: true }).click()
   await page.getByRole('textbox', { name: 'Amount' }).fill('1.000.000')
-  await page.getByLabel('From').fill('Studio')
+  await page.getByRole('textbox', { name: 'From' }).fill('Studio')
+  await page.getByLabel('Category').selectOption('Salary')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('status')).toContainText('Saved Studio')
   await page.getByRole('link', { name: 'Close' }).click()
@@ -100,6 +116,8 @@ test('from landing to photo, edit, delete and log out', async ({ page }, info) =
   await page.getByRole('link', { name: 'Home' }).click()
   await expect(summary(page)).toContainText('to keep Labuan Bajo trip on time')
   await expect(page.getByRole('link', { name: /Labuan Bajo trip/ })).toContainText('3%')
+
+  if (info.project.name === 'desktop') await fillsTheWindow(page)
 
   await page.getByRole('link', { name: 'Activity' }).click()
   await page.getByLabel('Search shops or amounts').fill('warung')
