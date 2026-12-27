@@ -37,7 +37,12 @@ export function PhotoQueueProvider({ children }: { children: ReactNode }) {
   function read(id: string, name: string, file: File, preview: string) {
     const abort = new AbortController()
     jobs.current.set(id, { file, preview, abort })
-    const update = (next: Card) => setCards((all) => all.map((c) => (c.id === id ? next : c)))
+    const update = (next: Card) => {
+      // A new reading replaces what was typed over the old one. Not sooner: the
+      // old form may still report its fields after "Try again" is pressed.
+      typed.current.delete(id)
+      setCards((all) => all.map((c) => (c.id === id ? next : c)))
+    }
     run(async () => {
       abort.signal.throwIfAborted()
       const image = await resizeImage(file)
@@ -71,8 +76,6 @@ export function PhotoQueueProvider({ children }: { children: ReactNode }) {
   function retry(id: string) {
     const job = jobs.current.get(id)
     if (!job) return
-    // A new reading replaces what was typed over the old one.
-    typed.current.delete(id)
     setCards((all) => all.map((c) => (c.id === id ? { id, name: c.name, preview: c.preview, status: 'reading' } : c)))
     read(id, job.file.name, job.file, job.preview)
   }
