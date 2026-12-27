@@ -319,10 +319,6 @@ select {
       gap: 32px;
       align-items: start;
     }
-    .split > :first-child {
-      position: sticky;
-      top: 28px;
-    }
     .filters {
       flex-direction: column;
       gap: 2px;
@@ -424,6 +420,14 @@ select {
     .action-bar .btn {
       margin-left: auto;
       min-width: 16rem;
+    }
+  }
+
+  /* The filters stay in view only where all of them fit. */
+  @media (min-width: 64rem) and (min-height: 44rem) {
+    .split > :first-child {
+      position: sticky;
+      top: 28px;
     }
   }
 
