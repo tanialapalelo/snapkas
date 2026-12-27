@@ -12,6 +12,8 @@
   --color-money-in: var(--money-in-text);
   --color-error: var(--status-error);
   --font-sans: var(--font-ui);
+  /* tokens.css has its own --radius-xl (24px), which would turn rounded-xl into pills. */
+  --radius-xl: var(--radius-m);
 }
 
 body {
@@ -35,7 +37,7 @@ select {
   .screen {
     max-width: 30rem;
     margin: 0 auto;
-    padding: 12px 20px calc(var(--size-tab-bar) + 56px);
+    padding: 12px 20px;
     display: grid;
     gap: 12px;
     align-content: start;
@@ -236,47 +238,206 @@ select {
       var(--shadow-float);
   }
 
-  /* On a wide screen the bar becomes a row at the top. */
-  @media (min-width: 60rem) {
+  /* One column on a phone; the wider layouts are below. */
+  .toolbar,
+  .columns,
+  .split,
+  .ledger {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .tabbar .fab-label,
+  .tabbar .brand {
+    display: none;
+  }
+  .account {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0 12px;
+    padding: 12px 20px calc(var(--size-tab-bar) + 48px);
+    font-size: var(--fs-label);
+    color: var(--text-muted);
+  }
+  /* The action of a whole list, on its own strip so it covers no other button. */
+  .action-bar {
+    position: sticky;
+    bottom: 0;
+    margin: 0 -20px;
+    padding: 12px 20px;
+    background: var(--bg-page);
+    border-top: 1px solid var(--border-hairline);
+  }
+
+  /* Tablet: room for two columns, still with the bar at the bottom. */
+  @media (min-width: 48rem) {
     .screen {
-      max-width: 62rem;
-      padding-top: 88px;
-      padding-bottom: 48px;
-    }
-    .screen-narrow {
-      max-width: 34rem;
+      max-width: 60rem;
+      padding-inline: 32px;
     }
     .columns {
-      display: grid;
       grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-      gap: 24px;
+      grid-template-rows: auto 1fr;
+      gap: 20px;
       align-items: start;
     }
-    .tabbar {
-      inset: 0 0 auto 0;
-      height: 64px;
-      border-top: 0;
-      border-bottom: 1px solid var(--border-hairline);
+    .columns > :first-child {
+      grid-row: 1 / -1;
+    }
+    .action-bar {
+      margin: 0 -32px;
+      padding-inline: 32px;
+    }
+  }
+
+  /* Laptop and up: the bar becomes a sidebar and the screen takes the rest. */
+  @media (min-width: 64rem) {
+    .with-sidebar {
+      padding-left: var(--sidebar);
+    }
+    .screen {
+      max-width: 100rem;
+      padding: 28px 40px 48px;
+      gap: 20px;
+    }
+    .toolbar {
       display: flex;
-      justify-content: center;
       align-items: center;
-      gap: 40px;
-      padding: 0;
+      gap: 20px;
+    }
+    .toolbar > .hd {
+      flex: 1;
+    }
+    .toolbar > :last-child {
+      width: 22rem;
+    }
+    .split {
+      display: grid;
+      grid-template-columns: 17rem minmax(0, 1fr);
+      gap: 32px;
+      align-items: start;
+    }
+    .split > :first-child {
+      position: sticky;
+      top: 28px;
+    }
+    .filters {
+      flex-direction: column;
+      gap: 2px;
+    }
+    .filters .chip {
+      height: 40px;
+      border-color: transparent;
+      background: none;
+      border-radius: var(--radius-m);
+      font-size: var(--fs-body-s);
+    }
+    .filters .chip[aria-pressed='true'] {
+      background: var(--text-primary);
+    }
+    /* One table instead of a card for each day. */
+    .ledger {
+      gap: 0;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-l);
+      overflow: hidden;
+    }
+    .ledger > section {
+      border: 0;
+      border-radius: 0;
+      padding: 0 !important;
+    }
+    .ledger h3 {
+      padding: 8px 20px;
+      background: var(--bg-raised);
+    }
+    .ledger li {
+      padding: 8px 20px;
+    }
+    .tabbar {
+      inset: 0 auto 0 0;
+      width: var(--sidebar);
+      height: auto;
+      padding: 24px 16px;
+      border-top: 0;
+      border-right: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
+    }
+    .tabbar .brand {
+      display: block;
+      padding: 0 12px 20px;
+      order: -2;
     }
     .tabbar a {
       flex-direction: row;
-      font-size: var(--fs-body-s);
-      align-items: center;
-      gap: 8px;
+      gap: 12px;
+      padding: 0 12px;
+      border-radius: var(--radius-m);
+      font-size: var(--fs-body);
+    }
+    .tabbar a[aria-current='page'] {
+      background: var(--bg-raised);
+      font-weight: 600;
     }
     .tabbar .fab {
-      position: fixed;
-      left: auto;
-      right: 32px;
-      bottom: 32px;
+      position: static;
       transform: none;
+      order: -1;
+      width: auto;
+      height: 48px;
+      margin-bottom: 16px;
+      border-radius: var(--radius-m);
+      background: var(--accent-fill);
+      font-weight: 600;
+      box-shadow: none;
+    }
+    .tabbar .fab[aria-current='page'] {
+      background: var(--accent-fill);
+    }
+    .tabbar .fab svg {
+      width: 20px;
+      height: 20px;
+    }
+    .tabbar .fab-label {
+      display: inline;
+    }
+    .account {
+      position: fixed;
+      inset: auto auto 0 0;
+      width: var(--sidebar);
+      z-index: 11;
+      display: grid;
+      justify-content: stretch;
+      justify-items: start;
+      padding: 12px 28px 20px;
+    }
+    .action-bar {
+      margin: 0 -40px;
+      padding-inline: 40px;
+    }
+    .action-bar .btn {
+      margin-left: auto;
+      min-width: 16rem;
     }
   }
+
+  /* Large: Home gets its third column. */
+  @media (min-width: 88rem) {
+    .columns-3 {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: auto;
+    }
+  }
+}
+
+:root {
+  --sidebar: 15rem;
 }
 
 input[type='search']::-webkit-search-cancel-button {

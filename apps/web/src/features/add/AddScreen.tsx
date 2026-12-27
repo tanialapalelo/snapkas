@@ -30,6 +30,7 @@ function ByHand() {
         </p>
       )}
       <div className="card">
+        <h2 className="mb-3 hidden font-medium lg:block">Or type it in</h2>
         <TransactionForm
           categories={categories.data}
           onSave={async (transaction) => {
@@ -58,7 +59,7 @@ export function AddScreen() {
   const Icon = camera ? Camera : ImageUp
 
   return (
-    <div className="screen screen-narrow">
+    <div className="screen">
       <Header
         title="Add"
         before={
@@ -67,16 +68,10 @@ export function AddScreen() {
           </Link>
         }
       />
-      {byHand ? (
-        <>
-          <ByHand />
-          <button type="button" className="link" onClick={() => setParams({}, { replace: true })}>
-            Read a photo instead
-          </button>
-        </>
-      ) : (
-        <>
-          <div className="segmented" role="group" aria-label="Where the photo comes from">
+      {/* A phone shows one way at a time; a wide screen has room for both. */}
+      <div className="columns">
+        <div className={`min-w-0 content-start gap-3 ${byHand ? 'hidden lg:grid' : 'grid'}`}>
+          <div className="segmented lg:hidden" role="group" aria-label="Where the photo comes from">
             <button type="button" aria-pressed={!camera} onClick={() => setCamera(false)}>
               <ImageIcon aria-hidden size={16} />
               Screenshots
@@ -91,7 +86,7 @@ export function AddScreen() {
               {cards.length} waiting to be checked
             </Link>
           )}
-          <label className="grid min-h-72 cursor-pointer place-items-center content-center gap-3 rounded-2xl border-2 border-dashed border-line bg-surface p-6 text-center focus-within:outline-2">
+          <label className="grid min-h-72 lg:min-h-[26rem] cursor-pointer place-items-center content-center gap-3 rounded-2xl border-2 border-dashed border-line bg-surface p-6 text-center focus-within:outline-2">
             <span className="grid size-16 place-items-center rounded-full bg-accent">
               <Icon aria-hidden size={28} strokeWidth={1.75} />
             </span>
@@ -106,11 +101,17 @@ export function AddScreen() {
             )}
           </label>
           <p className="text-center text-xs text-muted">You can also drop or paste screenshots. The image isn't saved.</p>
-          <button type="button" className="link" onClick={() => setParams({ 'by-hand': '' }, { replace: true })}>
+          <button type="button" className="link lg:hidden" onClick={() => setParams({ 'by-hand': '' }, { replace: true })}>
             Type it instead
           </button>
-        </>
-      )}
+        </div>
+        <div className={`min-w-0 content-start gap-3 ${byHand ? 'grid' : 'hidden lg:grid'}`}>
+          <ByHand />
+          <button type="button" className="link lg:hidden" onClick={() => setParams({}, { replace: true })}>
+            Read a photo instead
+          </button>
+        </div>
+      </div>
     </div>
   )
 }

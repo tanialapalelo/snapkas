@@ -12,10 +12,12 @@ type Props = {
   dayTotals: Record<string, Amounts>
   /** Controls shown under a row once it is tapped. */
   actions?: (transaction: Transaction) => ReactNode
+  /** On a wide screen, one table with a column for the category and for the source. */
+  table?: boolean
 }
 
 /** Rows grouped by day, in the order given, with each day's totals. */
-export function TransactionList({ transactions, categories, dayTotals, actions }: Props) {
+export function TransactionList({ transactions, categories, dayTotals, actions, table }: Props) {
   const { money } = useMoney()
   const [open, setOpen] = useState('')
   if (transactions.length === 0) return <p className="card text-muted">Nothing saved yet.</p>
@@ -24,11 +26,10 @@ export function TransactionList({ transactions, categories, dayTotals, actions }
   const days = new Map<string, Transaction[]>()
   for (const t of transactions) days.set(t.date, [...(days.get(t.date) ?? []), t])
 
-  const totalsText = ({ spent, income }: Amounts) =>
-    [spent > 0 && `−${money(spent)}`, income > 0 && `+${money(income)}`].filter(Boolean).join(' · ')
+  const totalsText = ({ spent, income }: Amounts) => [spent > 0 && `−${money(spent)}`, income > 0 && `+${money(income)}`].filter(Boolean).join(' · ')
 
   return (
-    <div className="grid min-w-0 gap-3">
+    <div className={table ? 'ledger' : 'grid min-w-0 gap-3'}>
       {[...days].map(([date, rows]) => (
         <section key={date} className="card !py-1">
           <h3 className="flex justify-between gap-3 border-b border-[var(--border-hairline)] pt-3 pb-2 text-[13px] font-medium">
@@ -46,11 +47,15 @@ export function TransactionList({ transactions, categories, dayTotals, actions }
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{t.merchant}</span>
-                    <span className="block truncate text-xs text-muted">
-                      {[nameOf.get(t.categoryId), t.source].filter(Boolean).join(' · ')}
-                    </span>
+                    <span className={`block truncate text-xs text-muted ${table ? 'lg:hidden' : ''}`}>{[nameOf.get(t.categoryId), t.source].filter(Boolean).join(' · ')}</span>
                   </span>
-                  <span className={`amount flex items-center gap-1 font-medium ${income ? 'text-money-in' : ''}`}>
+                  {table && (
+                    <>
+                      <span className="hidden w-1/5 truncate text-sm text-[var(--text-secondary)] lg:block">{nameOf.get(t.categoryId)}</span>
+                      <span className="hidden w-1/6 truncate text-sm text-muted lg:block">{t.source}</span>
+                    </>
+                  )}
+                  <span className={`amount flex items-center justify-end gap-1 font-medium ${table ? 'lg:w-40' : ''} ${income ? 'text-money-in' : ''}`}>
                     <Arrow aria-hidden size={14} />
                     {income ? '+' : '−'}
                     {money(t.amount)}

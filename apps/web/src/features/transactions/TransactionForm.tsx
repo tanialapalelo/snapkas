@@ -16,6 +16,8 @@ type Props = {
   /** Field names the reader was not sure about. */
   doubtful?: string[]
   submitLabel?: string
+  /** Beside a button that saves several forms, this one steps back. */
+  quiet?: boolean
   /** What was typed before this form was last closed. */
   kept?: FormValues
   onEdit?: (values: FormValues) => void
@@ -39,7 +41,7 @@ const directions = [
 
 const value = 'min-w-0 flex-1 bg-transparent py-2 text-right font-medium'
 
-export function TransactionForm({ categories, onSave, initial, editing, doubtful = [], submitLabel = 'Save', kept, onEdit }: Props) {
+export function TransactionForm({ categories, onSave, initial, editing, doubtful = [], submitLabel = 'Save', quiet, kept, onEdit }: Props) {
   // One id per entry: a retry or a double tap sends the same one.
   const [id, setId] = useState(() => editing ?? newId())
   const [type, setType] = useState<TransactionType>(kept?.type ?? initial?.type ?? 'expense')
@@ -174,7 +176,7 @@ export function TransactionForm({ categories, onSave, initial, editing, doubtful
           {error}
         </p>
       )}
-      <button className="btn btn-primary" disabled={saving}>
+      <button className={quiet ? 'btn' : 'btn btn-primary'} disabled={saving}>
         <Check aria-hidden size={18} />
         {saving ? 'Saving…' : submitLabel}
       </button>
