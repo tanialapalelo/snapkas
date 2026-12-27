@@ -93,7 +93,7 @@ export function BarChart({ bars, series, room, selected, label, onPick, keyboard
         <>
           <line x1="0" x2={W} y1={roomY} y2={roomY} stroke="var(--text-secondary)" strokeDasharray="3 3" />
           <text x={W} y={roomY - 5} textAnchor="end" fontSize="11" fill="var(--text-secondary)">
-            Daily room {money(roomShown)}
+            Even pace {money(roomShown)} a day
           </text>
         </>
       )}

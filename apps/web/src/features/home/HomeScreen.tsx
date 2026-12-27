@@ -210,6 +210,7 @@ export function HomeScreen() {
               <p className="text-sm">
                 <Advice view={view} goal={asking?.name} />
               </p>
+              {!!view.setAside && <p className="mt-1.5 text-[13px] text-[var(--text-secondary)]">{money(view.setAside)} is set aside for your goals.</p>}
             </div>
             <dl className="grid grid-cols-2 gap-2">
               <div className="card !px-3.5 !py-3">

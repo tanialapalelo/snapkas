@@ -28,7 +28,7 @@ it('shows what is left, and hides the amounts on request', async () => {
   open('/me')
   const summary = within(await screen.findByRole('region', { name: 'Summary' }))
   expect(summary.getByText('Rp 875.000')).toBeTruthy()
-  expect(summary.getByText('Left this month')).toBeTruthy()
+  expect(summary.getByText('Left to spend this month')).toBeTruthy()
 
   fireEvent.click(screen.getByRole('button', { name: 'Hide amounts' }))
   expect(screen.queryByText('Rp 875.000')).toBeNull()
