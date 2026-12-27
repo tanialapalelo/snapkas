@@ -65,6 +65,7 @@ test('from landing to photo, edit, delete and log out', async ({ page }, info) =
   await page.getByRole('button', { name: 'In', exact: true }).click()
   await page.getByRole('textbox', { name: 'Amount' }).fill('1.000.000')
   await page.getByLabel('From').fill('Studio')
+  await page.getByLabel('Category').selectOption('Salary')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('status')).toContainText('Saved Studio')
   await page.getByRole('link', { name: 'Close' }).click()

@@ -20,6 +20,7 @@ const pay = { id: 'p1', type: 'income', amount: 900000, merchant: 'Studio', date
 async function fillAndSave() {
   fireEvent.change(await screen.findByLabelText('Amount'), { target: { value: '25.000' } })
   fireEvent.change(screen.getByLabelText('Place'), { target: { value: 'Kopi' } })
+  fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'c1' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 }
 
@@ -46,6 +47,17 @@ it('retries a save by hand with the same id, then uses a new one', async () => {
   await waitFor(() => expect(sent).toHaveLength(3))
   expect(sent[1].id).toBe(sent[0].id)
   expect(sent[2].id).not.toBe(sent[1].id)
+})
+
+it('never files an entry under a category nobody chose', async () => {
+  const { sent } = fakeApi()
+  open('/me/add?by-hand=')
+  expect((await screen.findByLabelText<HTMLSelectElement>('Category')).value).toBe('')
+  fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '25.000' } })
+  fireEvent.change(screen.getByLabelText('Place'), { target: { value: 'Kopi' } })
+  fireEvent.submit(screen.getByLabelText('Amount').closest('form')!)
+  expect((await screen.findByRole('alert')).textContent).toBe('Choose a category')
+  expect(sent).toHaveLength(0)
 })
 
 it('edits a row, and deletes only after asking', async () => {

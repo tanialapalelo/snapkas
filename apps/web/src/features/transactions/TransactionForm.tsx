@@ -61,13 +61,12 @@ export function TransactionForm({ categories, onSave, initial, editing, doubtful
   })
 
   const options = categories.filter((category) => category.type === type)
-  const categoryId = options.some((option) => option.id === chosenCategory) ? chosenCategory : (options[0]?.id ?? '')
+  const categoryId = options.some((option) => option.id === chosenCategory) ? chosenCategory : ''
   const income = type === 'income'
 
   /** Marks a doubtful field and says so to screen readers. */
   const check = (name: string) => ({ 'aria-description': doubtful.includes(name) ? 'Please check this' : undefined })
-  const underline = (name: string) =>
-    doubtful.includes(name) ? 'underline decoration-[var(--accent-text)] decoration-dotted decoration-2 underline-offset-4' : ''
+  const underline = (name: string) => (doubtful.includes(name) ? 'underline decoration-[var(--accent-text)] decoration-dotted decoration-2 underline-offset-4' : '')
 
   const row = (label: string, control: ReactNode) => (
     <label className="flex items-center justify-between gap-3 border-t border-[var(--border-hairline)] text-[13px]">
@@ -81,6 +80,7 @@ export function TransactionForm({ categories, onSave, initial, editing, doubtful
     if (busy.current) return
     const rupiah = parseRupiah(amount)
     if (rupiah === null) return setError('Type an amount like 25.000')
+    if (!categoryId) return setError('Choose a category')
     setError('')
     setSaving(true)
     busy.current = true
@@ -91,6 +91,7 @@ export function TransactionForm({ categories, onSave, initial, editing, doubtful
         setAmount('')
         setMerchant('')
         setSource('')
+        setCategory('')
       }
     } catch (failure) {
       // The API says why it refused; other failures are worth another try.
@@ -102,7 +103,7 @@ export function TransactionForm({ categories, onSave, initial, editing, doubtful
   }
 
   return (
-    <form onSubmit={submit} className="grid min-w-0 gap-2">
+    <form onSubmit={submit} className="grid min-w-0 content-start gap-2">
       <input
         aria-label="Amount"
         {...check('amount')}
@@ -126,13 +127,13 @@ export function TransactionForm({ categories, onSave, initial, editing, doubtful
           income ? 'From' : 'Place',
           <input className={`${value} ${underline('merchant')}`} {...check('merchant')} required maxLength={100} value={merchant} onChange={(e) => setMerchant(e.target.value)} />,
         )}
-        {row(
-          'Date',
-          <input className={`${value} ${underline('date')}`} {...check('date')} type="date" required value={date} onChange={(e) => setDate(e.target.value)} />,
-        )}
+        {row('Date', <input className={`${value} ${underline('date')}`} {...check('date')} type="date" required value={date} onChange={(e) => setDate(e.target.value)} />)}
         {row(
           'Category',
           <select className={`${value} ${underline('category')}`} {...check('category')} required value={categoryId} onChange={(e) => setCategory(e.target.value)}>
+            <option value="" disabled>
+              Choose…
+            </option>
             {options.map((option) => (
               <option key={option.id} value={option.id}>
                 {option.name}
@@ -140,10 +141,7 @@ export function TransactionForm({ categories, onSave, initial, editing, doubtful
             ))}
           </select>,
         )}
-        {row(
-          income ? 'Into' : 'Paid with',
-          <input className={value} maxLength={100} placeholder="Cash, GoPay, BCA…" value={source} onChange={(e) => setSource(e.target.value)} />,
-        )}
+        {row(income ? 'Into' : 'Paid with', <input className={value} maxLength={100} placeholder="Cash, GoPay, BCA…" value={source} onChange={(e) => setSource(e.target.value)} />)}
       </div>
       {doubtful.includes('category') && !answered && (
         <fieldset className="rounded-xl bg-[var(--accent-tint)] p-3">
@@ -176,7 +174,7 @@ export function TransactionForm({ categories, onSave, initial, editing, doubtful
           {error}
         </p>
       )}
-      <button className="btn btn-primary" disabled={saving || !categoryId}>
+      <button className="btn btn-primary" disabled={saving}>
         <Check aria-hidden size={18} />
         {saving ? 'Saving…' : submitLabel}
       </button>
