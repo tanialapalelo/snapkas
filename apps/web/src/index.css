@@ -111,6 +111,12 @@ select {
     background: var(--accent-fill);
     border-color: transparent;
   }
+  /* An answer inside a card, three beside each other on a phone. */
+  .btn-small {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 14px;
+  }
   .btn-dark {
     background: var(--text-primary);
     color: #fff;

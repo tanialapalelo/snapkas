@@ -22,7 +22,7 @@ export default defineConfig({
         PORT: '18090',
         HOST: '127.0.0.1',
         EXTRACTOR: 'fake',
-        ALLOWED_EMAILS: ['a', 'b', 'c', 'd', 'e'].flatMap((n) => [`${n}-desktop@e2e.test`, `${n}-phone@e2e.test`]).join(','),
+        ALLOWED_EMAILS: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].flatMap((n) => [`${n}-desktop@e2e.test`, `${n}-phone@e2e.test`]).join(','),
       },
     },
     { command: 'pnpm dev --port 5190 --strictPort --bypass-lock', url: WEB, env: { API_URL: API } },

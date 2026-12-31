@@ -62,35 +62,35 @@ function DueCard({ due, repeat }: { due: Due; repeat: Repeat }) {
           <input
             aria-label={`Amount of ${repeat.merchant}`}
             aria-invalid={invalid}
-            className="input amount min-w-32 flex-1"
+            className="input amount h-11! min-w-32 flex-1"
             inputMode="numeric"
             placeholder="Rp 0"
             autoFocus
             value={other}
             onChange={(event) => setOther(typedRupiah(event.target.value))}
           />
-          <button className="btn btn-dark" disabled={answer.isPending}>
+          <button className="btn btn-small btn-dark" disabled={answer.isPending}>
             Save
           </button>
-          <button type="button" className="btn" onClick={() => setOther(null)}>
+          <button type="button" className="btn btn-small" onClick={() => setOther(null)}>
             Back
           </button>
         </form>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn btn-dark" disabled={answer.isPending} onClick={() => (due.recorded ? send() : paid(repeat.amount))}>
+          <button type="button" className="btn btn-small btn-dark" disabled={answer.isPending} onClick={() => (due.recorded ? send() : paid(repeat.amount))}>
             {due.recorded ? "Yes, that's it" : 'Yes'}
           </button>
           {due.recorded ? (
-            <button type="button" className="btn" disabled={answer.isPending} onClick={() => paid(repeat.amount)}>
+            <button type="button" className="btn btn-small" disabled={answer.isPending} onClick={() => paid(repeat.amount)}>
               No, save it too
             </button>
           ) : (
             <>
-              <button type="button" className="btn" disabled={answer.isPending} onClick={() => setOther('')}>
+              <button type="button" className="btn btn-small" disabled={answer.isPending} onClick={() => setOther('')}>
                 Other amount
               </button>
-              <button type="button" className="btn" disabled={answer.isPending} onClick={() => send()}>
+              <button type="button" className="btn btn-small" disabled={answer.isPending} onClick={() => send()}>
                 Not this time
               </button>
             </>
@@ -119,10 +119,10 @@ function Suggestion({ suggestion }: { suggestion: Repeat }) {
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn btn-dark" disabled={busy} onClick={() => save.mutate({ ...suggestion, id, today: today() })}>
+        <button type="button" className="btn btn-small btn-dark" disabled={busy} onClick={() => save.mutate({ ...suggestion, id, today: today() })}>
           Yes, ask me
         </button>
-        <button type="button" className="btn" disabled={busy} onClick={() => decline.mutate(suggestion.merchant)}>
+        <button type="button" className="btn btn-small" disabled={busy} onClick={() => decline.mutate(suggestion.merchant)}>
           No
         </button>
       </div>

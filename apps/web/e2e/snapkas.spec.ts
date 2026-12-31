@@ -142,6 +142,7 @@ test('from landing to photo, edit, delete and log out', async ({ page }, info) =
   await page.reload()
   await expect(summary(page), 'still there after a reload').toContainText('−Rp 40.000')
 
+  await page.getByRole('link', { name: 'Settings' }).click()
   await page.getByRole('button', { name: 'Log out' }).click()
   await page.goto('/me/activity')
   await expect(page).toHaveURL(/\/login$/)
@@ -191,7 +192,7 @@ test('a history with nine rows is saved in three taps, and only once', async ({ 
 
   // The top-up of yesterday only moved: it is in the list and in no total.
   await page.goto(`/me/activity?month=${yesterday.slice(0, 7)}`)
-  await page.getByRole('button', { name: 'Moved' }).click()
+  await page.getByRole('button', { name: 'Moved', exact: true }).click()
   await expect(page.getByRole('listitem')).toHaveCount(1)
   await expect(page.getByRole('listitem')).toContainText('Top Up GoPay')
   await expect(page.locator('p', { hasText: 'Spent' })).toContainText('Rp 0')

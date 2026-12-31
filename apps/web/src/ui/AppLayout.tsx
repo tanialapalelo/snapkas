@@ -1,4 +1,4 @@
-import { ChartColumn, Gauge, List, LogOut, ScanLine, Settings, Target } from 'lucide-react'
+import { ChartColumn, Gauge, List, ScanLine, Settings, Target } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useSession } from '../features/auth/useSession'
 import { PhotoQueueProvider } from '../features/review/PhotoQueueProvider'
@@ -26,7 +26,7 @@ function DropAnywhere() {
 }
 
 function Account({ className }: { className: string }) {
-  const { me, signOut } = useSession()
+  const { me } = useSession()
   return (
     <div className={className}>
       <span className="max-w-full truncate">{me.data?.email}</span>
@@ -34,10 +34,6 @@ function Account({ className }: { className: string }) {
         <Settings aria-hidden size={16} />
         Settings
       </Link>
-      <button type="button" className="link flex items-center gap-2" onClick={() => void signOut()}>
-        <LogOut aria-hidden size={16} />
-        Log out
-      </button>
     </div>
   )
 }

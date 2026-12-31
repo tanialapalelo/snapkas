@@ -118,6 +118,7 @@ it('leaves nothing for the next account after logging out', async () => {
   fakeApi({ extract: () => json({}, 502) })
   open()
   await screen.findByRole('alert')
-  fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Settings' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Log out' }))
   await waitFor(() => expect(waiting.names()).toHaveLength(0))
 })
