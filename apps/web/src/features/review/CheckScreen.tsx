@@ -88,7 +88,7 @@ function NotSaved({ rows, onSave }: { rows: Planned[]; onSave: (id: string) => v
 }
 
 function Photo({ card, planned, categories }: { card: Card; planned: Planned[]; categories: Category[] }) {
-  const { retry, remove, changeRow } = usePhotoQueue()
+  const { add, retry, remove, changeRow } = usePhotoQueue()
   const active = planned.filter((r) => r.state === 'save' || r.state === 'missing')
   const others = planned.filter((r) => r.state === 'known' || r.state === 'left')
   const single = card.status !== 'reading' && card.rows.length === 1
@@ -120,13 +120,28 @@ function Photo({ card, planned, categories }: { card: Card; planned: Planned[]; 
         {card.status === 'failed' && (
           <>
             <p role="alert" className="text-error">
-              {card.again ? `Could not read this photo: ${card.reason}. Try again, or type it in.` : 'No payment found in this picture. Remove it and choose another one, or type it in.'}
+              {card.again ? `Could not read this photo: ${card.reason}. Try again, or type it in.` : 'No payment found in this picture. Choose another one, or type it in.'}
             </p>
-            {card.again && (
-              <button type="button" className="link" onClick={() => retry(card.id)}>
-                Try again
-              </button>
-            )}
+            <div className="flex flex-wrap gap-x-4">
+              {card.again && (
+                <button type="button" className="link" onClick={() => retry(card.id)}>
+                  Try again
+                </button>
+              )}
+              <label className="link flex items-center focus-within:outline-2">
+                Choose another picture
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="sr-only"
+                  onChange={(event) => {
+                    remove(card.id)
+                    add(event.target.files ?? [])
+                  }}
+                />
+              </label>
+            </div>
           </>
         )}
       </div>

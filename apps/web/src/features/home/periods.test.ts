@@ -37,6 +37,22 @@ describe('overview', () => {
     expect(view).toMatchObject({ label: 'Spent', headline: 50_000, runway: null, advice: { kind: 'no-income' } })
   })
 
+  it('says what was spent, not a debt, in a month that has no income yet', () => {
+    const empty = { spent: 50_000, income: 0 }
+    const view = overview({ ...base, period: 'month', month: empty, range: empty, toPay: 350_000 })
+    expect(view).toMatchObject({ label: 'Spent this month', headline: 50_000, toPay: 350_000, careful: false, advice: { kind: 'no-income' } })
+  })
+
+  it('keeps what is still to be paid out of what is left', () => {
+    const before = overview({ ...base, period: 'month' })
+    const after = overview({ ...base, period: 'month', toPay: 350_000 })
+    expect(before.headline - after.headline).toBe(350_000)
+    // Paying it changes nothing: it was counted already.
+    const paid = overview({ ...base, period: 'month', month: { ...base.month, spent: base.month.spent + 350_000 } })
+    expect(paid.headline).toBe(after.headline)
+    expect(paid.advice).toEqual(after.advice)
+  })
+
   it('never advises a negative amount', () => {
     const over = { spent: 20_000_000, income: 1_000_000 }
     expect(overview({ ...base, period: 'month', month: over, range: over }).advice).toEqual({ kind: 'daily', amount: 0 })
