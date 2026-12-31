@@ -86,7 +86,7 @@ test('from landing to photo, edit, delete and log out', async ({ page }, info) =
   await expect(page.getByRole('status')).toContainText('Saved Studio')
   await page.getByRole('link', { name: 'Close' }).click()
   await expect(summary(page)).toContainText('Rp 975.000')
-  await expect(summary(page)).toContainText('a day until the month ends')
+  await expect(summary(page)).toContainText(/a day until the month ends|the last day of the month/)
   await shot(page, info.project.name, 'home')
 
   await page.getByRole('button', { name: 'day', exact: true }).click()
