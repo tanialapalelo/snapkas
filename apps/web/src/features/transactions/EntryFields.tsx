@@ -11,6 +11,8 @@ type Props = {
   onChange: (values: EntryValues) => void
   /** Field names the reader was not sure about. */
   doubtful?: string[]
+  /** What the date is called. */
+  dateLabel?: string
 }
 
 const directions: { type: TransactionType; label: string; icon: typeof ArrowUpRight }[] = [
@@ -29,7 +31,7 @@ const names: Record<TransactionType, { merchant: string; source: string }> = {
 const field = 'min-w-0 flex-1 bg-transparent py-2 text-right font-medium'
 
 /** The fields of one entry. Whoever shows them keeps the values. */
-export function EntryFields({ categories, values, onChange, doubtful = [] }: Props) {
+export function EntryFields({ categories, values, onChange, doubtful = [], dateLabel = 'Date' }: Props) {
   const set = (change: Partial<EntryValues>) => onChange({ ...values, ...change })
   const options = categories.filter((category) => category.type === values.type)
   const known = options.some((option) => option.id === values.category)
@@ -72,7 +74,7 @@ export function EntryFields({ categories, values, onChange, doubtful = [] }: Pro
           names[values.type].merchant,
           <input className={`${field} ${underline('merchant')}`} {...check('merchant')} required maxLength={100} value={values.merchant} onChange={(e) => set({ merchant: e.target.value })} />,
         )}
-        {row('Date', <input className={`${field} ${underline('date')}`} {...check('date')} type="date" required value={values.date || today()} onChange={(e) => set({ date: e.target.value })} />)}
+        {row(dateLabel, <input className={`${field} ${underline('date')}`} {...check('date')} type="date" required value={values.date || today()} onChange={(e) => set({ date: e.target.value })} />)}
         {values.type !== 'moved' &&
           row(
             'Category',

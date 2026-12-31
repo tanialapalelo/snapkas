@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { clearShared } from '../share/shared'
 import { currentUser, logOut, type User } from '../../lib/api'
 
 export function useSession() {
@@ -13,6 +14,8 @@ export function useSession() {
 
   async function signOut() {
     await logOut()
+    // The next account on this phone must not find them.
+    await clearShared()
     become(null)
   }
 

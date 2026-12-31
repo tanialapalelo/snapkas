@@ -35,10 +35,15 @@ export type Card = { id: string; name: string; preview: string } & (
     }
 )
 
+/** A picture from the share menu. done says that it was read, or is not wanted any more. */
+export type Shared = { file: File; done: () => void }
+
 export type PhotoQueue = {
   cards: Card[]
   /** Returns how many photos it took. */
   add: (files: Iterable<File>) => number
+  /** The same for pictures of the share menu, which are told when they are done. */
+  addShared: (pictures: Shared[]) => number
   retry: (id: string) => void
   /** Also stops the upload of a card that is still being read. */
   remove: (id: string) => void

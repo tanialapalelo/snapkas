@@ -31,13 +31,13 @@ func NewRepository(pool *pgxpool.Pool) *Repository { return &Repository{pool: po
 
 // Create inserts t. A repeated ID is ignored, so a retry never duplicates.
 func (r *Repository) Create(ctx context.Context, userID string, t domain.Transaction) error {
-	return pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error { return insert(ctx, tx, userID, []domain.Transaction{t}) })
+	return pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error { return Insert(ctx, tx, userID, []domain.Transaction{t}) })
 }
 
-// insert writes the rows in one statement. A repeat of the same id is a retry,
+// Insert writes the rows in one statement. A repeat of the same id is a retry,
 // possibly after the user corrected something, so the latest values win.
 // Another user's row is left alone, and reported.
-func insert(ctx context.Context, tx pgx.Tx, userID string, list []domain.Transaction) error {
+func Insert(ctx context.Context, tx pgx.Tx, userID string, list []domain.Transaction) error {
 	n := len(list)
 	ids, types, merchants, dates, categories, sources := make([]string, n), make([]string, n), make([]string, n), make([]string, n), make([]string, n), make([]string, n)
 	amounts := make([]int64, n)
@@ -150,7 +150,7 @@ func (r *Repository) Habits(ctx context.Context, userID string, since time.Time)
 }
 
 // CreateAll implements Store.
-func (r *Repository) CreateAll(ctx context.Context, userID string, entries []domain.Transaction, near NearRange, refuse func(saved []domain.Transaction) error) error {
+func (r *Repository) CreateAll(ctx context.Context, userID string, entries []domain.Transaction, near NearRange, refuse func(saved []Saved) error) error {
 	return pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		// Two tabs that save the same picture at once: the second waits here, and
 		// then finds what the first one saved.
@@ -164,12 +164,12 @@ func (r *Repository) CreateAll(ctx context.Context, userID string, entries []dom
 		if err := refuse(saved); err != nil {
 			return err
 		}
-		return insert(ctx, tx, userID, entries)
+		return Insert(ctx, tx, userID, entries)
 	})
 }
 
 // Near implements Store.
-func (r *Repository) Near(ctx context.Context, userID string, near NearRange) ([]domain.Transaction, error) {
+func (r *Repository) Near(ctx context.Context, userID string, near NearRange) ([]Saved, error) {
 	return listNear(ctx, r.pool, userID, near)
 }
 
@@ -177,16 +177,16 @@ type querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
-func listNear(ctx context.Context, db querier, userID string, near NearRange) ([]domain.Transaction, error) {
+func listNear(ctx context.Context, db querier, userID string, near NearRange) ([]Saved, error) {
 	rows, err := db.Query(ctx, `
-		SELECT id::text, type, amount, merchant, date::text, COALESCE(category_id::text, ''), source
+		SELECT id::text, type, amount, merchant, date::text, COALESCE(category_id::text, ''), source, repeat_id IS NOT NULL
 		FROM transactions
 		WHERE user_id = $1 AND date >= $2 AND date <= $3 AND amount = ANY($4::bigint[])
 		ORDER BY date, created_at, id`, userID, near.From, near.To, near.Amounts)
 	if err != nil {
 		return nil, fmt.Errorf("query near transactions: %w", err)
 	}
-	list, err := pgx.CollectRows(rows, pgx.RowToStructByPos[domain.Transaction])
+	list, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Saved])
 	if err != nil {
 		return nil, fmt.Errorf("read near transactions: %w", err)
 	}

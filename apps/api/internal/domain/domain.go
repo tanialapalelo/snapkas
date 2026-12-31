@@ -66,6 +66,41 @@ type Habits struct {
 	Sources []string `json:"sources"`
 }
 
+// Repeat is an entry that comes back, such as rent.
+type Repeat struct {
+	ID         string `json:"id"`
+	Type       Type   `json:"type"`
+	Amount     Rupiah `json:"amount"`
+	Merchant   string `json:"merchant"`
+	CategoryID string `json:"categoryId"`
+	Source     string `json:"source"`
+	// Every is week, month or year.
+	Every string `json:"every"`
+	// Starts is the first day it fell on, and decides all later ones.
+	Starts string `json:"starts"`
+	// Answered is the last day the user answered for.
+	Answered string `json:"answered"`
+}
+
+// Due is one time of a repeat that waits for an answer.
+type Due struct {
+	RepeatID string `json:"repeatId"`
+	Date     string `json:"date"`
+	// Recorded is an entry that is there already and looks like this payment.
+	Recorded *Transaction `json:"recorded"`
+}
+
+// Upcoming is what comes back, seen from one day.
+type Upcoming struct {
+	Repeats []Repeat `json:"repeats"`
+	// Due holds the oldest open time of each repeat, the longest waiting first.
+	Due []Due `json:"due"`
+	// ToPay is what is still to be paid in the month of that day.
+	ToPay Rupiah `json:"toPay"`
+	// Suggestion is something that came three months in a row, or nil.
+	Suggestion *Repeat `json:"suggestion"`
+}
+
 // Filter narrows a list to the dates From..To, both included.
 type Filter struct {
 	From, To time.Time

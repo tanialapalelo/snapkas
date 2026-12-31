@@ -1,8 +1,9 @@
-import { ChartColumn, Gauge, List, LogOut, ScanLine, Target } from 'lucide-react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { ChartColumn, Gauge, List, ScanLine, Settings, Target } from 'lucide-react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useSession } from '../features/auth/useSession'
 import { PhotoQueueProvider } from '../features/review/PhotoQueueProvider'
 import { useDropAndPaste, usePhotoQueue } from '../features/review/usePhotoQueue'
+import { PickUpShared } from '../features/share/PickUpShared'
 import { Wordmark } from './Wordmark'
 
 function Tab({ to, icon: Icon, label, className }: { to: string; icon: typeof Gauge; label: string; className: string }) {
@@ -25,14 +26,14 @@ function DropAnywhere() {
 }
 
 function Account({ className }: { className: string }) {
-  const { me, signOut } = useSession()
+  const { me } = useSession()
   return (
     <div className={className}>
       <span className="max-w-full truncate">{me.data?.email}</span>
-      <button type="button" className="link flex items-center gap-2" onClick={() => void signOut()}>
-        <LogOut aria-hidden size={16} />
-        Log out
-      </button>
+      <Link to="/me/settings" className="link flex items-center gap-2">
+        <Settings aria-hidden size={16} />
+        Settings
+      </Link>
     </div>
   )
 }
@@ -45,6 +46,7 @@ export function AppLayout() {
   return (
     <PhotoQueueProvider>
       <DropAnywhere />
+      <PickUpShared />
       <nav className={`tabbar ${aside}`} aria-label="Main">
         <div className="brand">
           <Wordmark />

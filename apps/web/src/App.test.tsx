@@ -91,7 +91,7 @@ it('shows the landing page to a visitor, and the app to a signed-in user', async
 
   fakeApi()
   open('/')
-  expect(await screen.findByRole('button', { name: 'Log out' })).toBeTruthy()
+  expect(await screen.findByRole('link', { name: 'Settings' })).toBeTruthy()
   expect(window.location.pathname).toBe('/me')
 })
 
@@ -101,6 +101,7 @@ it('sends a signed-out visitor to login, and back after logging out', async () =
   fireEvent.change(await screen.findByLabelText('Email'), { target: { value: 'me@example.com' } })
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'a long enough password' } })
   fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+  fireEvent.click(await screen.findByRole('link', { name: 'Settings' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Log out' }))
   expect(await screen.findByRole('button', { name: 'Log in' })).toBeTruthy()
 })

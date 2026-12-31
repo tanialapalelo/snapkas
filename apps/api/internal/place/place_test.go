@@ -53,3 +53,25 @@ func TestRecall(t *testing.T) {
 		}
 	}
 }
+
+func TestAlike(t *testing.T) {
+	for _, tc := range []struct {
+		a, b string
+		want bool
+	}{
+		{"Kopi Senja", "KOPI SENJA TEBET", true},
+		{"Kopi Senja", "Kopi Tuku", false},
+		{"Grab", "GrabFood", true},
+		{"Warung Bu Tini", "WRG BU TINI", true},
+		{"Raka P", "Raka Pradipta", true},
+		{"KFC", "K.F.C.", false},
+		{"OVO", "Novotel", false},
+		{"Toko Segar", "Toko Buku Ilalang", false},
+		{"", "", false},
+		{"☕", "☕", false},
+	} {
+		if got := place.Alike(tc.a, tc.b); got != tc.want || place.Alike(tc.b, tc.a) != tc.want {
+			t.Errorf("Alike(%q, %q) = %t", tc.a, tc.b, got)
+		}
+	}
+}

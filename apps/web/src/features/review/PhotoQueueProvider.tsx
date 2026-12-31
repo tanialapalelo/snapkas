@@ -5,13 +5,13 @@ import { createLimiter } from '../../lib/limiter'
 import { resizeImage } from '../../lib/resizeImage'
 import { newId } from '../../lib/uuid'
 import { emptyEntry, valuesOf } from '../transactions/entry'
-import { MAX_CARDS, PhotoQueueContext, type Card, type Row } from './usePhotoQueue'
+import { MAX_CARDS, PhotoQueueContext, type Card, type Row, type Shared } from './usePhotoQueue'
 
 const MAX_UPLOADS = 3
 /** The status for a picture that was read and shows no payment. */
 const NO_PAYMENT = 422
 
-type Job = { file: File; preview: string; abort: AbortController }
+type Job = Shared & { preview: string; abort: AbortController }
 
 const thumbnail = (file: File) => URL.createObjectURL?.(file) ?? ''
 const release = (url: string) => url && URL.revokeObjectURL(url)
@@ -35,9 +35,10 @@ export function PhotoQueueProvider({ children }: { children: ReactNode }) {
       })
   }, [])
 
-  function read(id: string, name: string, file: File, preview: string) {
+  function read(id: string, { file, done }: Shared, preview: string) {
+    const { name } = file
     const abort = new AbortController()
-    jobs.current.set(id, { file, preview, abort })
+    jobs.current.set(id, { file, done, preview, abort })
     const update = (next: Card) => setCards((all) => all.map((c) => (c.id === id ? next : c)))
     run(async () => {
       abort.signal.throwIfAborted()
@@ -45,29 +46,35 @@ export function PhotoQueueProvider({ children }: { children: ReactNode }) {
       abort.signal.throwIfAborted()
       return extractPhoto(image, name, abort.signal)
     }).then(
-      ({ drafts, cut, skipped }) =>
-        update({ id, name, preview, status: 'ready', cut, skipped, rows: drafts.map(({ doubtful, ...draft }) => ({ id: newId(), values: valuesOf(draft), doubtful })) }),
+      ({ drafts, cut, skipped }) => {
+        done()
+        update({ id, name, preview, status: 'ready', cut, skipped, rows: drafts.map(({ doubtful, ...draft }) => ({ id: newId(), values: valuesOf(draft), doubtful })) })
+      },
       (failure: unknown) => {
         if (abort.signal.aborted) return
         if (failure instanceof ApiError && failure.status === 401) client.setQueryData(['me'], null)
         const again = !(failure instanceof ApiError && failure.status === NO_PAYMENT)
+        if (!again) done()
         const reason = failure instanceof ApiError ? failure.message : 'the photo did not reach Snapkas'
         update({ id, name, preview, status: 'failed', reason, again, rows: [{ id: newId(), values: emptyEntry, doubtful: [] }] })
       },
     )
   }
 
-  function add(files: Iterable<File>) {
+  const add = (files: Iterable<File>) => addShared([...files].map((file) => ({ file, done: () => {} })))
+
+  function addShared(pictures: Shared[]) {
     // jobs is current even between two renders, unlike cards.
-    const images = [...files].filter((file) => file.type.startsWith('image/')).slice(0, MAX_CARDS - jobs.current.size)
+    const images = pictures.filter(({ file }) => file.type.startsWith('image/')).slice(0, MAX_CARDS - jobs.current.size)
     if (images.length === 0) return 0
     setSaved([])
     setKnown(0)
-    for (const file of images) {
+    for (const picture of images) {
+      const { file } = picture
       const id = newId()
       const preview = thumbnail(file)
       setCards((all) => [...all, { id, name: file.name, preview, status: 'reading' }])
-      read(id, file.name, file, preview)
+      read(id, picture, preview)
     }
     return images.length
   }
@@ -76,7 +83,7 @@ export function PhotoQueueProvider({ children }: { children: ReactNode }) {
     const job = jobs.current.get(id)
     if (!job) return
     setCards((all) => all.map((c) => (c.id === id ? { id, name: c.name, preview: c.preview, status: 'reading' } : c)))
-    read(id, job.file.name, job.file, job.preview)
+    read(id, job, job.preview)
   }
 
   /** Stops the upload of a card that goes away, and frees its picture. */
@@ -84,6 +91,7 @@ export function PhotoQueueProvider({ children }: { children: ReactNode }) {
     const job = jobs.current.get(id)
     if (!job) return
     job.abort.abort()
+    job.done()
     release(job.preview)
     jobs.current.delete(id)
   }
@@ -113,5 +121,5 @@ export function PhotoQueueProvider({ children }: { children: ReactNode }) {
     setKnown(0)
   }
 
-  return <PhotoQueueContext value={{ cards, add, retry, remove, changeRow, saved, known, finished, clear }}>{children}</PhotoQueueContext>
+  return <PhotoQueueContext value={{ cards, add, addShared, retry, remove, changeRow, saved, known, finished, clear }}>{children}</PhotoQueueContext>
 }

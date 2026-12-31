@@ -11,6 +11,8 @@ import { EyeButton, Header } from '../../ui/Screen'
 import { GoalBar } from '../goals/GoalBar'
 import { paceOf, progress, reservedFor } from '../goals/pace'
 import { useGoals } from '../goals/useGoals'
+import { Upcoming } from '../repeats/Upcoming'
+import { useUpcoming } from '../repeats/useRepeats'
 import { usePhotoQueue } from '../review/usePhotoQueue'
 import { TransactionList } from '../transactions/TransactionList'
 import { BarChart, type Series } from './BarChart'
@@ -100,6 +102,7 @@ export function HomeScreen() {
   const recent = useQuery({ queryKey: ['transactions', shown], queryFn: () => listTransactions(shown), placeholderData: keepPreviousData })
 
   const goals = useGoals()
+  const upcoming = useUpcoming()
   const queries = [categories, inMonth, inRange, recent]
   if (!categories.data || !inMonth.data || !inRange.data || !recent.data) {
     return <div className="screen">{queries.some((q) => q.isError) ? <LoadFailed onRetry={() => queries.forEach((q) => void q.refetch())} /> : <p className="text-muted">Loading…</p>}</div>
@@ -113,7 +116,7 @@ export function HomeScreen() {
   const goal = goals.data?.[0]
   // The advice names a goal that still asks for money, not a finished one.
   const asking = goals.data?.find((g) => paceOf(g, date.slice(0, 7)).needed)
-  const view = overview({ period, date, now, range: totals, month: monthTotals, reserved })
+  const view = overview({ period, date, now, range: totals, month: monthTotals, reserved, toPay: upcoming.data?.toPay })
   const bars = barsOf(period, date, days, now)
   const dailyRoom = period === 'year' ? 0 : Math.floor(Math.max(0, monthTotals.income - reserved) / daysInMonth(date.slice(0, 7)) / 1000) * 1000
   const categoryOf = new Map(categories.data.map((c) => [c.id, c]))
@@ -175,6 +178,8 @@ export function HomeScreen() {
         </Link>
       )}
 
+      {upcoming.data && <Upcoming upcoming={upcoming.data} />}
+
       <div className="columns columns-3">
         <div className="grid min-w-0 content-start gap-3">
           <section aria-label="Summary" className="grid gap-3">
@@ -208,6 +213,7 @@ export function HomeScreen() {
               <p className="text-sm">
                 <Advice view={view} goal={asking?.name} />
               </p>
+              {!!view.toPay && <p className="mt-1.5 text-[13px] text-[var(--text-secondary)]">{money(view.toPay)} is still to be paid.</p>}
               {!!view.setAside && <p className="mt-1.5 text-[13px] text-[var(--text-secondary)]">{money(view.setAside)} is set aside for your goals.</p>}
             </div>
             <dl className="grid grid-cols-2 gap-2">

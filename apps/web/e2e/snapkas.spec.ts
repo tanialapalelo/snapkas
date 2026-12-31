@@ -142,6 +142,7 @@ test('from landing to photo, edit, delete and log out', async ({ page }, info) =
   await page.reload()
   await expect(summary(page), 'still there after a reload').toContainText('−Rp 40.000')
 
+  await page.getByRole('link', { name: 'Settings' }).click()
   await page.getByRole('button', { name: 'Log out' }).click()
   await page.goto('/me/activity')
   await expect(page).toHaveURL(/\/login$/)
@@ -191,7 +192,7 @@ test('a history with nine rows is saved in three taps, and only once', async ({ 
 
   // The top-up of yesterday only moved: it is in the list and in no total.
   await page.goto(`/me/activity?month=${yesterday.slice(0, 7)}`)
-  await page.getByRole('button', { name: 'Moved' }).click()
+  await page.getByRole('button', { name: 'Moved', exact: true }).click()
   await expect(page.getByRole('listitem')).toHaveCount(1)
   await expect(page.getByRole('listitem')).toContainText('Top Up GoPay')
   await expect(page.locator('p', { hasText: 'Spent' })).toContainText('Rp 0')
@@ -202,6 +203,79 @@ test('a history with nine rows is saved in three taps, and only once', async ({ 
   await expect(page.getByText('9 already in Snapkas', { exact: true }).first()).toBeVisible()
   await page.getByRole('button', { name: 'Save 1' }).click()
   await expect(page.getByRole('status')).toContainText('9 were already in Snapkas.')
+})
+
+test('rent waits on Home on its day, and is saved only after Yes', async ({ page }, info) => {
+  await signUp(page, `f-${info.project.name}@e2e.test`)
+  const categories: { id: string; name: string }[] = await (await page.request.get('/api/categories')).json()
+  const bills = categories.find((c) => c.name === 'Bills')!.id
+  const lastWeek = new Date(Date.now() - 7 * 86_400_000).toLocaleDateString('sv-SE')
+  const internet = { type: 'expense', amount: 350_000, merchant: 'Internet', source: 'BCA', categoryId: bills }
+  const entry = { ...internet, id: crypto.randomUUID(), date: lastWeek }
+  expect((await page.request.post('/api/transactions', { data: entry })).status()).toBe(201)
+
+  // Made from an entry in the list.
+  await page.goto(`/me/activity?month=${lastWeek.slice(0, 7)}`)
+  await page.getByRole('button', { name: /Internet/ }).click()
+  await page.getByRole('button', { name: 'Repeat Internet' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Week' }).click()
+  await shot(page, info.project.name, 'repeat')
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  const saved = async () => (await (await page.request.get(`/api/transactions?from=${today}&to=${today}`)).json()).transactions
+  await page.goto('/me')
+  const due = page.getByRole('region', { name: 'Internet' })
+  await expect(due).toContainText('Rp 350.000. Paid?')
+  await expect(summary(page)).toContainText('is still to be paid')
+  await shot(page, info.project.name, 'home-due')
+  expect(await saved()).toHaveLength(0)
+
+  await due.getByRole('button', { name: 'Other amount' }).click()
+  await due.getByRole('textbox').fill('362.000')
+  await due.getByRole('button', { name: 'Save' }).click()
+  await expect(due).toHaveCount(0)
+  expect(await saved()).toMatchObject([{ merchant: 'Internet', amount: 362_000, date: today }])
+
+  await page.goto('/me/settings')
+  await shot(page, info.project.name, 'settings')
+  await page.getByRole('button', { name: 'Stop Internet' }).click()
+  await page.getByRole('button', { name: 'Yes, stop' }).click()
+  await expect(page.getByRole('button', { name: 'Stop Internet' })).toHaveCount(0)
+})
+
+/** What Android does when Snapkas is picked in the share menu. */
+async function shareTo(page: Page, ...files: ReturnType<typeof photo>[]) {
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+  await page.evaluate(() => {
+    document.body.innerHTML = '<form method="post" action="/share" enctype="multipart/form-data"><input type="file" name="photos" multiple><button>Share</button></form>'
+  })
+  await page.locator('input[type=file]').setInputFiles(files)
+  await page.getByRole('button', { name: 'Share' }).click()
+}
+
+const waitingPictures = (page: Page) => page.evaluate(async () => (await (await caches.open('shared-pictures')).keys()).length)
+
+test('a shared picture opens on Check, also when somebody has to log in first', async ({ page }, info) => {
+  await signUp(page, `g-${info.project.name}@e2e.test`)
+  await shareTo(page, photo('history.png'), photo('receipt.png'))
+  await expect(page).toHaveURL(/\/me\/check$/)
+  await expect(page.getByRole('article', { name: 'history.png' }).getByText('9 payments in this picture')).toBeVisible()
+  await expect(page.getByRole('article', { name: 'receipt.png' })).toBeVisible()
+  await expect.poll(() => waitingPictures(page)).toBe(0)
+
+  await page.context().clearCookies()
+  await page.goto('/login')
+  await shareTo(page, photo('receipt.png'))
+  await expect(page).toHaveURL(/\/login$/)
+  expect(await waitingPictures(page)).toBe(1)
+  await page.getByLabel('Email').fill(`g-${info.project.name}@e2e.test`)
+  await page.getByLabel('Password').fill(password)
+  await page.getByRole('button', { name: 'Log in' }).click()
+  await expect(page).toHaveURL(/\/me\/check$/)
+  await expect(page.getByRole('article', { name: 'receipt.png' })).toBeVisible()
+  await expect.poll(() => waitingPictures(page)).toBe(0)
 })
 
 test('a picture that cannot be read says so and can be typed in', async ({ page }, info) => {

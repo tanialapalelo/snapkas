@@ -182,3 +182,38 @@ export const addDeposit = ({ goalId, ...deposit }: { goalId: string; id: string;
   request(`/goals/${goalId}/deposits`, nothing, post(deposit))
 export const undoDeposit = ({ goalId, id }: { goalId: string; id: string }) =>
   request(`/goals/${goalId}/deposits/${id}`, nothing, { method: 'DELETE' })
+
+const repeat = transaction.omit({ date: true }).extend({
+  every: z.enum(['week', 'month', 'year']),
+  /** The first day it fell on, which decides all later ones. */
+  starts: z.string(),
+  /** The last day the user answered for. */
+  answered: z.string(),
+})
+export type Repeat = z.infer<typeof repeat>
+
+const upcoming = z.object({
+  repeats: z.array(repeat),
+  /** The oldest open day of each repeat. */
+  due: z.array(
+    z.object({
+      repeatId: z.string(),
+      date: z.string(),
+      /** An entry that is saved already and looks like this payment. */
+      recorded: transaction.nullable(),
+    }),
+  ),
+  /** What is still to be paid this month. */
+  toPay: z.number().int(),
+  /** Something that came three months in a row. It has no id yet. */
+  suggestion: repeat.nullable(),
+})
+export type Upcoming = z.infer<typeof upcoming>
+export type Due = Upcoming['due'][number]
+
+export const getUpcoming = (today: string) => request(`/repeats?today=${today}`, upcoming)
+export const saveRepeat = ({ id, ...body }: Omit<Repeat, 'answered'> & { today: string }) => request(`/repeats/${id}`, nothing, { ...post(body), method: 'PUT' })
+export const deleteRepeat = (id: string) => request(`/repeats/${id}`, nothing, { method: 'DELETE' })
+/** Without an entry nothing is saved this time. */
+export const answerRepeat = ({ repeatId, ...body }: { repeatId: string; day: string; entry?: Transaction }) => request(`/repeats/${repeatId}/answers`, nothing, post(body))
+export const declineRepeat = (merchant: string) => request('/repeats/declined', nothing, post({ merchant }))

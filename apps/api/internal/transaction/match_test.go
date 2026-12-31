@@ -52,10 +52,15 @@ func TestMatch(t *testing.T) {
 		{"the nearest date is taken first", []domain.Transaction{coffee, entry("s2", "Kopi Senja", 25_000, "2026-12-31", "BCA")}, on(0, entry("", "Kopi Senja", 25_000, "2026-12-31", "GoPay")), map[string]string{"a1": "s2"}},
 		{"a top-up on the bank's and the wallet's list", nil, append(on(0, moved("", "TOP UP 0812", "2026-12-28", "BCA")), on(1, moved("", "Isi Saldo", "2026-12-28", "GoPay"))...), map[string]string{"b1": "a1"}},
 		{"two top-ups from one bank", []domain.Transaction{moved("s1", "Top Up GoPay", "2026-12-28", "BCA")}, on(0, moved("", "Tarik Tunai", "2026-12-28", "BCA")), map[string]string{"a1": "s1?"}},
+		{"rent, saved for the day it was due and paid later", []domain.Transaction{entry("s-due", "Kos Melati", 25_000, "2026-12-26", "BCA")}, on(0, entry("", "KOS MELATI IBU SRI", 25_000, "2026-12-30", "BCA")), map[string]string{"a1": "s-due"}},
 		{"a broken date", []domain.Transaction{coffee}, on(0, entry("", "Kopi Senja", 25_000, "30/12", "BCA")), map[string]string{}},
 	}
 	for _, tc := range tests {
-		got := match(tc.entries, tc.saved)
+		var saved []Saved
+		for _, s := range tc.saved {
+			saved = append(saved, Saved{Transaction: s, Due: s.ID == "s-due"})
+		}
+		got := match(tc.entries, saved)
 		if len(got) != len(tc.want) {
 			t.Errorf("%s: %+v, want %v", tc.name, got, tc.want)
 			continue
@@ -72,29 +77,7 @@ func TestMatch(t *testing.T) {
 	}
 
 	// A lost answer: the entries were saved, and the same ones are sent again.
-	if got := match([]New{{Transaction: coffee}}, []domain.Transaction{coffee}); len(got) != 0 {
+	if got := match([]New{{Transaction: coffee}}, []Saved{{Transaction: coffee}}); len(got) != 0 {
 		t.Errorf("an entry matches itself: %+v", got)
-	}
-}
-
-func TestAlike(t *testing.T) {
-	for _, tc := range []struct {
-		a, b string
-		want bool
-	}{
-		{"Kopi Senja", "KOPI SENJA TEBET", true},
-		{"Kopi Senja", "Kopi Tuku", false},
-		{"Grab", "GrabFood", true},
-		{"Warung Bu Tini", "WRG BU TINI", true},
-		{"Raka P", "Raka Pradipta", true},
-		{"KFC", "K.F.C.", false},
-		{"OVO", "Novotel", false},
-		{"Toko Segar", "Toko Buku Ilalang", false},
-		{"", "", false},
-		{"☕", "☕", false},
-	} {
-		if got := alike(tc.a, tc.b); got != tc.want || alike(tc.b, tc.a) != tc.want {
-			t.Errorf("alike(%q, %q) = %t", tc.a, tc.b, got)
-		}
 	}
 }

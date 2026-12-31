@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import type { Category, Transaction } from '../../lib/api'
 import { TransactionForm } from '../transactions/TransactionForm'
+import { RepeatForm } from '../repeats/RepeatForm'
 import { useTransactionChanges } from '../transactions/useTransactionChanges'
 
 /** The buttons of one row: edit, or delete after asking. */
 export function RowActions({ transaction, categories }: { transaction: Transaction; categories: Category[] }) {
   const { update, remove } = useTransactionChanges()
-  const [mode, setMode] = useState<'closed' | 'editing' | 'deleting'>('closed')
+  const [mode, setMode] = useState<'closed' | 'editing' | 'deleting' | 'repeating'>('closed')
 
   if (mode === 'editing') {
     return (
@@ -42,11 +43,15 @@ export function RowActions({ transaction, categories }: { transaction: Transacti
           <button type="button" className="link" aria-label={`Edit ${transaction.merchant}`} onClick={() => setMode('editing')}>
             Edit
           </button>
+          <button type="button" className="link" aria-label={`Repeat ${transaction.merchant}`} onClick={() => setMode('repeating')}>
+            Repeat
+          </button>
           <button type="button" className="link" aria-label={`Delete ${transaction.merchant}`} onClick={() => setMode('deleting')}>
             Delete
           </button>
         </>
       )}
+      {mode === 'repeating' && <RepeatForm from={{ ...transaction, starts: transaction.date }} categories={categories} onClose={() => setMode('closed')} />}
     </div>
   )
 }

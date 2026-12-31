@@ -60,6 +60,8 @@ export type Overview = {
   headline: number
   /** Income kept out of the headline because goals need it this month. */
   setAside?: number
+  /** Rent and the like, kept out of the headline because it is still to be paid. */
+  toPay?: number
   /** How much of the room is used, and how far the period is, both 0..1 and up. */
   runway: { used: number; passed: number; unit: Period } | null
   careful: boolean
@@ -76,12 +78,14 @@ type Input = {
   month: Amounts
   /** Income already promised to savings goals this month. */
   reserved: number
+  /** What comes back and is still to be paid this month. */
+  toPay?: number
 }
 
 const roundDown = (amount: number) => Math.floor(amount / 1000) * 1000
 
 /** The numbers above the fold, for one period. */
-export function overview({ period, date, now, range, month, reserved }: Input): Overview {
+export function overview({ period, date, now, range, month, reserved, toPay = 0 }: Input): Overview {
   if (period === 'year') {
     const year = date.slice(0, 4)
     const kept = range.income - range.spent
@@ -108,16 +112,18 @@ export function overview({ period, date, now, range, month, reserved }: Input): 
     const current = id === now.slice(0, 7)
     // A past month shows what was really left; this one, what can still be spent.
     const setAside = current ? month.income - room : 0
+    const waiting = current ? toPay : 0
     const pace = elapsed > 0 ? (month.spent / elapsed) * length : 0
     return {
       title: monthTitle(id),
       label: current ? 'Left to spend this month' : 'Left that month',
-      headline: month.income - setAside - month.spent,
+      headline: month.income - setAside - month.spent - waiting,
       setAside,
+      toPay: waiting,
       runway: room > 0 ? { used: month.spent / room, passed: elapsed / length, unit: period } : null,
-      careful: month.income > 0 ? pace > room : month.spent > 0,
+      careful: month.income > 0 ? pace > room || month.spent + waiting > room : month.spent > 0,
       // Income that is all promised to goals still leaves advice: spend nothing.
-      advice: month.income > 0 ? { kind: 'daily', amount: roundDown(Math.max(0, room - month.spent) / remaining) } : { kind: 'no-income' },
+      advice: month.income > 0 ? { kind: 'daily', amount: roundDown(Math.max(0, room - month.spent - waiting) / remaining) } : { kind: 'no-income' },
     }
   }
 
