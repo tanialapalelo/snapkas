@@ -82,7 +82,7 @@ type Input = {
   toPay?: number
 }
 
-const roundDown = (amount: number) => Math.floor(amount / 1000) * 1000
+export const roundDown = (amount: number) => Math.floor(amount / 1000) * 1000
 
 /** The numbers above the fold, for one period. */
 export function overview({ period, date, now, range, month, reserved, toPay = 0 }: Input): Overview {
