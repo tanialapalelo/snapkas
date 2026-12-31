@@ -34,6 +34,7 @@ func TestTransactionRoutes(t *testing.T) {
 	}{
 		{"empty month is an array", "GET", "/transactions?from=2026-12-01&to=2026-12-31", "", 200, `"transactions":[]`},
 		{"stats of an empty month", "GET", "/stats?from=2026-12-01&to=2026-12-31", "", 200, `{"days":[],"categories":[]}`},
+		{"habits of a new account", "GET", "/habits", "", 200, `{"places":[],"often":[],"sources":[]}`},
 		{"no range", "GET", "/transactions", "", 400, "from"},
 		{"range too long", "GET", "/stats?from=2025-01-01&to=2026-12-31", "", 400, "366"},
 		{"unknown type", "GET", "/transactions?from=2026-12-01&to=2026-12-31&type=x", "", 400, "type"},
@@ -68,7 +69,7 @@ func TestRoutesNeedASession(t *testing.T) {
 	RegisterGoals(mux, NewGuard(accounts), nil)
 	RegisterReports(mux, nil, NewGuard(accounts), nil, NewBudget())
 
-	for _, route := range []string{"GET /me", "GET /categories", "GET /transactions", "GET /stats", "POST /transactions", "PUT /transactions/x", "DELETE /transactions/x", "POST /transactions/batch", "POST /transactions/matches", "POST /extractions", "POST /report-summary", "GET /goals", "PUT /goals/x", "DELETE /goals/x", "POST /goals/x/deposits", "DELETE /goals/x/deposits/y"} {
+	for _, route := range []string{"GET /me", "GET /categories", "GET /habits", "GET /transactions", "GET /stats", "POST /transactions", "PUT /transactions/x", "DELETE /transactions/x", "POST /transactions/batch", "POST /transactions/matches", "POST /extractions", "POST /report-summary", "GET /goals", "PUT /goals/x", "DELETE /goals/x", "POST /goals/x/deposits", "DELETE /goals/x/deposits/y"} {
 		method, path, _ := strings.Cut(route, " ")
 		for _, token := range []string{"", "made-up"} {
 			req := httptest.NewRequest(method, path, nil)

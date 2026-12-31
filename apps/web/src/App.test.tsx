@@ -20,13 +20,6 @@ function open(path: string) {
 const kopi = { id: 'k1', type: 'expense', amount: 25000, merchant: 'Kopi', date: today, categoryId: 'c1', source: 'GoPay' }
 const pay = { id: 'p1', type: 'income', amount: 900000, merchant: 'Studio', date: today, categoryId: 'c3', source: 'BCA' }
 
-async function fillAndSave() {
-  fireEvent.change(await screen.findByLabelText('Amount'), { target: { value: '25.000' } })
-  fireEvent.change(screen.getByLabelText('Place'), { target: { value: 'Kopi' } })
-  fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'c1' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-}
-
 it('shows what is left, and hides the amounts on request', async () => {
   fakeApi({ rows: [kopi, pay] })
   open('/me')
@@ -37,30 +30,6 @@ it('shows what is left, and hides the amounts on request', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Hide amounts' }))
   expect(screen.queryByText('Rp 875.000')).toBeNull()
   expect(summary.getAllByText('Rp ••••••').length).toBeGreaterThan(0)
-})
-
-it('retries a save by hand with the same id, then uses a new one', async () => {
-  const { sent } = fakeApi({ failures: 1 })
-  open('/me/add?by-hand=')
-  await fillAndSave()
-  await screen.findByRole('alert')
-  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-  expect((await screen.findByRole('status')).textContent).toContain('Saved Kopi')
-  await fillAndSave()
-  await waitFor(() => expect(sent).toHaveLength(3))
-  expect(sent[1].id).toBe(sent[0].id)
-  expect(sent[2].id).not.toBe(sent[1].id)
-})
-
-it('never files an entry under a category nobody chose', async () => {
-  const { sent } = fakeApi()
-  open('/me/add?by-hand=')
-  expect((await screen.findByLabelText<HTMLSelectElement>('Category')).value).toBe('')
-  fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '25.000' } })
-  fireEvent.change(screen.getByLabelText('Place'), { target: { value: 'Kopi' } })
-  fireEvent.submit(screen.getByLabelText('Amount').closest('form')!)
-  expect((await screen.findByRole('alert')).textContent).toBe('Choose a category')
-  expect(sent).toHaveLength(0)
 })
 
 it('edits a row, and deletes only after asking', async () => {

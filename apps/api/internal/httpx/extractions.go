@@ -59,6 +59,14 @@ func RegisterExtractions(mux *http.ServeMux, extractor extraction.Extractor, gua
 		if err == nil {
 			reading, err = extraction.Parse(raw, categories)
 		}
+		if err == nil {
+			// A category that is not remembered costs a tap, not the reading.
+			known, failure := service.Places(r.Context(), user.ID)
+			if failure != nil {
+				log.Printf("recall places: %v", failure)
+			}
+			reading.Recall(known)
+		}
 		switch {
 		case errors.Is(err, context.DeadlineExceeded):
 			writeJSON(w, http.StatusGatewayTimeout, errorBody{"reading the photo took too long"})

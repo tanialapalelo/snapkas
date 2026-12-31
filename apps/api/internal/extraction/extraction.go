@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"snapkas/api/internal/domain"
+	"snapkas/api/internal/place"
 )
 
 var (
@@ -89,6 +90,19 @@ func Parse(raw []byte, categories []domain.Category) (Reading, error) {
 		return Reading{}, fmt.Errorf("%w: none of %d rows can be used", ErrUnreadable, len(answer.Rows))
 	}
 	return reading, nil
+}
+
+// Recall puts what the user chose before for a place over what the model says.
+func (r *Reading) Recall(known []domain.Place) {
+	for i := range r.Drafts {
+		draft := &r.Drafts[i]
+		chosen, ok := place.Recall(known, draft.Merchant, draft.Type)
+		if !ok {
+			continue
+		}
+		draft.Type, draft.CategoryID = chosen.Type, chosen.CategoryID
+		draft.Doubtful = slices.DeleteFunc(draft.Doubtful, func(field string) bool { return field == "type" || field == "category" })
+	}
 }
 
 func parseRow(raw []byte, categories []domain.Category) (Draft, bool) {

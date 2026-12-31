@@ -19,6 +19,8 @@ func (stubTransactions) Categories(context.Context, string) ([]domain.Category, 
 	return []domain.Category{{ID: "c1", Name: "Food", Type: domain.Expense}}, nil
 }
 
+func (stubTransactions) Places(context.Context, string) ([]domain.Place, error) { return nil, nil }
+
 // signedIn skips the session check.
 var signedIn Guard = func(next func(http.ResponseWriter, *http.Request, auth.User)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) { next(w, r, auth.User{ID: "user"}) }

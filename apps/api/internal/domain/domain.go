@@ -38,6 +38,34 @@ type Transaction struct {
 	Source     string `json:"source"`
 }
 
+// Place is what the user chose last for a shop or person.
+type Place struct {
+	// Key is the name without capitals and signs.
+	Key  string `json:"key"`
+	Type Type   `json:"type"`
+	// CategoryID is empty for moved money.
+	CategoryID string `json:"categoryId"`
+}
+
+// Often is something the user records again and again, with its usual amount.
+type Often struct {
+	Merchant   string `json:"merchant"`
+	Type       Type   `json:"type"`
+	Amount     Rupiah `json:"amount"`
+	CategoryID string `json:"categoryId"`
+	Source     string `json:"source"`
+}
+
+// Habits are what makes the next entry shorter to write.
+type Habits struct {
+	// Places holds the newest choice first.
+	Places []Place `json:"places"`
+	// Often holds the most frequent first.
+	Often []Often `json:"often"`
+	// Sources are the wallets and banks the user names.
+	Sources []string `json:"sources"`
+}
+
 // Filter narrows a list to the dates From..To, both included.
 type Filter struct {
 	From, To time.Time

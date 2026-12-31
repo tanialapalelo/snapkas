@@ -29,6 +29,8 @@ type Transactions interface {
 	Update(ctx context.Context, userID string, t domain.Transaction) error
 	Delete(ctx context.Context, userID, id string) error
 	Categories(ctx context.Context, userID string) ([]domain.Category, error)
+	Places(ctx context.Context, userID string) ([]domain.Place, error)
+	Habits(ctx context.Context, userID string) (domain.Habits, error)
 	Stats(ctx context.Context, userID, from, to string) (domain.Stats, error)
 }
 
@@ -37,6 +39,10 @@ func RegisterTransactions(mux *http.ServeMux, guard Guard, service Transactions)
 	mux.HandleFunc("GET /categories", guard(func(w http.ResponseWriter, r *http.Request, user auth.User) {
 		list, err := service.Categories(r.Context(), user.ID)
 		respond(w, http.StatusOK, list, err)
+	}))
+	mux.HandleFunc("GET /habits", guard(func(w http.ResponseWriter, r *http.Request, user auth.User) {
+		habits, err := service.Habits(r.Context(), user.ID)
+		respond(w, http.StatusOK, habits, err)
 	}))
 	mux.HandleFunc("GET /stats", guard(func(w http.ResponseWriter, r *http.Request, user auth.User) {
 		stats, err := service.Stats(r.Context(), user.ID, r.URL.Query().Get("from"), r.URL.Query().Get("to"))

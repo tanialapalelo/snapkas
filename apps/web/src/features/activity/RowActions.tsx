@@ -14,7 +14,6 @@ export function RowActions({ transaction, categories }: { transaction: Transacti
         <TransactionForm
           categories={categories}
           editing={transaction}
-          submitLabel="Save changes"
           onSave={async (changed) => {
             await update(changed)
             setMode('closed')

@@ -3,9 +3,9 @@ package transaction
 import (
 	"strings"
 	"time"
-	"unicode"
 
 	"snapkas/api/internal/domain"
+	"snapkas/api/internal/place"
 )
 
 // New is an entry that waits to be saved.
@@ -126,7 +126,7 @@ const shortestName = 4
 // one name holds the other. "KOPI SENJA TEBET" is alike "Kopi Senja", while
 // "Kopi Tuku" is not.
 func alike(a, b string) bool {
-	first, second := words(a), words(b)
+	first, second := place.Words(a), place.Words(b)
 	if len(first) == 0 || len(second) == 0 {
 		return false
 	}
@@ -151,9 +151,4 @@ func alike(a, b string) bool {
 		}
 	}
 	return shared*2 > len(first)
-}
-
-// words are the letters and digits of a name, in lower case.
-func words(name string) []string {
-	return strings.FieldsFunc(strings.ToLower(name), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
 }
