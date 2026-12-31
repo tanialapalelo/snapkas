@@ -1,7 +1,7 @@
 import { ArrowLeftRight, Check, Undo2 } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ApiError, type Category, type Habits, type Transaction } from '../../lib/api'
-import { relativeDay, today } from '../../lib/dates'
+import { inSentence, relativeDay, today } from '../../lib/dates'
 import { useMoney } from '../../lib/mask'
 import { formatRupiah, parseRupiah } from '../../lib/money'
 import { namedCategory, placeKey, recall } from '../../lib/places'
@@ -33,7 +33,7 @@ function Undo({ entry, onGone }: { entry: Transaction; onGone: () => void }) {
   return (
     <div className="card flex items-center gap-3 !py-2">
       <p role="status" className="min-w-0 flex-1 truncate text-sm">
-        {remove.isError ? 'Not taken back. Delete it in Activity.' : `Saved ${entry.merchant}, ${formatRupiah(entry.amount)}, ${relativeDay(entry.date).toLowerCase()}.`}
+        {remove.isError ? 'Not taken back. Delete it in Activity.' : `Saved ${entry.merchant}, ${formatRupiah(entry.amount)}, ${inSentence(entry.date)}.`}
       </p>
       <button type="button" className="link flex flex-none items-center gap-1.5" disabled={remove.isPending} onClick={() => remove.mutate(entry.id, { onSuccess: onGone })}>
         <Undo2 aria-hidden size={16} />
