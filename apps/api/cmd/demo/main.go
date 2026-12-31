@@ -19,6 +19,7 @@ import (
 	"snapkas/api/internal/demo"
 	"snapkas/api/internal/domain"
 	"snapkas/api/internal/goal"
+	"snapkas/api/internal/repeat"
 	"snapkas/api/internal/transaction"
 	"snapkas/api/migrations"
 )
@@ -78,6 +79,13 @@ func run(ctx context.Context, address string, now time.Time, quiet int) error {
 	for _, d := range deposits {
 		if err := goals.Deposit(ctx, user.ID, trip.ID, d); err != nil {
 			return err
+		}
+	}
+	repeats := repeat.NewService(repeat.NewRepository(pool))
+	for _, r := range demo.Repeats(now) {
+		r.CategoryID = idOf[r.CategoryID]
+		if err := repeats.Save(ctx, user.ID, r, now.Format(time.DateOnly)); err != nil {
+			return fmt.Errorf("repeat %s: %w", r.Merchant, err)
 		}
 	}
 	return nil

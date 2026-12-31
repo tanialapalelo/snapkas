@@ -3,7 +3,7 @@ import { ApiError, type Goal } from '../../lib/api'
 import { today } from '../../lib/dates'
 import { formatRupiah, parseRupiah, shortRupiah, typedRupiah } from '../../lib/money'
 import { newId } from '../../lib/uuid'
-import { Sheet } from './Sheet'
+import { Sheet } from '../../ui/Sheet'
 import { useGoalChanges } from './useGoals'
 
 class InputError extends Error {}

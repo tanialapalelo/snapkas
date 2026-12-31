@@ -10,6 +10,7 @@ import { HomeScreen } from './features/home/HomeScreen'
 import { LandingPage } from './features/landing/LandingPage'
 import { ReportScreen } from './features/report/ReportScreen'
 import { CheckScreen } from './features/review/CheckScreen'
+import { SettingsScreen } from './features/settings/SettingsScreen'
 import { createQueryClient } from './lib/queryClient'
 import { AppLayout } from './ui/AppLayout'
 
@@ -30,8 +31,11 @@ function App() {
               <Route path="/me/activity" element={<ActivityScreen />} />
               <Route path="/me/report" element={<ReportScreen />} />
               <Route path="/me/goals" element={<GoalsScreen />} />
+              <Route path="/me/settings" element={<SettingsScreen />} />
             </Route>
           </Route>
+          {/* Reached only when the share menu opens Snapkas before its service worker runs. */}
+          <Route path="/share" element={<Navigate to="/me/add" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>

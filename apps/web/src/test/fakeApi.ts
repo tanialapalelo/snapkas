@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import type { Upcoming } from '../lib/api'
 
 export const categories = [
   { id: 'c1', name: 'Food & drink', type: 'expense', emoji: '🍜' },
@@ -29,12 +30,14 @@ type Options = {
   failures?: number
   signedIn?: boolean
   rows?: Row[]
+  /** What comes back, as GET /repeats answers it. */
+  upcoming?: Partial<Upcoming>
   /** Answers the photo route. */
   extract?: (init: RequestInit, call: number) => Promise<Response>
 }
 
 /** A small API that keeps what is saved, so screens agree with each other. */
-export function fakeApi({ failures = 0, signedIn = true, rows = [], extract = () => reading(draft) }: Options = {}) {
+export function fakeApi({ failures = 0, signedIn = true, rows = [], upcoming, extract = () => reading(draft) }: Options = {}) {
   const sent: Row[] = []
   let attempts = 0
   /** The same amount, date and place is the same payment; a shared amount is a maybe. */
@@ -46,6 +49,8 @@ export function fakeApi({ failures = 0, signedIn = true, rows = [], extract = ()
       return found ? [{ id: e.id, same: found.merchant === e.merchant, with: found, saved: true }] : []
     })
   }
+  let repeats: Upcoming = { repeats: [], due: [], toPay: 0, suggestion: null, ...upcoming }
+  const repeatCalls: { method: string; id: string; body: any }[] = [] // eslint-disable-line @typescript-eslint/no-explicit-any
   const searches: URLSearchParams[] = []
   let saved = [...rows]
   type Goal = { id: string; name: string; target: number; due: string }
@@ -77,6 +82,19 @@ export function fakeApi({ failures = 0, signedIn = true, rows = [], extract = ()
         often: usual.map((list) => ({ ...list.at(-1)!, id: undefined, date: undefined })),
         sources: [...new Set(saved.map((t) => t.source).filter(Boolean))],
       })
+    }
+    if (pathname.startsWith('/api/repeats')) {
+      const [, , , id, answers] = pathname.split('/')
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined
+      if (init?.method) repeatCalls.push({ method: init.method, id, body })
+      if (init?.method === 'PUT') repeats = { ...repeats, suggestion: null, repeats: [...repeats.repeats.filter((r) => r.id !== id), { id, answered: '', ...body }] }
+      else if (init?.method === 'DELETE') repeats = { ...repeats, repeats: repeats.repeats.filter((r) => r.id !== id) }
+      else if (id === 'declined') repeats = { ...repeats, suggestion: null }
+      else if (answers) {
+        repeats = { ...repeats, due: repeats.due.filter((d) => d.repeatId !== id) }
+        if (body.entry) saved = [...saved, body.entry]
+      } else return json(repeats)
+      return json({})
     }
     if (pathname.startsWith('/api/goals')) {
       const [, , , goalId, , depositId] = pathname.split('/')
@@ -134,6 +152,7 @@ export function fakeApi({ failures = 0, signedIn = true, rows = [], extract = ()
   })
   return {
     sent,
+    repeatCalls,
     searches,
     /** Another tab saves something. */
     saveElsewhere: (row: Row) => void saved.push(row),

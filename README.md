@@ -8,6 +8,8 @@ Snap a receipt or a payment screenshot, check what Claude read, save, done.
 - **Never twice.** Before saving, each row is compared with what is there: the same amount and direction, at most a day apart. When the place fits too it is left out, and you can still save it. When only the amount fits, Snapkas asks.
 - **One line is enough.** Type `kopi 25rb gopay`, `bensin 35.000 kemarin` or `gaji 9,25jt` and press Enter. It is read by fixed rules on your device, so it is instant and free. What the rules do not cover is asked, never guessed.
 - **It remembers you.** A place keeps the last category you gave it, also over what Claude suggests. The five things you record most are buttons: one tap fills them in, a second one saves, and Undo waits ten seconds.
+- **What comes back asks you.** Rent, internet or a salary can repeat every week, month or year. On the day it waits on Home: "Internet Rp 350.000. Paid?" Nothing is saved before you say yes. After three similar months Snapkas asks once whether something repeats. What is still to be paid is kept out of "Left to spend".
+- **Share to Snapkas.** Installed on an Android phone, Snapkas is in the share menu of your screenshots, ten at a time. This needs a small service worker that handles the shared pictures and nothing else: no page and no entry is stored on the phone. An iPhone does not offer this; choose the picture or paste it.
 - **Money you only move.** Top-ups, cash from an ATM and transfers between your own accounts are "Moved". They stay visible and count in no total.
 
 ## Try the demo
@@ -52,6 +54,8 @@ The first `make e2e` needs a browser: `pnpm --dir apps/web exec playwright insta
 ## Using it from a phone
 
 Sign up on the laptop first. Then run the command above with `WEB_FLAGS=--host` added after `make dev`, and open the "Network" address it prints on your phone. It is plain HTTP, so anyone on that network could read your password: do this only at home.
+
+Installing it, and with it the share menu, needs HTTPS. So that works once Snapkas is online, and on the laptop itself.
 
 ## Putting it online
 
