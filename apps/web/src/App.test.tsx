@@ -3,6 +3,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import App from './App'
 import { fakeApi, today } from './test/fakeApi'
 
+// Mid-month: on the last day "a day until the month ends" equals what is left.
+vi.hoisted(() => vi.setSystemTime('2026-12-15T12:00:00'))
+
 afterEach(() => {
   cleanup()
   localStorage.clear()
