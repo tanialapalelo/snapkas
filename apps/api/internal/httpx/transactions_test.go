@@ -41,7 +41,7 @@ func TestTransactionRoutes(t *testing.T) {
 		{"empty month is an array", "GET", "/transactions?from=2026-12-01&to=2026-12-31", "", 200, `"transactions":[]`},
 		{"stats of an empty month", "GET", "/stats?from=2026-12-01&to=2026-12-31", "", 200, `{"days":[],"categories":[]}`},
 		{"habits of a new account", "GET", "/habits", "", 200, `{"places":[],"often":[],"sources":[],"last":""}`},
-		{"nothing repeats", "GET", "/repeats?today=2026-12-31", "", 200, `{"repeats":[],"due":[],"toPay":0,"suggestion":null}`},
+		{"nothing repeats", "GET", "/repeats?today=2026-12-31", "", 200, `{"repeats":[],"due":[],"toPay":0,"toCome":0,"suggestion":null}`},
 		{"repeats of no day", "GET", "/repeats", "", 400, "YYYY-MM-DD"},
 		{"answer for no repeat", "POST", "/repeats/00000000-0000-4000-8000-00000000000f/answers", `{"day":"2026-12-31"}`, 404, "not found"},
 		{"a week of a new account", "GET", "/week?today=2026-12-31", "", 200, `{"spent":0,"difference":null}`},

@@ -81,6 +81,26 @@ func (f fixture) count() int {
 	return len(page.Transactions)
 }
 
+func TestAnExpectedSalaryCountsUntilItIsIn(t *testing.T) {
+	ctx := context.Background()
+	f := setUp(t)
+	salary := f.rent("2026-12-25")
+	salary.Type, salary.Merchant, salary.CategoryID, salary.Amount = domain.Income, "PT Nusa", f.salary, 9_250_000
+	f.save(salary, "2026-12-26")
+
+	if up := f.upcoming("2027-01-01"); up.ToCome != 9_250_000 || up.ToPay != 0 || len(up.Due) != 0 {
+		t.Errorf("on the 1st: %+v", up)
+	}
+	// It came a day early and was saved by hand.
+	entry := domain.Transaction{ID: uuid(2), Type: domain.Income, Amount: 9_250_000, Merchant: "PT Nusa", Date: "2027-01-24", CategoryID: f.salary}
+	if err := f.entries.Create(ctx, f.user, entry); err != nil {
+		t.Fatal(err)
+	}
+	if up := f.upcoming("2027-01-24"); up.ToCome != 0 {
+		t.Errorf("once it is in: %+v", up)
+	}
+}
+
 func TestARepeatAsksOnItsDayAndSavesNothingByItself(t *testing.T) {
 	ctx := context.Background()
 	f := setUp(t)

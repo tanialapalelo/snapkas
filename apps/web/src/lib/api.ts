@@ -212,6 +212,8 @@ const upcoming = z.object({
   ),
   /** What is still to be paid this month. */
   toPay: z.number().int(),
+  /** Income that is still expected this month. */
+  toCome: z.number().int(),
   /** Something that came three months in a row. It has no id yet. */
   suggestion: repeat.nullable(),
 })

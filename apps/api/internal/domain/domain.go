@@ -103,6 +103,8 @@ type Upcoming struct {
 	Due []Due `json:"due"`
 	// ToPay is what is still to be paid in the month of that day.
 	ToPay Rupiah `json:"toPay"`
+	// ToCome is the income, like a salary, that is still expected in that month.
+	ToCome Rupiah `json:"toCome"`
 	// Suggestion is something that came three months in a row, or nil.
 	Suggestion *Repeat `json:"suggestion"`
 }
