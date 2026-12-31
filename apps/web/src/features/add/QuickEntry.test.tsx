@@ -30,7 +30,7 @@ it('is ready to type at once, shows what it understood, and saves with Enter', a
   expect(document.activeElement).toBe(line)
   // The category comes from the last time.
   await waitFor(() => expect(understood()).toContain('Food & drink'))
-  expect(understood()).toMatch(/Kopi.*Rp 30\.000.*Today.*OVO/)
+  expect(understood()).toMatch(/Kopi.*Today.*OVO.*−30\.000/)
   enter()
   await waitFor(() => expect(sent).toMatchObject([{ merchant: 'Kopi', amount: 30000, source: 'OVO', date: today, categoryId: 'c1', type: 'expense' }]))
   expect((await screen.findByRole('status')).textContent).toBe('Saved Kopi, Rp 30.000, today.')
@@ -150,4 +150,20 @@ it('says what would be left before anything is saved', async () => {
   await type('sepatu 1jt')
   await waitFor(() => expect(plain(document.body.textContent)).toMatch(/That is Rp 25\.000 more than is left this month/))
   expect(sent).toHaveLength(0)
+})
+
+it('saves the usual coffee in two taps from Home, and only once', async () => {
+  const { sent } = fakeApi({ rows: [kopi('k1'), kopi('k2')] })
+  window.history.pushState({}, '', '/me')
+  render(<App />)
+  fireEvent.click(await screen.findByRole('link', { name: /^Kopi/ }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(sent).toMatchObject([{ merchant: 'Kopi', amount: 25000, date: today }]))
+  await screen.findByRole('status')
+
+  // Opening the page again does not bring the coffee back.
+  cleanup()
+  render(<App />)
+  await screen.findByLabelText('Type it in one line')
+  expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
 })

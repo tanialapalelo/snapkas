@@ -21,7 +21,7 @@ it('offers to catch up after three quiet days, until it is closed', async () => 
   fakeApi({ rows: [kopi(addDays(today, -4))] })
   open()
   await waitFor(() => expect(card()?.textContent).toMatch(/Nothing since \w+day\. Send a screenshot/))
-  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
   expect(card()).toBeNull()
 
   // Also after opening the page again.

@@ -29,29 +29,31 @@ export function PickUpShared() {
   if (offered.length === 0) return null
   const one = offered.length === 1
   return (
-    <div className="screen pb-0!">
-      <section aria-label="Shared pictures" className="card flex flex-wrap items-center gap-3">
-        <p className="min-w-0 flex-1 basis-56">{one ? 'A picture was' : `${offered.length} pictures were`} sent to Snapkas. If that was you, let Snapkas read {one ? 'it' : 'them'}.</p>
-        <button
-          type="button"
-          className="btn btn-small btn-dark"
-          onClick={() => {
-            setOffered([])
-            if (addShared(offered) > 0) navigate('/me/check')
-          }}
-        >
-          {one ? 'Read it' : 'Read them'}
-        </button>
-        <button
-          type="button"
-          className="btn btn-small"
-          onClick={() => {
-            offered.forEach((picture) => picture.done())
-            setOffered([])
-          }}
-        >
-          Remove
-        </button>
+    <div className="screen py-5!">
+      <section aria-label="Shared pictures" className="ask ask-dark">
+        <p className="text-row leading-snug font-semibold">{one ? 'A picture was' : `${offered.length} pictures were`} sent to Snapkas. If that was you, let Snapkas read {one ? 'it' : 'them'}.</p>
+        <div className="answers">
+          <button
+            type="button"
+            className="btn btn-small btn-primary"
+            onClick={() => {
+              setOffered([])
+              if (addShared(offered) > 0) navigate('/me/check')
+            }}
+          >
+            {one ? 'Read it' : 'Read them'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-small"
+            onClick={() => {
+              offered.forEach((picture) => picture.done())
+              setOffered([])
+            }}
+          >
+            Remove
+          </button>
+        </div>
       </section>
     </div>
   )

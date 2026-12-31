@@ -52,7 +52,7 @@ export function fakeApi({ failures = 0, signedIn = true, rows = [], limits = {},
       return found ? [{ id: e.id, same: found.merchant === e.merchant, with: found, saved: true }] : []
     })
   }
-  let repeats: Upcoming = { repeats: [], due: [], toPay: 0, suggestion: null, ...upcoming }
+  let repeats: Upcoming = { repeats: [], due: [], toPay: 0, toCome: 0, suggestion: null, ...upcoming }
   let groups = categories.map((c) => ({ ...c, limit: limits[c.id] ?? 0 })) as Category[]
   const categoryCalls: { method: string; id: string; body: any }[] = [] // eslint-disable-line @typescript-eslint/no-explicit-any
   const repeatCalls: { method: string; id: string; body: any }[] = [] // eslint-disable-line @typescript-eslint/no-explicit-any

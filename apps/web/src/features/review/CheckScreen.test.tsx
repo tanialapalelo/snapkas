@@ -64,7 +64,7 @@ it('lists every row of a history, the ones that need a look first, and saves the
     expect.stringContaining('Toko'),
     expect.stringContaining('Kopi'),
     expect.stringContaining('Kopi'),
-    expect.stringMatching(/Top Up.*Only moved.*Rp 200\.000/),
+    expect.stringMatching(/Top Up.*Only moved200\.000$/),
   ])
   await press('Save 4')
   expect(await screen.findByRole('heading', { name: '4 items added' })).toBeTruthy()
@@ -76,7 +76,7 @@ it('keeps a row without a category out of the number until it has one', async ()
   const { sent } = fakeApi({ extract: () => reading(sure('Kopi', 25000), sure('Toko', 90000, { categoryId: '', doubtful: ['category'] })) })
   await pick(photo('a.png'))
   await button('Save 1')
-  expect(screen.getByText('1 needs something first')).toBeTruthy()
+  expect(screen.getByText('1 needs something first.')).toBeTruthy()
 
   // Saving the rest leaves the unfinished row on the page.
   await press('Save 1')

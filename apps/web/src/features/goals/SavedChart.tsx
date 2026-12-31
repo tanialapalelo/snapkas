@@ -31,10 +31,10 @@ export function SavedChart({ bars, needed }: { bars: { month: string; amount: nu
                 {monthShort(bar.month)} {money(bar.amount)}
               </title>
             </rect>
-            <text x={i * slot + slot / 2} y={y(bar.amount) - 4} textAnchor="middle" fontSize="10" fill="var(--text-secondary)">
+            <text x={i * slot + slot / 2} y={y(bar.amount) - 4} textAnchor="middle" fontSize="12" fill="var(--text-secondary)">
               {bar.amount > 0 ? short(bar.amount) : ''}
             </text>
-            <text x={i * slot + slot / 2} y={H - 4} textAnchor="middle" fontSize="11" fill="var(--text-muted)">
+            <text x={i * slot + slot / 2} y={H - 4} textAnchor="middle" fontSize="12" fill="var(--text-muted)">
               {monthShort(bar.month)}
             </text>
           </g>

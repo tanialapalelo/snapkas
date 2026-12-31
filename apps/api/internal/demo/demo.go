@@ -103,16 +103,20 @@ func Entries(now time.Time, quiet int) []Entry {
 	return list
 }
 
-// Repeats are the rent, and water that is asked about on the day of the demo.
+// Repeats are the rent, the salary, and water that is asked about on the day of the demo.
 // CategoryID holds the name of the category, as only the database knows ids.
 // What else comes back every month is left for Snapkas to notice.
 func Repeats(now time.Time) []domain.Repeat {
-	rent := monthly[0]
+	comesBack := func(id string, index int) domain.Repeat {
+		e := monthly[index]
+		return domain.Repeat{
+			ID: id, Type: e.Type, Amount: e.Amount, Merchant: e.Merchant, CategoryID: e.Category, Source: e.Source,
+			Every: "month", Starts: time.Date(now.Year(), now.Month()-months+1, e.day, 0, 0, 0, 0, time.UTC).Format(time.DateOnly),
+		}
+	}
 	return []domain.Repeat{
-		{
-			ID: "00000000-0000-4000-8000-0000000000c1", Type: rent.Type, Amount: rent.Amount, Merchant: rent.Merchant, CategoryID: rent.Category, Source: rent.Source,
-			Every: "month", Starts: time.Date(now.Year(), now.Month()-months+1, rent.day, 0, 0, 0, 0, time.UTC).Format(time.DateOnly),
-		},
+		comesBack("00000000-0000-4000-8000-0000000000c1", 0),
+		comesBack("00000000-0000-4000-8000-0000000000c3", len(monthly)-1),
 		{
 			ID: "00000000-0000-4000-8000-0000000000c2", Type: domain.Expense, Amount: 22_000, Merchant: "Galon Air", CategoryID: food, Source: "Cash",
 			Every: "week", Starts: now.AddDate(0, 0, -7).Format(time.DateOnly),

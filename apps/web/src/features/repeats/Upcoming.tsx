@@ -15,7 +15,7 @@ const failed = (error: Error | null) => error && (error instanceof ApiError && e
 
 const Problem = ({ error }: { error: Error | null }) =>
   error && (
-    <p role="alert" className="text-error text-sm">
+    <p role="alert" className="text-sm font-medium">
       {failed(error)}
     </p>
   )
@@ -48,28 +48,28 @@ function DueCard({ due, repeat }: { due: Due; repeat: Repeat }) {
   }
 
   return (
-    <section aria-label={repeat.merchant} className="card grid gap-3">
+    <section aria-label={repeat.merchant} className="ask ask-dark">
       <div>
-        <p className="font-medium">
+        <p className="text-row leading-snug font-semibold">
           <span className="break-words">{repeat.merchant}</span> <span className="amount">{money(repeat.amount)}</span>. {due.recorded ? 'Is it this one?' : asks[repeat.type]}
         </p>
-        <p className="text-[13px] text-[var(--text-secondary)]">
+        <p className="text-label opacity-75">
           {due.recorded ? `${due.recorded.merchant}, ${inSentence(due.recorded.date)}, is in Snapkas already.` : due.date === today() ? 'For today' : `For ${inSentence(due.date)}`}
         </p>
       </div>
       {other !== null ? (
-        <form onSubmit={submit} className="flex flex-wrap gap-2">
+        <form onSubmit={submit} className="answers">
           <input
             aria-label={`Amount of ${repeat.merchant}`}
             aria-invalid={invalid}
-            className="input amount h-11! min-w-32 flex-1"
+            className="input amount h-11.5! min-w-32 flex-1"
             inputMode="numeric"
             placeholder="Rp 0"
             autoFocus
             value={other}
             onChange={(event) => setOther(typedRupiah(event.target.value))}
           />
-          <button className="btn btn-small btn-dark" disabled={answer.isPending}>
+          <button className="btn btn-small btn-primary" disabled={answer.isPending}>
             Save
           </button>
           <button type="button" className="btn btn-small" onClick={() => setOther(null)}>
@@ -77,8 +77,8 @@ function DueCard({ due, repeat }: { due: Due; repeat: Repeat }) {
           </button>
         </form>
       ) : (
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn btn-small btn-dark" disabled={answer.isPending} onClick={() => (due.recorded ? send() : paid(repeat.amount))}>
+        <div className="answers">
+          <button type="button" className="btn btn-small btn-primary" disabled={answer.isPending} onClick={() => (due.recorded ? send() : paid(repeat.amount))}>
             {due.recorded ? "Yes, that's it" : 'Yes'}
           </button>
           {due.recorded ? (
@@ -109,17 +109,17 @@ function Suggestion({ suggestion }: { suggestion: Repeat }) {
   const [id] = useState(newId)
   const busy = save.isPending || decline.isPending
   return (
-    <section aria-label="Does this repeat?" className="card grid gap-3">
+    <section aria-label="Does this repeat?" className="ask">
       <div>
-        <p className="font-medium">
+        <p className="text-row leading-snug font-semibold">
           Does <span className="break-words">{suggestion.merchant}</span> come back every month?
         </p>
-        <p className="text-[13px] text-[var(--text-secondary)]">
+        <p className="text-label text-muted">
           It came three months in a row, about {money(suggestion.amount)}. Snapkas can ask you on the day.
         </p>
       </div>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn btn-small btn-dark" disabled={busy} onClick={() => save.mutate({ ...suggestion, id, today: today() })}>
+      <div className="answers">
+        <button type="button" className="btn btn-small btn-primary" disabled={busy} onClick={() => save.mutate({ ...suggestion, id, today: today() })}>
           Yes, ask me
         </button>
         <button type="button" className="btn btn-small" disabled={busy} onClick={() => decline.mutate(suggestion.merchant)}>
@@ -141,12 +141,12 @@ export function Upcoming({ upcoming: { due, repeats, suggestion } }: { upcoming:
   const shown = all ? open : open.slice(0, SHOWN)
   if (open.length === 0 && !suggestion) return null
   return (
-    <div className="grid gap-3 lg:grid-cols-2">
+    <div className="grid gap-3">
       {shown.map((item) => (
         <DueCard key={`${item.due.repeatId}-${item.due.date}`} {...item} />
       ))}
       {shown.length < open.length && (
-        <button type="button" className="link justify-self-start text-sm" onClick={() => setAll(true)}>
+        <button type="button" className="btn btn-small justify-self-start" onClick={() => setAll(true)}>
           {open.length - shown.length} more to answer
         </button>
       )}

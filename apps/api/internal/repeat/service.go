@@ -84,8 +84,14 @@ func (s *Service) Upcoming(ctx context.Context, userID, today string) (domain.Up
 			if i == 0 && !day.After(now) {
 				up.Due = append(up.Due, domain.Due{RepeatID: r.ID, Date: day.Format(time.DateOnly), Recorded: recorded})
 			}
-			if r.Type == domain.Expense && !day.Before(first) && recorded == nil {
+			if day.Before(first) || recorded != nil {
+				continue
+			}
+			switch r.Type {
+			case domain.Expense:
 				up.ToPay += r.Amount
+			case domain.Income:
+				up.ToCome += r.Amount
 			}
 		}
 	}

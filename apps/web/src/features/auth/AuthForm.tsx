@@ -1,9 +1,7 @@
-import { ShieldCheck } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router'
 import { logIn, signUp } from '../../lib/api'
 import { Wordmark } from '../../ui/Wordmark'
-import { AppShot } from '../landing/AppShot'
 import { useSession } from './useSession'
 
 const modes = {
@@ -46,20 +44,22 @@ export function AuthForm({ mode }: { mode: keyof typeof modes }) {
   }
 
   return (
-    <main className="lg:grid lg:min-h-dvh lg:grid-cols-2">
-      <div className="mx-auto flex min-h-dvh w-full max-w-sm flex-col px-6 py-6">
+    <main className="flex min-h-dvh flex-col bg-accent lg:grid lg:grid-cols-2">
+      <div className="px-6 py-6 lg:flex lg:flex-col lg:px-16 lg:py-12">
         <Wordmark />
-        <h1 className="wide mt-12 text-[32px] lg:mt-auto leading-[1.05] font-semibold">{title}</h1>
-        <p className="mt-2 mb-7 text-[var(--text-secondary)]">{lede}</p>
-        <form onSubmit={submit} className="grid gap-3.5">
-          <label className="grid gap-1.5 text-[13px] font-medium text-[var(--text-secondary)]">
+        <h1 className="wide mt-12 text-4xl leading-none font-bold lg:mt-auto lg:text-6xl">{title}</h1>
+        <p className="mt-3 max-w-sm text-row font-medium lg:mb-auto lg:text-xl">{lede}</p>
+      </div>
+      <div className="grid flex-1 content-start gap-6 bg-surface px-6 py-8 lg:min-h-dvh lg:content-center lg:px-16">
+        <form onSubmit={submit} className="grid w-full max-w-md gap-4">
+          <label className="grid gap-1.5 font-medium">
             Email
-            <input className="input h-13! text-ink" type="email" autoComplete="email" placeholder="nama@email.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input className="input h-15!" type="email" autoComplete="email" placeholder="nama@email.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </label>
-          <label className="grid gap-1.5 text-[13px] font-medium text-[var(--text-secondary)]">
+          <label className="grid gap-1.5 font-medium">
             Password
             <input
-              className="input h-13! text-ink"
+              className="input h-15!"
               type="password"
               autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
               placeholder={mode === 'signup' ? 'At least 10 characters' : ''}
@@ -75,25 +75,17 @@ export function AuthForm({ mode }: { mode: keyof typeof modes }) {
               {error}
             </p>
           )}
-          <button className="btn btn-primary" disabled={sending}>
+          <button className="btn btn-primary btn-main" disabled={sending}>
             {button}
           </button>
         </form>
-        <p className="mt-4 text-center text-sm text-[var(--text-secondary)]">
+        <p className="max-w-md">
           {other.ask}{' '}
-          <Link className="font-medium text-ink underline" to={other.to}>
+          <Link className="font-semibold underline underline-offset-3" to={other.to}>
             {other.label}
           </Link>
         </p>
-        <p className="mt-auto flex gap-2.5 rounded-xl bg-[var(--bg-raised)] px-3.5 py-3 text-[12.5px] leading-normal text-[var(--text-secondary)]">
-          <ShieldCheck aria-hidden size={18} className="flex-none" />
-          We read your screenshots to fill in the amount, place and date. The image isn't saved.
-        </p>
-      </div>
-      <div className="hidden place-items-center border-l border-[var(--border-hairline)] bg-[var(--bg-raised)] p-12 lg:grid">
-        <div className="max-w-80">
-          <AppShot />
-        </div>
+        <p className="max-w-md text-label text-muted">Claude reads your screenshots to fill in the amount, place and date. The pictures are not stored.</p>
       </div>
     </main>
   )

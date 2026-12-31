@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { formatRupiah, shortRupiah } from './money'
+import { formatPlain, formatRupiah, shortRupiah } from './money'
 
 /** Hiding amounts is for a screen others can see. It is remembered per browser. */
 const KEY = 'snapkas-hide-amounts'
@@ -19,7 +19,9 @@ export function useMoney() {
       localStorage.setItem(KEY, hidden ? '0' : '1')
       listeners.forEach((listener) => listener())
     },
-    money: (amount: number) => (hidden ? 'Rp ••••••' : formatRupiah(amount)),
+    // Rp and its number stay on one line.
+    money: (amount: number) => (hidden ? 'Rp ••••••' : formatRupiah(amount)).replace(' ', '\u00a0'),
+    plain: (amount: number) => (hidden ? '••••••' : formatPlain(amount)),
     short: (amount: number) => (hidden ? '•••' : shortRupiah(amount)),
   }
 }

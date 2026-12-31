@@ -1,8 +1,8 @@
 export function LoadFailed({ onRetry }: { onRetry: () => void }) {
   return (
-    <div role="alert" className="p-4">
-      <p className="text-error">Could not reach Snapkas.</p>
-      <button type="button" className="underline" onClick={onRetry}>
+    <div role="alert" className="ask justify-items-start">
+      <p>Could not reach Snapkas. Nothing is lost.</p>
+      <button type="button" className="btn btn-small" onClick={onRetry}>
         Try again
       </button>
     </div>

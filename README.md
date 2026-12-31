@@ -2,14 +2,18 @@
 
 Snap a receipt or a payment screenshot, check what Claude read, save, done.
 
+<img src="apps/web/public/app-home.png" width="300" alt="Snapkas on a phone: what is left this month, what each of the last seven days took, and the entries of today">
+
 ## What it does
 
+- **One number.** The yellow field says what is left until the end of the month, and what that is a day. Rent that is still to be paid and what your goals need are taken off already. A salary that comes back every month counts from the 1st, so the number does not jump on payday.
 - **One screenshot, many entries.** A bank or wallet history gives every complete row on it, thirty at most. You check them in one list and press one button. Nothing is saved before that.
 - **Never twice.** Before saving, each row is compared with what is there: the same amount and direction, at most a day apart. When the place fits too it is left out, and you can still save it. When only the amount fits, Snapkas asks.
 - **One line is enough.** Type `kopi 25rb gopay`, `bensin 35.000 kemarin` or `gaji 9,25jt` and press Enter. It is read by fixed rules on your device, so it is instant and free. What the rules do not cover is asked, never guessed.
-- **It remembers you.** A place keeps the last category you gave it, also over what Claude suggests. The five things you record most are buttons: one tap fills them in, a second one saves, and Undo waits ten seconds.
-- **What comes back asks you.** Rent, internet or a salary can repeat every week, month or year. On the day it waits on Home: "Internet Rp 350.000. Paid?" Nothing is saved before you say yes. After three similar months Snapkas asks once whether something repeats. What is still to be paid is kept out of "Left to spend".
+- **It remembers you.** A place keeps the last category you gave it, also over what Claude suggests. The five things you record most are buttons on Home: one tap fills them in, a second one saves, and Undo waits ten seconds.
+- **What comes back asks you.** Rent, internet or a salary can repeat every week, month or year. On the day it waits on Home: "Internet Rp 350.000. Paid?" Nothing is saved before you say yes. After three similar months Snapkas asks once whether something repeats.
 - **Two minutes a week.** After more than three days without an entry, Home offers to fill the gap from a screenshot. "This week" gives three facts: what you spent, the category furthest from your normal week, and what is left for each day. Both are worked out by code, not by Claude.
+- **How it was.** The Report shows any week, month or year next to the one before: what each day took, how it added up, and where it went.
 - **Your own categories.** Name them, give them an emoji, an order and a limit for the month. The Report shows how much of a limit is used, and nothing warns you. One that has entries can be merged, never deleted.
 - **Your data is yours.** "Download everything" in Settings gives one CSV with every entry and every goal deposit, for Google Sheets.
 - **Share to Snapkas.** Installed on an Android phone, Snapkas is in the share menu of your screenshots, ten at a time. This needs a small service worker that handles the shared pictures and nothing else: no page and no entry is stored on the phone. An iPhone does not offer this; choose the picture or paste it.
@@ -23,7 +27,7 @@ You need Docker (Colima or Docker Desktop) running, Go and pnpm. Once: `cp .env.
 make demo
 ```
 
-Open <http://localhost:5174> and log in as `demo@snapkas.local` with the password `just a demo`. You see three invented months. The demo has its own database, which is made new at every start, and a pretend photo reader, so it never touches your entries and never asks Claude.
+Open <http://localhost:5174> and log in as `demo@snapkas.local` with the password `just a demo`. You see three invented months, with a salary on the 25th. The demo has its own database, which is made new at every start, and a pretend photo reader, so it never touches your entries and never asks Claude.
 
 - The pictures to try are in `apps/api/internal/samples/pictures`.
 - The pretend reader looks at the file name. Any picture with one of these words in its name gives that case: `history`, `cut`, `topup`, `doubt`, `mixed`, `many`, `slow`, `nonsense`, `error`.

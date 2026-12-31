@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Check, Undo2 } from 'lucide-react'
+import { Undo2 } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ApiError, type Category, type Habits, type Transaction } from '../../lib/api'
 import { inSentence, relativeDay, today } from '../../lib/dates'
@@ -6,9 +6,11 @@ import { useMoney } from '../../lib/mask'
 import { formatRupiah, parseRupiah } from '../../lib/money'
 import { namedCategory, placeKey, recall } from '../../lib/places'
 import { newId } from '../../lib/uuid'
-import { complete, emptyEntry, type EntryValues } from '../transactions/entry'
+import { complete, emptyEntry, usualValues, type EntryValues } from '../transactions/entry'
 import { CategoryChips, EntryFields } from '../transactions/EntryFields'
-import { useLeftAfter } from '../home/useLeft'
+import { EntryAmount } from '../transactions/TransactionList'
+import { Tile } from '../../ui/categoryIcon'
+import { useLeftAfter } from '../home/useMonthNow'
 import { useTransactionChanges } from '../transactions/useTransactionChanges'
 import { parseLine } from './parseLine'
 
@@ -20,6 +22,8 @@ type Answers = { amount?: { of: string; value: number }; category?: { of: string
 type Props = {
   categories: Category[]
   habits: Habits
+  /** What was picked on Home, to save again. */
+  again?: EntryValues
   /** Tells the page whether something is being typed. */
   onBusy: (busy: boolean) => void
 }
@@ -31,11 +35,11 @@ function Undo({ entry, onGone }: { entry: Transaction; onGone: () => void }) {
     return () => clearTimeout(timer)
   }, [entry.id, onGone])
   return (
-    <div className="card flex items-center gap-3 !py-2">
-      <p role="status" className="min-w-0 flex-1 truncate text-sm">
+    <div className="flex items-center gap-3 rounded-full bg-ink py-1 pr-1 pl-5 text-white">
+      <p role="status" className="min-w-0 flex-1 truncate text-label font-medium">
         {remove.isError ? 'Not taken back. Delete it in Activity.' : `Saved ${entry.merchant}, ${formatRupiah(entry.amount)}, ${inSentence(entry.date)}.`}
       </p>
-      <button type="button" className="link flex flex-none items-center gap-1.5" disabled={remove.isPending} onClick={() => remove.mutate(entry.id, { onSuccess: onGone })}>
+      <button type="button" className="btn btn-small flex-none bg-[var(--on-ink)]!" disabled={remove.isPending} onClick={() => remove.mutate(entry.id, { onSuccess: onGone })}>
         <Undo2 aria-hidden size={16} />
         Undo
       </button>
@@ -44,14 +48,14 @@ function Undo({ entry, onGone }: { entry: Transaction; onGone: () => void }) {
 }
 
 const Question = ({ label, children }: { label: string; children?: ReactNode }) => (
-  <div role="group" aria-label={label} className="grid gap-2 rounded-xl bg-[var(--accent-tint)] p-3">
-    <p className="text-[13px] font-medium text-[var(--accent-text)]">{label}</p>
+  <div role="group" aria-label={label} className="ask">
+    <p className="text-row leading-snug font-semibold">{label}</p>
     {children}
   </div>
 )
 
 /** Typing an entry: one line, a tap on something usual, or every field. */
-export function QuickEntry({ categories, habits, onBusy }: Props) {
+export function QuickEntry({ categories, habits, again, onBusy }: Props) {
   const { create } = useTransactionChanges()
   const { money } = useMoney()
   // One id per entry: a retry or a double tap sends the same one.
@@ -59,7 +63,7 @@ export function QuickEntry({ categories, habits, onBusy }: Props) {
   const [text, setText] = useState('')
   const [answers, setAnswers] = useState<Answers>({})
   /** Set by "Again" or "All fields"; it then takes the place of the line. */
-  const [fields, setFields] = useState<EntryValues | null>(null)
+  const [fields, setFields] = useState<EntryValues | null>(again ?? null)
   const [open, setOpen] = useState(false)
   const [saved, setSaved] = useState<Transaction | null>(null)
   const [error, setError] = useState('')
@@ -90,7 +94,7 @@ export function QuickEntry({ categories, habits, onBusy }: Props) {
     }
   }
 
-  const leftAfter = useLeftAfter(now)
+  const leftAfter = useLeftAfter()
   const spends = values.type === 'expense' && values.amount !== '' && (values.date || now).slice(0, 7) === now.slice(0, 7)
   // Answers "can I buy this?" before anything is saved.
   const after = spends && !open ? leftAfter?.(parseRupiah(values.amount) ?? 0) : undefined
@@ -138,26 +142,20 @@ export function QuickEntry({ categories, habits, onBusy }: Props) {
     }
   }
 
-  const shown = [
-    values.merchant || null,
-    values.amount && `${values.type === 'income' ? '+' : ''}${values.amount}`,
-    relativeDay(values.date || now),
-    values.source || null,
-    values.type === 'moved' ? 'Only moved' : category?.name,
-  ].filter(Boolean)
-
   return (
-    <div className="grid min-w-0 gap-3">
-      {saved && <Undo entry={saved} onGone={() => setSaved(null)} />}
-      <form onSubmit={submit} className="card grid min-w-0 gap-3">
-        {!open && (
-          <label className="grid gap-1.5">
-            <span className="text-[13px] font-medium text-[var(--text-secondary)]">Type it in one line</span>
+    <div className="part gap-6!">
+      <form onSubmit={submit} className="part gap-4!">
+        {open ? (
+          <EntryFields categories={categories} values={values} onChange={setFields} />
+        ) : (
+          <label className="field-first grid gap-2">
+            <span className="font-medium">Type it in one line</span>
             <input
               ref={input}
-              className="input h-13!"
+              className="input h-15! text-lg! font-medium"
               placeholder="kopi 25rb gopay"
-              autoFocus
+              // Something picked on Home only needs Save, so no keyboard comes up.
+              autoFocus={!again}
               autoComplete="off"
               autoCapitalize="none"
               enterKeyHint="done"
@@ -171,27 +169,21 @@ export function QuickEntry({ categories, habits, onBusy }: Props) {
             />
           </label>
         )}
-        {open && <EntryFields categories={categories} values={values} onChange={setFields} />}
+        {saved && <Undo entry={saved} onGone={() => setSaved(null)} />}
         {active && !open && (
-          <p aria-live="polite" aria-label="What Snapkas understood" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-            {values.type === 'moved' && <ArrowLeftRight aria-hidden size={14} className="text-muted" />}
-            {shown.map((part, i) => (
-              <span key={i} className={i < 2 ? 'font-medium' : 'text-[var(--text-secondary)]'}>
-                {part}
-                {i < shown.length - 1 && <span className="pl-2 text-muted">·</span>}
-              </span>
-            ))}
-          </p>
-        )}
-        {after && (
-          <p className="text-[13px] text-[var(--text-secondary)]">
-            {after.left >= 0 ? `Then ${money(after.left)} is left this month${after.daily === null ? '' : `, ${money(after.daily)} a day`}.` : `That is ${money(-after.left)} more than is left this month.`}
-          </p>
+          <div aria-live="polite" aria-label="What Snapkas understood" className="flex items-center gap-3.5">
+            <Tile emoji={category?.emoji ?? '✏️'} moved={values.type === 'moved'} />
+            <p className="min-w-0 flex-1">
+              <span className="entry-name">{values.merchant || 'No place yet'}</span>
+              <span className="entry-meta">{[relativeDay(values.date || now), values.source, values.type === 'moved' ? 'Only moved' : category?.name].filter(Boolean).join(', ')}</span>
+            </p>
+            {values.amount && <EntryAmount type={values.type} amount={parseRupiah(values.amount) ?? 0} checking />}
+          </div>
         )}
         <div ref={questions} className="contents">
           {active && asksAmount && line.amounts.length > 0 && (
             <Question label={`${line.amounts.map(formatRupiah).join(' or ')}?`}>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 {line.amounts.map((value) => (
                   <button
                     key={value}
@@ -223,19 +215,23 @@ export function QuickEntry({ categories, habits, onBusy }: Props) {
           )}
         </div>
         {error && (
-          <p role="alert" className="text-error text-sm">
+          <p role="alert" className="text-error">
             {error}
           </p>
         )}
         {active && (
-          <button className="btn btn-primary" disabled={saving}>
-            <Check aria-hidden size={18} />
+          <button className="btn btn-primary btn-main" disabled={saving}>
             {saving ? 'Saving…' : 'Save'}
           </button>
         )}
+        {after && (
+          <p className="text-soft">
+            {after.left >= 0 ? `Then ${money(after.left)} is left this month${after.daily === null ? '' : `, ${money(after.daily)} a day`}.` : `That is ${money(-after.left)} more than is left this month.`}
+          </p>
+        )}
         <button
           type="button"
-          className="link justify-self-start text-sm"
+          className="link justify-self-start"
           onClick={() => {
             if (open) return reset()
             setFields(values)
@@ -246,29 +242,25 @@ export function QuickEntry({ categories, habits, onBusy }: Props) {
         </button>
       </form>
       {habits.often.length > 0 && !open && (
-        <section aria-label="Again" className="grid gap-2">
-          <h2 className="text-[13px] font-medium text-[var(--text-secondary)]">Again</h2>
+        <section aria-label="Again" className="part">
+          <h2>Again</h2>
           <div className="flex flex-wrap gap-2">
-            {habits.often.map((usual) => {
-              const amount = formatRupiah(usual.amount)
-              const chosen = fields?.merchant === usual.merchant && fields.type === usual.type
-              return (
-                <button
-                  key={`${usual.type}-${usual.merchant}`}
-                  type="button"
-                  className="chip h-11! max-w-full"
-                  aria-pressed={chosen}
-                  onClick={() => {
-                    setText('')
-                    setError('')
-                    setFields({ ...emptyEntry, type: usual.type, amount, merchant: usual.merchant, source: usual.source, category: usual.categoryId })
-                  }}
-                >
-                  <span className="truncate">{usual.merchant}</span>
-                  <span className="amount">{amount}</span>
-                </button>
-              )
-            })}
+            {habits.often.map((usual) => (
+              <button
+                key={`${usual.type}-${usual.merchant}`}
+                type="button"
+                className="chip"
+                aria-pressed={fields?.merchant === usual.merchant && fields.type === usual.type}
+                onClick={() => {
+                  setText('')
+                  setError('')
+                  setFields(usualValues(usual))
+                }}
+              >
+                <span className="truncate">{usual.merchant}</span>
+                <span className="amount font-normal">{formatRupiah(usual.amount)}</span>
+              </button>
+            ))}
           </div>
         </section>
       )}

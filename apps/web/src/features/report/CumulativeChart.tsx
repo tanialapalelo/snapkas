@@ -13,7 +13,7 @@ type Props = {
   days: number
 }
 
-const LEFT = 34
+const LEFT = 40
 const BOTTOM = 18
 
 /** The month added up, against the month before and the room. */
@@ -31,11 +31,11 @@ export function CumulativeChart({ now, before, room, days }: Props) {
       .join('')
   const day = chosen || now.totals.length
 
-  const line = (name: string, total: number | undefined) => (total === undefined ? '' : ` · ${name} ${money(total)}`)
+  const line = (name: string, total: number | undefined) => (total === undefined ? '' : `, ${name} ${money(total)}`)
 
   return (
     <div ref={box}>
-      <p className="pb-2 text-xs text-muted" aria-live="polite">
+      <p className="min-h-6 pb-2" aria-live="polite">
         Day {day}
         {line(now.name, now.totals[day - 1])}
         {line(before.name, before.totals[day - 1])}
@@ -44,7 +44,7 @@ export function CumulativeChart({ now, before, room, days }: Props) {
         {[0, 0.5, 1].map((share) => (
           <g key={share}>
             <line x1={LEFT} x2={W} y1={y(max * share)} y2={y(max * share)} stroke="var(--border-hairline)" />
-            <text x="0" y={y(max * share) + 4} fontSize="11" fill="var(--text-muted)">
+            <text x="0" y={y(max * share) + 4} fontSize="12" fill="var(--text-muted)">
               {share ? short(max * share) : '0'}
             </text>
           </g>
@@ -52,7 +52,7 @@ export function CumulativeChart({ now, before, room, days }: Props) {
         {[1, 8, 15, 22, 29]
           .filter((d) => d <= days)
           .map((d) => (
-            <text key={d} x={x(d)} y={H - 2} textAnchor="middle" fontSize="11" fill="var(--text-muted)">
+            <text key={d} x={x(d)} y={H - 2} textAnchor="middle" fontSize="12" fill="var(--text-muted)">
               {d}
             </text>
           ))}
