@@ -18,7 +18,7 @@ func TestTransactionRoutes(t *testing.T) {
 	pool := testdb.New(t)
 	mux := http.NewServeMux()
 	accounts := auth.NewService(auth.NewRepository(pool), []string{"a@example.com", "b@example.com"}, time.Now)
-	RegisterAuth(mux, accounts)
+	RegisterAuth(mux, accounts, true)
 	service := transaction.NewService(transaction.NewRepository(pool))
 	RegisterTransactions(mux, NewGuard(accounts), service)
 	RegisterReports(mux, extraction.Fake{}, NewGuard(accounts), service, NewBudget())
@@ -62,7 +62,7 @@ func TestTransactionRoutes(t *testing.T) {
 func TestRoutesNeedASession(t *testing.T) {
 	accounts := auth.NewService(auth.NewRepository(testdb.New(t)), nil, time.Now)
 	mux := http.NewServeMux()
-	RegisterAuth(mux, accounts)
+	RegisterAuth(mux, accounts, true)
 	RegisterTransactions(mux, NewGuard(accounts), nil)
 	RegisterExtractions(mux, nil, NewGuard(accounts), nil, NewBudget())
 	RegisterGoals(mux, NewGuard(accounts), nil)

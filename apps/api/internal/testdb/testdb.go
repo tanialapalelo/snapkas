@@ -52,9 +52,8 @@ func New(t *testing.T) *pgxpool.Pool {
 	}
 	t.Cleanup(pool.Close)
 
-	provider := Migrator(t, pool)
-	if _, err := provider.Up(ctx); err != nil {
-		t.Fatalf("migrate: %v", err)
+	if err := migrations.Up(ctx, pool); err != nil {
+		t.Fatal(err)
 	}
 	return pool
 }
