@@ -1,5 +1,4 @@
 /* Snapkas design tokens, v1. Same values as tokens.json. */
-@import url("https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..700&display=swap");
 
 :root {
   /* colour */
@@ -24,7 +23,7 @@
   --status-error: #B42318;
 
   /* type */
-  --font-ui: "Archivo", system-ui, sans-serif;
+  --font-ui: "Archivo Variable", "Archivo", system-ui, sans-serif;
   --width-expanded: 125%;       /* font-stretch for display and headings */
   --fs-display-xl: 46px; --fs-display-l: 40px; --fs-display-m: 34px;
   --fs-heading-l: 32px; --fs-heading-m: 20px; --fs-heading-s: 16px;

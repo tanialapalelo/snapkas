@@ -69,6 +69,24 @@ func (r *Repository) UserByEmail(ctx context.Context, email string) (User, strin
 	return user, hash, nil
 }
 
+// SetPassword implements Store.
+func (r *Repository) SetPassword(ctx context.Context, email, passwordHash string) error {
+	return pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
+		var id string
+		err := tx.QueryRow(ctx, `UPDATE users SET password_hash = $2 WHERE email = $1 RETURNING id::text`, email, passwordHash).Scan(&id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrCredentials
+		}
+		if err != nil {
+			return fmt.Errorf("set password: %w", err)
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM sessions WHERE user_id = $1`, id); err != nil {
+			return fmt.Errorf("end sessions: %w", err)
+		}
+		return nil
+	})
+}
+
 // CreateSession implements Store. It also clears the user's expired sessions.
 func (r *Repository) CreateSession(ctx context.Context, tokenHash []byte, userID string, expires time.Time) error {
 	_, err := r.pool.Exec(ctx, `

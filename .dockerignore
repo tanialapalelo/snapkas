@@ -1,0 +1,9 @@
+*
+!apps
+!docs/design/tokens.css
+**/node_modules
+**/dist
+**/.env*
+apps/web/e2e
+apps/web/test-results
+apps/web/playwright-report
