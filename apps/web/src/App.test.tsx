@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import App from './App'
 import { fakeApi, today } from './test/fakeApi'
 
@@ -21,15 +21,15 @@ const kopi = { id: 'k1', type: 'expense', amount: 25000, merchant: 'Kopi', date:
 const pay = { id: 'p1', type: 'income', amount: 900000, merchant: 'Studio', date: today, categoryId: 'c3', source: 'BCA' }
 
 it('shows what is left, and hides the amounts on request', async () => {
-  fakeApi({ rows: [kopi, pay] })
+  fakeApi({ rows: [kopi, { ...kopi, id: 'k2' }, pay] })
   open('/me')
-  const summary = within(await screen.findByRole('region', { name: 'Summary' }))
-  expect(summary.getByText('Rp 875.000')).toBeTruthy()
-  expect(summary.getByText('Left to spend this month')).toBeTruthy()
+  const summary = await screen.findByRole('region', { name: 'Summary' })
+  expect(summary.textContent).toContain('Left until 31 DecemberRp 850.000')
+  expect(summary.textContent).toMatch(/Rp\s53\.000 a day is left\./)
 
   fireEvent.click(screen.getByRole('button', { name: 'Hide amounts' }))
-  expect(screen.queryByText('Rp 875.000')).toBeNull()
-  expect(summary.getAllByText('Rp ••••••').length).toBeGreaterThan(0)
+  expect(summary.textContent).toContain('Rp ••••••')
+  expect(document.body.textContent).not.toMatch(/850\.000|25\.000|53\.000/)
 })
 
 it('edits a row, and deletes only after asking', async () => {
@@ -64,7 +64,23 @@ it('reports the month, and writes a summary only when asked', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Write a summary' }))
   expect(await screen.findByText('You spent less than last month.')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'year' }))
-  expect(await screen.findByText(`Kept in ${today.slice(0, 4)}`)).toBeTruthy()
+  expect((await screen.findByRole('region', { name: 'Total' })).textContent).toMatch(/Spent in 2026Rp 25\.000Rp\s900\.000 came in, and Rp\s875\.000 of it was kept\./)
+})
+
+it('goes back to a time that is over, and reads one day of it', async () => {
+  fakeApi({ rows: [{ ...kopi, date: '2026-11-10' }] })
+  open('/me/report')
+  fireEvent.click(await screen.findByRole('button', { name: 'Previous month' }))
+  expect(await screen.findByText('Spent in November')).toBeTruthy()
+  // Claude writes about the present only.
+  expect(screen.queryByText('Summary')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: /^Tue 10 Nov, spent/ }))
+  expect(screen.getByRole('link', { name: 'See the entries' }).getAttribute('href')).toBe('/me/activity?month=2026-11')
+  fireEvent.keyDown(screen.getByRole('button', { name: /^Tue 10 Nov/ }), { key: 'ArrowRight' })
+  expect(document.activeElement?.getAttribute('aria-label')).toMatch(/^Wed 11 Nov/)
+  fireEvent.click(screen.getByRole('button', { name: 'Next month' }))
+  expect(await screen.findByText('Spent in December so far')).toBeTruthy()
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Next month' }).disabled).toBe(true)
 })
 
 it('creates a goal, adds money to it and takes it back', async () => {
@@ -77,10 +93,10 @@ it('creates a goal, adds money to it and takes it back', async () => {
 
   fireEvent.click(await screen.findByRole('button', { name: 'Add money' }))
   fireEvent.click(screen.getByRole('button', { name: 'Add to goal' }))
-  expect(await screen.findByText(/saved of Rp 2.000.000 · 25%/)).toBeTruthy()
+  expect(await screen.findByText(/saved of Rp 2.000.000, 25%/)).toBeTruthy()
 
   fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
-  expect(await screen.findByText(/saved of Rp 2.000.000 · 0%/)).toBeTruthy()
+  expect(await screen.findByText(/saved of Rp 2.000.000, 0%/)).toBeTruthy()
 })
 
 it('shows the landing page to a visitor, and the app to a signed-in user', async () => {

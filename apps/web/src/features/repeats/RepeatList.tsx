@@ -11,32 +11,32 @@ function Row({ repeat, onChange }: { repeat: Repeat; onChange: () => void }) {
   const { stop } = useRepeatChanges()
   const [asking, setAsking] = useState(false)
   return (
-    <li className="grid gap-1 border-t border-[var(--border-hairline)] py-3 first:border-0">
+    <li className="grid gap-1 border-b border-line py-3">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 font-medium break-words">{repeat.merchant}</span>
-        <span className="amount flex-none font-medium">
+        <span className="min-w-0 text-row font-semibold break-words">{repeat.merchant}</span>
+        <span className="entry-amount amount">
           {repeat.type === 'income' ? '+' : ''}
           {money(repeat.amount)}
         </span>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 text-[13px] text-[var(--text-secondary)]">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 text-label text-muted">
         <span>{rhythm(repeat)}</span>
         {asking ? (
           <span className="flex items-center gap-4">
             {stop.isError ? 'Not stopped.' : 'Stop asking?'}
-            <button type="button" className="link" disabled={stop.isPending} onClick={() => stop.mutate(repeat.id)}>
+            <button type="button" className="link text-ink" disabled={stop.isPending} onClick={() => stop.mutate(repeat.id)}>
               Yes, stop
             </button>
-            <button type="button" className="link" onClick={() => setAsking(false)}>
+            <button type="button" className="link text-ink" onClick={() => setAsking(false)}>
               Keep
             </button>
           </span>
         ) : (
           <span className="flex gap-4">
-            <button type="button" className="link" aria-label={`Change ${repeat.merchant}`} onClick={onChange}>
+            <button type="button" className="link text-ink" aria-label={`Change ${repeat.merchant}`} onClick={onChange}>
               Change
             </button>
-            <button type="button" className="link" aria-label={`Stop ${repeat.merchant}`} onClick={() => setAsking(true)}>
+            <button type="button" className="link text-ink" aria-label={`Stop ${repeat.merchant}`} onClick={() => setAsking(true)}>
               Stop
             </button>
           </span>
@@ -52,9 +52,9 @@ export function RepeatList({ categories }: { categories: Category[] }) {
   const [form, setForm] = useState<{ repeat?: Repeat } | null>(null)
   if (upcoming.isError) return <LoadFailed onRetry={() => void upcoming.refetch()} />
   return (
-    <section className="card grid gap-2" aria-label="What repeats">
-      <h2 className="font-medium">What repeats</h2>
-      <p className="text-[13px] text-[var(--text-secondary)]">On the day, Home asks whether it was paid. Nothing is saved by itself.</p>
+    <section className="part" aria-label="What repeats">
+      <h2>What repeats</h2>
+      <p>On the day, Home asks whether it was paid. Nothing is saved by itself.</p>
       <ul>{upcoming.data?.repeats.map((repeat) => <Row key={repeat.id} repeat={repeat} onChange={() => setForm({ repeat })} />)}</ul>
       <button type="button" className="btn justify-self-start" onClick={() => setForm({})}>
         Add one

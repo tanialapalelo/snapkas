@@ -1,4 +1,3 @@
-import { X } from 'lucide-react'
 import { useState, type ChangeEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { addDays, dayLabel, parseDate, today } from '../../lib/dates'
@@ -26,25 +25,26 @@ export function CatchUp() {
   }
 
   return (
-    <section aria-label="Catch up" className="card flex flex-wrap items-center gap-x-4 gap-y-3">
-      <p className="min-w-0 flex-1 basis-56">
+    <section aria-label="Catch up" className="ask">
+      <p className="text-row leading-snug font-semibold">
         Nothing since {last > addDays(now, -7) ? weekdayName(last) : dayLabel(last)}. Send a screenshot of your bank and GoPay history.
       </p>
-      <label className="btn btn-dark focus-within:outline-2">
-        Choose screenshots
-        <input type="file" accept="image/*" multiple className="sr-only" onChange={pick} />
-      </label>
-      <button
-        type="button"
-        className="iconbtn"
-        aria-label="Close"
-        onClick={() => {
-          localStorage.setItem(CLOSED, last)
-          setClosed(last)
-        }}
-      >
-        <X aria-hidden size={18} />
-      </button>
+      <div className="answers">
+        <label className="btn btn-small btn-primary has-focus-visible:outline-3 has-focus-visible:outline-offset-2">
+          Choose screenshots
+          <input type="file" accept="image/*" multiple className="sr-only" onChange={pick} />
+        </label>
+        <button
+          type="button"
+          className="btn btn-small"
+          onClick={() => {
+            localStorage.setItem(CLOSED, last)
+            setClosed(last)
+          }}
+        >
+          Not now
+        </button>
+      </div>
     </section>
   )
 }

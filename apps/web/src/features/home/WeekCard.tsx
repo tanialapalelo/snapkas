@@ -15,20 +15,20 @@ export function WeekCard({ categories, daily }: { categories: Category[]; daily?
   const apart = difference && spent > 0 ? Math.round((difference.spent - difference.usual) / 1000) * 1000 : 0
 
   return (
-    <section aria-label="This week" className="card grid gap-2">
-      <h2 className="font-medium">This week</h2>
-      <ul className="grid gap-1.5 text-sm">
+    <section aria-label="This week" className="part">
+      <h2>This week</h2>
+      <ul className="grid gap-1.5">
         <li>
-          You spent <b className="amount">{money(spent)}</b>.
+          You spent <b className="amount font-semibold">{money(spent)}</b>.
         </li>
         {apart !== 0 && category && (
           <li>
-            {category.name}: <b className="amount">{money(Math.abs(apart))}</b> {apart > 0 ? 'more' : 'less'} than in a normal week by now.
+            {category.name}: <b className="amount font-semibold">{money(Math.abs(apart))}</b> {apart > 0 ? 'more' : 'less'} than in a normal week by now.
           </li>
         )}
         {daily !== undefined && (
           <li>
-            <b className="amount">{money(daily)}</b> {isLastDay(now) ? 'is left for today, the last day of the month.' : 'a day is left until the month ends.'}
+            <b className="amount font-semibold">{money(daily)}</b> {isLastDay(now) ? 'is left for today, the last day of the month.' : 'a day is left until the month ends.'}
           </li>
         )}
       </ul>

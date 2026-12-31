@@ -54,9 +54,9 @@ export function RepeatForm({ from, categories, onClose }: Props) {
     <Sheet title={existing ? `Change ${from?.merchant}` : 'Repeat this'} onClose={onClose}>
       <form onSubmit={submit} className="grid gap-3" noValidate>
         <EntryFields categories={categories} values={values} onChange={setValues} dateLabel="First time" />
-        <div className="grid gap-1.5 border-t border-[var(--border-hairline)] pt-3">
-          <span className="text-[13px] text-muted">Every</span>
-          <div className="segmented text-xs" role="group" aria-label="Every">
+        <div className="grid gap-1.5">
+          <span className="font-medium">Every</span>
+          <div className="segmented" role="group" aria-label="Every">
             {steps.map((step) => (
               <button key={step.every} type="button" aria-pressed={every === step.every} onClick={() => setEvery(step.every)}>
                 {step.label}
@@ -64,15 +64,15 @@ export function RepeatForm({ from, categories, onClose }: Props) {
             ))}
           </div>
         </div>
-        <p className="text-[13px] text-[var(--text-secondary)]">
+        <p className="text-label text-muted">
           {rhythm({ every, starts })}. Snapkas asks you next on {dayLabel(next)}, and saves nothing until you say yes.
         </p>
         {error && (
-          <p role="alert" className="text-error text-sm">
+          <p role="alert" className="text-error">
             {error}
           </p>
         )}
-        <button className="btn btn-primary" disabled={save.isPending}>
+        <button className="btn btn-primary btn-main" disabled={save.isPending}>
           {save.isPending ? 'Saving…' : 'Save'}
         </button>
       </form>

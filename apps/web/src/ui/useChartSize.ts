@@ -15,7 +15,11 @@ export function useChartSize() {
   useEffect(() => {
     // jsdom has no ResizeObserver; tests use the phone width.
     if (!box.current || !('ResizeObserver' in window)) return
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.max(1, Math.round(entry.contentRect.width))))
+    const observer = new ResizeObserver(([entry]) => {
+      const measured = Math.round(entry.contentRect.width)
+      // A part that is not shown has no width to draw at.
+      if (measured > 0) setWidth(measured)
+    })
     observer.observe(box.current)
     return () => observer.disconnect()
   }, [])

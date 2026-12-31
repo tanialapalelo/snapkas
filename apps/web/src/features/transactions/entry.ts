@@ -1,4 +1,4 @@
-import type { Category, Transaction, TransactionType } from '../../lib/api'
+import type { Category, Habits, Transaction, TransactionType } from '../../lib/api'
 import { today } from '../../lib/dates'
 import { formatRupiah, parseRupiah } from '../../lib/money'
 
@@ -25,6 +25,16 @@ export const valuesOf = (t: Omit<Transaction, 'id'>): EntryValues => ({
   date: t.date,
   category: t.categoryId,
   answered: false,
+})
+
+/** A usual entry, ready to save again today. */
+export const usualValues = (usual: Habits['often'][number]): EntryValues => ({
+  ...emptyEntry,
+  type: usual.type,
+  amount: formatRupiah(usual.amount),
+  merchant: usual.merchant,
+  source: usual.source,
+  category: usual.categoryId,
 })
 
 /** What an entry still needs, as a sentence, or the entry itself. */

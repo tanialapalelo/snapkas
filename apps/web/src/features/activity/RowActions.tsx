@@ -11,7 +11,7 @@ export function RowActions({ transaction, categories }: { transaction: Transacti
 
   if (mode === 'editing') {
     return (
-      <div className="grid max-w-xl gap-1 pt-3">
+      <div className="ask my-2 max-w-xl">
         <TransactionForm
           categories={categories}
           editing={transaction}
@@ -20,33 +20,33 @@ export function RowActions({ transaction, categories }: { transaction: Transacti
             setMode('closed')
           }}
         />
-        <button type="button" className="link" onClick={() => setMode('closed')}>
+        <button type="button" className="btn" onClick={() => setMode('closed')}>
           Cancel
         </button>
       </div>
     )
   }
   return (
-    <div className="flex justify-end gap-4 text-sm">
+    <div className="answers pb-3 pl-15">
       {mode === 'deleting' ? (
         <>
-          <span className="self-center">{remove.isError ? 'Not deleted.' : 'Delete this?'}</span>
-          <button type="button" className="link !text-error" disabled={remove.isPending} onClick={() => remove.mutate(transaction.id)}>
+          <span className="self-center pr-2 font-medium">{remove.isError ? 'Not deleted.' : 'Delete this?'}</span>
+          <button type="button" className="btn btn-small text-error" disabled={remove.isPending} onClick={() => remove.mutate(transaction.id)}>
             Yes, delete
           </button>
-          <button type="button" className="link" onClick={() => setMode('closed')}>
+          <button type="button" className="btn btn-small" onClick={() => setMode('closed')}>
             Keep
           </button>
         </>
       ) : (
         <>
-          <button type="button" className="link" aria-label={`Edit ${transaction.merchant}`} onClick={() => setMode('editing')}>
+          <button type="button" className="btn btn-small" aria-label={`Edit ${transaction.merchant}`} onClick={() => setMode('editing')}>
             Edit
           </button>
-          <button type="button" className="link" aria-label={`Repeat ${transaction.merchant}`} onClick={() => setMode('repeating')}>
+          <button type="button" className="btn btn-small" aria-label={`Repeat ${transaction.merchant}`} onClick={() => setMode('repeating')}>
             Repeat
           </button>
-          <button type="button" className="link" aria-label={`Delete ${transaction.merchant}`} onClick={() => setMode('deleting')}>
+          <button type="button" className="btn btn-small" aria-label={`Delete ${transaction.merchant}`} onClick={() => setMode('deleting')}>
             Delete
           </button>
         </>

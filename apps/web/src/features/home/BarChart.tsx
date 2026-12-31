@@ -1,3 +1,4 @@
+import type { KeyboardEvent } from 'react'
 import { useMoney } from '../../lib/mask'
 import { useChartSize } from '../../ui/useChartSize'
 import type { Bar } from './periods'
@@ -12,8 +13,6 @@ type Props = {
   selected: string
   label: string
   onPick: (key: string) => void
-  /** Bars can be reached by keyboard, where no date strip does the same. */
-  keyboard?: boolean
 }
 
 const TOP = 18
@@ -27,7 +26,7 @@ function barPath(x: number, base: number, width: number, height: number, up: boo
   return `M${x},${base}V${inner}Q${x},${end} ${x + r},${end}H${x + width - r}Q${x + width},${end} ${x + width},${inner}V${base}Z`
 }
 
-export function BarChart({ bars, series, room, selected, label, onPick, keyboard }: Props) {
+export function BarChart({ bars, series, room, selected, label, onPick }: Props) {
   const { money, short } = useMoney()
   const { box, width: W, height: H } = useChartSize()
   const gap = bars.length > 20 ? 3 : 10
@@ -41,6 +40,20 @@ export function BarChart({ bars, series, room, selected, label, onPick, keyboard
   const base = both ? TOP + span : H - BOTTOM
   const roomY = base - (roomShown / max) * span
 
+  const last = bars.filter((bar) => !bar.future).at(-1)?.key
+
+  function move(event: KeyboardEvent<SVGRectElement>, at: number) {
+    const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
+    if (by === undefined) {
+      if (event.key === 'Enter') onPick(bars[at].key)
+      return
+    }
+    const next = bars[at + by]
+    if (!next || next.future) return
+    onPick(next.key)
+    box.current?.querySelector<SVGRectElement>(`[data-bar="${next.key}"]`)?.focus()
+  }
+
   return (
     <div ref={box}>
       <svg viewBox={`0 0 ${W} ${H}`} height={H} className="block w-full overflow-visible" role="group" aria-label={label}>
@@ -50,51 +63,45 @@ export function BarChart({ bars, series, room, selected, label, onPick, keyboard
           const name = `${bar.name}${series.spent ? `, spent ${money(bar.spent)}` : ''}${series.income ? `, income ${money(bar.income)}` : ''}`
           return (
             <g key={bar.key}>
+              {bar.key === selected && <rect x={x - gap / 2} y="0" width={width + gap} height={H} rx="6" fill="var(--accent-fill)" />}
               {bar.future && <circle cx={x + width / 2} cy={base} r="1.5" fill="var(--border-input)" />}
               {series.income && bar.income > 0 && <path d={barPath(x, base, width, (bar.income / max) * span, true)} fill="var(--money-in)" />}
               {series.spent && bar.spent > 0 && (
-                <path d={barPath(x, base, width, (Math.min(bar.spent, max) / max) * span, !both)} fill="var(--money-out)" fillOpacity={roomShown && bar.spent <= roomShown ? 0.5 : 1} />
+                <path d={barPath(x, base, width, (Math.min(bar.spent, max) / max) * span, !both)} fill="var(--text-primary)" />
               )}
               {!both && series.spent && bar.spent > max && (
-                <text x={x} y={base - span - 5} fontSize="11" fill="var(--text-secondary)">
+                <text x={x} y={base - span - 5} fontSize="12" fill="var(--text-secondary)">
                   {short(bar.spent)} ↑
                 </text>
               )}
-              {bar.key === selected && <circle cx={x + width / 2} cy={base + 7} r="2.5" fill="var(--text-primary)" />}
               {bar.label && (
-                <text x={x + width / 2} y={H - 3} textAnchor="middle" fontSize="11" fill="var(--text-muted)">
+                <text x={x + width / 2} y={H - 3} textAnchor="middle" fontSize="12" fill="var(--text-muted)">
                   {bar.label}
                 </text>
               )}
               <rect
+                data-bar={bar.key}
                 x={x - gap / 2}
                 y="0"
                 width={width + gap}
                 height={H}
                 fill="transparent"
-                className={bar.future ? '' : 'cursor-pointer'}
+                className={`outline-offset-0 ${bar.future ? '' : 'cursor-pointer'} ${bar.key === selected ? 'outline-none' : ''}`}
                 onClick={() => !bar.future && onPick(bar.key)}
-                {...(keyboard &&
-                  !bar.future && {
-                    role: 'button',
-                    tabIndex: 0,
-                    'aria-label': name,
-                    onKeyDown: (event: { code: string }) => event.code === 'Enter' && onPick(bar.key),
-                  })}
+                {...(!bar.future && {
+                  role: 'button',
+                  // One stop for the Tab key; the arrows go from bar to bar.
+                  tabIndex: bar.key === (selected || last) ? 0 : -1,
+                  'aria-label': name,
+                  onKeyDown: (event: KeyboardEvent<SVGRectElement>) => move(event, i),
+                })}
               >
                 <title>{name}</title>
               </rect>
             </g>
           )
         })}
-        {roomShown > 0 && (
-          <>
-            <line x1="0" x2={W} y1={roomY} y2={roomY} stroke="var(--text-secondary)" strokeDasharray="3 3" />
-            <text x={W} y={roomY - 5} textAnchor="end" fontSize="11" fill="var(--text-secondary)">
-              Even pace {money(roomShown)} a day
-            </text>
-          </>
-        )}
+        {roomShown > 0 && <line x1="0" x2={W} y1={roomY} y2={roomY} stroke="var(--accent-text)" strokeWidth="1.5" strokeDasharray="4 4" />}
       </svg>
     </div>
   )

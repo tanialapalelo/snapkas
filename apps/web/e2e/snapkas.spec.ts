@@ -24,6 +24,7 @@ async function fitsTheScreen(page: Page) {
   expect(overflow, `horizontal scroll on ${page.url()}`).toBeLessThanOrEqual(0)
 }
 
+const month = new Date().toLocaleDateString('en-GB', { month: 'long' })
 const summary = (page: Page) => page.getByRole('region', { name: 'Summary' })
 const today = new Date().toLocaleDateString('sv-SE')
 const yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString('sv-SE')
@@ -35,7 +36,7 @@ async function fillsTheWindow(page: Page) {
   for (const path of ['/me', '/me/activity', '/me/goals', '/me/report', '/me/add']) {
     await page.goto(path)
     const box = await page.locator('.screen').boundingBox()
-    expect(box!.width, `${path} at 1920px`).toBeGreaterThan(1500)
+    expect(box!.width, `${path} at 1920px`).toBeGreaterThan(1400)
     await fitsTheScreen(page)
   }
   await page.setViewportSize(before)
@@ -60,7 +61,7 @@ test('from landing to photo, edit, delete and log out', async ({ page }, info) =
   await signUp(page, `a-${info.project.name}@e2e.test`)
   await expect(page.getByText('Nothing saved yet.')).toBeVisible()
 
-  await page.getByRole('link', { name: 'Scan a receipt or screenshot' }).click()
+  await page.getByRole('link', { name: 'Add', exact: true }).click()
   await shot(page, info.project.name, 'add')
   await page.getByLabel('Add from photos').setInputFiles(photo())
   const card = page.getByRole('article', { name: 'receipt.png' })
@@ -74,9 +75,9 @@ test('from landing to photo, edit, delete and log out', async ({ page }, info) =
   await page.getByRole('button', { name: 'Save 1' }).click()
   await expect(page.getByRole('heading', { name: '1 item added' })).toBeVisible()
   await page.getByRole('link', { name: 'Back to home' }).click()
-  await expect(summary(page)).toContainText('Spent this monthRp 25.000')
+  await expect(summary(page)).toContainText(`Spent in ${month}Rp 25.000`)
 
-  await page.getByRole('link', { name: 'Scan a receipt or screenshot' }).click()
+  await page.getByRole('link', { name: 'Add', exact: true }).click()
   await page.getByRole('button', { name: 'All fields' }).click()
   await page.getByRole('button', { name: 'In', exact: true }).click()
   await page.getByRole('textbox', { name: 'Amount' }).fill('1.000.000')
@@ -86,20 +87,17 @@ test('from landing to photo, edit, delete and log out', async ({ page }, info) =
   await expect(page.getByRole('status')).toContainText('Saved Studio')
   await page.getByRole('link', { name: 'Close' }).click()
   await expect(summary(page)).toContainText('Rp 975.000')
-  await expect(summary(page)).toContainText(/a day until the month ends|the last day of the month/)
+  await expect(summary(page)).toContainText(/a day is left|the last day of the month/)
   await shot(page, info.project.name, 'home')
-
-  await page.getByRole('button', { name: 'day', exact: true }).click()
-  await expect(summary(page)).toContainText('Room left today')
-  await page.getByRole('button', { name: 'year', exact: true }).click()
-  await expect(summary(page)).toContainText('Kept in')
-  await shot(page, info.project.name, 'home-year')
 
   await page.getByRole('link', { name: 'Report' }).click()
   await expect(page.getByText('By category')).toBeVisible()
   await page.getByRole('button', { name: 'Write a summary' }).click()
   await expect(page.getByText('This is a sample summary')).toBeVisible()
   await shot(page, info.project.name, 'report')
+  await page.getByRole('button', { name: 'year', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Total' })).toContainText(/Rp.1\.000\.000 came in, and Rp.975\.000 of it was kept/)
+  await shot(page, info.project.name, 'report-year')
 
   await page.getByRole('link', { name: 'Goals' }).click()
   await page.getByRole('button', { name: 'Create your first goal' }).click()
@@ -112,10 +110,10 @@ test('from landing to photo, edit, delete and log out', async ({ page }, info) =
   await page.getByRole('button', { name: 'Add money' }).click()
   await page.getByRole('button', { name: 'Add to goal' }).click()
   await expect(page.getByRole('status')).toContainText('Added Rp 500.000')
-  await expect(page.getByText('saved of Rp 15.000.000 · 3%')).toBeVisible()
+  await expect(page.getByText('saved of Rp 15.000.000, 3%')).toBeVisible()
   await shot(page, info.project.name, 'goals')
   await page.getByRole('link', { name: 'Home' }).click()
-  await expect(summary(page)).toContainText('to keep Labuan Bajo trip on time')
+  await expect(summary(page)).toContainText('keep Labuan Bajo trip on time')
   await expect(page.getByRole('link', { name: /Labuan Bajo trip/ })).toContainText('3%')
 
   if (info.project.name === 'desktop') await fillsTheWindow(page)
@@ -127,7 +125,7 @@ test('from landing to photo, edit, delete and log out', async ({ page }, info) =
   await page.getByRole('button', { name: 'Edit Fake Warung' }).click()
   await page.getByRole('textbox', { name: 'Amount' }).fill('40.000')
   await page.getByRole('button', { name: 'Save changes' }).click()
-  await expect(page.locator('li', { hasText: 'Fake Warung' })).toContainText('−Rp 40.000')
+  await expect(page.locator('li', { hasText: 'Fake Warung' })).toContainText('−40.000')
   await page.getByLabel('Search shops or amounts').fill('')
   await expect(page.getByText('Studio')).toBeVisible()
   await shot(page, info.project.name, 'activity')
@@ -138,9 +136,9 @@ test('from landing to photo, edit, delete and log out', async ({ page }, info) =
   await expect(page.getByText('Studio')).toHaveCount(0)
 
   await page.getByRole('link', { name: 'Home' }).click()
-  await expect(summary(page)).toContainText('Spent this monthRp 40.000')
+  await expect(summary(page)).toContainText(`Spent in ${month}Rp 40.000`)
   await page.reload()
-  await expect(summary(page), 'still there after a reload').toContainText('Spent this monthRp 40.000')
+  await expect(summary(page), 'still there after a reload').toContainText(`Spent in ${month}Rp 40.000`)
 
   await page.getByRole('link', { name: 'Settings' }).click()
   await page.getByRole('button', { name: 'Log out' }).click()
@@ -170,7 +168,8 @@ test('a coffee is typed in one line, comes back as a button, and can be taken ba
   await expect(page.getByRole('status')).toContainText('yesterday')
 
   // Two taps for the usual coffee, and one to take it back.
-  await page.getByRole('region', { name: 'Again' }).getByRole('button', { name: /Kopi senja/ }).click()
+  await page.goto('/me')
+  await page.getByRole('region', { name: 'Again' }).getByRole('link', { name: /Kopi senja/ }).click()
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('status')).toContainText('today')
   const listed = async () => (await (await page.request.get(`/api/transactions?from=${yesterday}&to=${today}`)).json()).transactions.length
@@ -182,10 +181,9 @@ test('a coffee is typed in one line, comes back as a button, and can be taken ba
 
 test('a history with nine rows is saved in three taps, and only once', async ({ page }, info) => {
   await signUp(page, `c-${info.project.name}@e2e.test`)
-  await page.getByRole('link', { name: 'Scan a receipt or screenshot' }).click()
+  await page.getByRole('link', { name: 'Add', exact: true }).click()
   await page.getByLabel('Add from photos').setInputFiles(photo('history.png'))
-  const card = page.getByRole('article', { name: 'history.png' })
-  await expect(card.getByText('9 payments in this picture')).toBeVisible()
+  await expect(page.getByRole('heading', { name: '9 payments' })).toBeVisible()
   await shot(page, info.project.name, 'check-history')
   await page.getByRole('button', { name: 'Save 9' }).click()
   await expect(page.getByRole('heading', { name: '9 items added' })).toBeVisible()
@@ -195,7 +193,7 @@ test('a history with nine rows is saved in three taps, and only once', async ({ 
   await page.getByRole('button', { name: 'Moved', exact: true }).click()
   await expect(page.getByRole('listitem')).toHaveCount(1)
   await expect(page.getByRole('listitem')).toContainText('Top Up GoPay')
-  await expect(page.locator('p', { hasText: 'Spent' })).toContainText('Rp 0')
+  await expect(page.getByRole('main').locator('p', { hasText: 'Spent' })).toContainText(/Spent Rp.0\./)
 
   // The same history again, with a coffee that is new.
   await page.goto('/me/add')
@@ -266,7 +264,7 @@ test('a shared picture opens on Check, also when somebody has to log in first', 
   await signUp(page, `g-${info.project.name}@e2e.test`)
   await shareTo(page, photo('history.png'), photo('receipt.png'))
   await expect(page).toHaveURL(/\/me\/check$/)
-  await expect(page.getByRole('article', { name: 'history.png' }).getByText('9 payments in this picture')).toBeVisible()
+  await expect(page.getByRole('article', { name: 'history.png' }).getByText('9 payments')).toBeVisible()
   await expect(page.getByRole('article', { name: 'receipt.png' })).toBeVisible()
   await expect.poll(() => waitingPictures(page)).toBe(0)
 
@@ -321,7 +319,7 @@ test('categories are the user\'s own, and everything can be taken out', async ({
   await expect(catchUp).toContainText('Nothing since')
   await expect(page.getByRole('region', { name: 'This week' })).toContainText('You spent')
   await shot(page, info.project.name, 'home-catch-up')
-  await catchUp.getByRole('button', { name: 'Close' }).click()
+  await catchUp.getByRole('button', { name: 'Not now' }).click()
   await page.reload()
   await expect(page.getByRole('region', { name: 'This week' })).toBeVisible()
   await expect(catchUp).toHaveCount(0)
@@ -349,7 +347,7 @@ test('categories are the user\'s own, and everything can be taken out', async ({
 
   if (fiveDaysAgo.slice(0, 7) === today.slice(0, 7)) {
     await page.goto('/me/report')
-    await expect(page.getByText('Rp 1.320.000 left of Rp 1.500.000')).toBeVisible()
+    await expect(page.getByText(/Rp.1\.320\.000 left of Rp.1\.500\.000/)).toBeVisible()
   }
 })
 

@@ -1,19 +1,11 @@
-import { ChartColumn, Gauge, List, ScanLine, Settings, Target } from 'lucide-react'
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
-import { useSession } from '../features/auth/useSession'
+import { Settings } from 'lucide-react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { MonthPanel } from '../features/home/MonthPanel'
 import { PhotoQueueProvider } from '../features/review/PhotoQueueProvider'
 import { useDropAndPaste, usePhotoQueue } from '../features/review/usePhotoQueue'
 import { PickUpShared } from '../features/share/PickUpShared'
-import { Wordmark } from './Wordmark'
-
-function Tab({ to, icon: Icon, label, className }: { to: string; icon: typeof Gauge; label: string; className: string }) {
-  return (
-    <NavLink to={to} end className={className}>
-      <Icon aria-hidden size={18} strokeWidth={1.5} />
-      {label}
-    </NavLink>
-  )
-}
+import { EyeButton } from './Screen'
+import { Mark, Wordmark } from './Wordmark'
 
 /** A screenshot dropped or pasted on any screen goes straight to checking. */
 function DropAnywhere() {
@@ -25,45 +17,43 @@ function DropAnywhere() {
   return null
 }
 
-function Account({ className }: { className: string }) {
-  const { me } = useSession()
-  return (
-    <div className={className}>
-      <span className="max-w-full truncate">{me.data?.email}</span>
-      <Link to="/me/settings" className="link flex items-center gap-2">
-        <Settings aria-hidden size={16} />
-        Settings
-      </Link>
-    </div>
-  )
-}
-
-/** The frame of every signed-in screen. */
+/** The frame of every signed-in screen: the yellow panel, and the way around. */
 export function AppLayout() {
+  const { pathname } = useLocation()
   // Adding and checking are one focused task, so on a phone the bar steps aside.
-  const focused = ['/me/add', '/me/check'].includes(useLocation().pathname)
-  const aside = focused ? 'max-lg:hidden' : ''
+  const focused = ['/me/add', '/me/check'].includes(pathname)
   return (
     <PhotoQueueProvider>
       <DropAnywhere />
-      <nav className={`tabbar ${aside}`} aria-label="Main">
-        <div className="brand">
+      <div className={`panel ${pathname === '/me' ? 'at-home' : ''}`}>
+        <div className="panel-top">
           <Wordmark />
+          <NavLink to="/me/settings" className="iconbtn only-phone bg-transparent!" aria-label="Settings">
+            <Settings aria-hidden size={22} />
+          </NavLink>
+          <EyeButton />
         </div>
-        <Tab to="/me" icon={Gauge} label="Home" className="col-start-1" />
-        <Tab to="/me/activity" icon={List} label="Activity" className="col-start-2" />
-        <NavLink to="/me/add" className="fab" aria-label="Scan a receipt or screenshot">
-          <ScanLine aria-hidden size={28} strokeWidth={1.75} />
-          <span className="fab-label">Scan a receipt</span>
-        </NavLink>
-        <Tab to="/me/goals" icon={Target} label="Goals" className="col-start-4" />
-        <Tab to="/me/report" icon={ChartColumn} label="Report" className="col-start-5" />
-      </nav>
-      <main className="with-sidebar">
+        <MonthPanel />
+        <nav className={`tabbar ${focused ? 'max-lg:hidden' : ''}`} aria-label="Main">
+          <NavLink to="/me" end>
+            Home
+          </NavLink>
+          <NavLink to="/me/activity">Activity</NavLink>
+          <NavLink to="/me/add" className="add btn btn-primary">
+            <Mark />
+            Add
+          </NavLink>
+          <NavLink to="/me/goals">Goals</NavLink>
+          <NavLink to="/me/report">Report</NavLink>
+          <NavLink to="/me/settings" className="only-laptop" aria-label="All settings">
+            Settings
+          </NavLink>
+        </nav>
+      </div>
+      <main className={`content ${focused ? 'focused' : ''}`}>
         <PickUpShared />
         <Outlet />
       </main>
-      <Account className={`account ${aside}`} />
     </PhotoQueueProvider>
   )
 }

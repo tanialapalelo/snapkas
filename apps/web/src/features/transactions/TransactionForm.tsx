@@ -1,4 +1,3 @@
-import { Check } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { ApiError, type Category, type Transaction } from '../../lib/api'
 import { complete, valuesOf } from './entry'
@@ -38,7 +37,7 @@ export function TransactionForm({ categories, onSave, editing }: Props) {
   }
 
   return (
-    <form onSubmit={submit} className="grid min-w-0 content-start gap-2">
+    <form onSubmit={submit} className="grid min-w-0 content-start gap-3">
       <EntryFields categories={categories} values={values} onChange={setValues} />
       {error && (
         <p role="alert" className="text-error">
@@ -46,7 +45,6 @@ export function TransactionForm({ categories, onSave, editing }: Props) {
         </p>
       )}
       <button className="btn btn-primary" disabled={saving}>
-        <Check aria-hidden size={18} />
         {saving ? 'Saving…' : 'Save changes'}
       </button>
     </form>

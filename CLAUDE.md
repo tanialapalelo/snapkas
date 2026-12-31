@@ -1,6 +1,6 @@
 # snapkas
 
-Photo-first money tracker PWA: snap a receipt or e-wallet/bank screenshot → AI reads it → you confirm → saved. A learning + portfolio project. Spec: `issues/prd-v1.md`. Design: [Figma](https://www.figma.com/design/BVhV48l9lZjG1vbd0TN7xn/Snapkas?node-id=0-1) (source of truth for screens) + vault `explorations/snapkas-design-system.html`, `docs/design/tokens.css`, `tokens.json`.
+Photo-first money tracker PWA: snap a receipt or e-wallet/bank screenshot → AI reads it → you confirm → saved. A learning + portfolio project. Spec: `issues/prd-v1.md`. Design: [Figma](https://www.figma.com/design/BVhV48l9lZjG1vbd0TN7xn/Snapkas?node-id=0-1) (source of truth for screens) + vault `explorations/snapkas-design-system.html`, `docs/design/tokens.css`.
 
 ## Who builds what
 A software factory builds snapkas: tickets are GitHub issues, and agents on GitHub Actions build, test and review them (`docs/factory.md`, `docs/issue-tracker.md`). Claude may write app code, in the factory and in local sessions. Only Tania starts a ticket, merges and deploys. Tania's Go learning happens in another project.

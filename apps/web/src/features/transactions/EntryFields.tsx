@@ -1,8 +1,9 @@
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CircleHelp } from 'lucide-react'
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Category, TransactionType } from '../../lib/api'
 import { today } from '../../lib/dates'
 import { typedRupiah } from '../../lib/money'
+import { CategoryIcon } from '../../ui/categoryIcon'
 import type { EntryValues } from './entry'
 
 type Props = {
@@ -28,7 +29,7 @@ const names: Record<TransactionType, { merchant: string; source: string }> = {
   moved: { merchant: 'What', source: 'Seen in' },
 }
 
-const field = 'min-w-0 flex-1 bg-transparent py-2 text-right font-medium'
+const field = 'min-w-0 flex-1 bg-transparent py-3 text-right font-semibold'
 
 /** The fields of one entry. Whoever shows them keeps the values. */
 export function EntryFields({ categories, values, onChange, doubtful = [], dateLabel = 'Date' }: Props) {
@@ -39,10 +40,10 @@ export function EntryFields({ categories, values, onChange, doubtful = [], dateL
 
   /** Marks a doubtful field and says so to screen readers. */
   const check = (name: string) => ({ 'aria-description': doubtful.includes(name) ? 'Please check this' : undefined })
-  const underline = (name: string) => (doubtful.includes(name) ? 'underline decoration-[var(--accent-text)] decoration-dotted decoration-2 underline-offset-4' : '')
+  const underline = (name: string) => (doubtful.includes(name) ? 'underline decoration-hint decoration-dotted decoration-2 underline-offset-4' : '')
 
   const row = (label: string, control: ReactNode) => (
-    <label className="flex items-center justify-between gap-3 border-t border-[var(--border-hairline)] text-[13px]">
+    <label className="flex items-center justify-between gap-3 border-b border-line focus-within:border-ink">
       <span className="text-muted">{label}</span>
       {control}
     </label>
@@ -53,22 +54,22 @@ export function EntryFields({ categories, values, onChange, doubtful = [], dateL
       <input
         aria-label="Amount"
         {...check('amount')}
-        className={`amount wide w-full bg-transparent text-2xl font-semibold ${values.type === 'income' ? 'text-money-in' : ''} ${underline('amount')}`}
+        className={`amount wide w-full border-b border-line bg-transparent py-1 text-3xl font-bold focus:border-ink focus:outline-none ${values.type === 'income' ? 'text-money-in' : ''} ${underline('amount')}`}
         inputMode="numeric"
         placeholder="Rp 0"
         required
         value={values.amount}
         onChange={(e) => set({ amount: typedRupiah(e.target.value) })}
       />
-      <div className="segmented max-w-64 text-xs" role="group" aria-label="Direction" {...check('type')}>
+      <div className="segmented max-w-sm" role="group" aria-label="Direction" {...check('type')}>
         {directions.map(({ type, label, icon: Icon }) => (
           <button key={type} type="button" aria-pressed={values.type === type} onClick={() => set({ type })}>
-            <Icon aria-hidden size={13} />
+            <Icon aria-hidden size={16} />
             {label}
           </button>
         ))}
       </div>
-      {values.type === 'moved' && <p className="text-xs text-muted">Money between your own accounts. It counts as neither spent nor income.</p>}
+      {values.type === 'moved' && <p className="text-label text-muted">Money between your own accounts. It counts as neither spent nor income.</p>}
       <div className="grid">
         {row(
           names[values.type].merchant,
@@ -95,12 +96,9 @@ export function EntryFields({ categories, values, onChange, doubtful = [], dateL
         )}
       </div>
       {asksCategory && (
-        <fieldset className="rounded-xl bg-[var(--accent-tint)] p-3">
+        <fieldset className="grid gap-3">
           <legend className="sr-only">Which category?</legend>
-          <p className="flex items-center gap-1.5 pb-2 text-[13px] font-medium text-[var(--accent-text)]">
-            <CircleHelp aria-hidden size={15} />
-            Which category is this?
-          </p>
+          <p className="font-semibold">Which category is this?</p>
           <CategoryChips options={options} chosen={values.category} onChoose={(category) => set({ category, answered: true })} />
         </fieldset>
       )}
@@ -110,10 +108,11 @@ export function EntryFields({ categories, values, onChange, doubtful = [], dateL
 
 export function CategoryChips({ options, chosen, onChoose }: { options: Category[]; chosen: string; onChoose: (id: string) => void }) {
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap gap-2">
       {options.map((option) => (
         <button key={option.id} type="button" className="chip" aria-pressed={option.id === chosen} onClick={() => onChoose(option.id)}>
-          {option.name}
+          <CategoryIcon emoji={option.emoji} />
+          <span className="truncate">{option.name}</span>
         </button>
       ))}
     </div>

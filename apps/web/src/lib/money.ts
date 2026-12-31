@@ -9,6 +9,9 @@ export function formatRupiah(amount: number): string {
   return `${amount < 0 ? '−' : ''}Rp ${formatter.format(Math.abs(amount))}`
 }
 
+/** "25.500", for a list where every line is rupiah. */
+export const formatPlain = (amount: number) => formatter.format(amount)
+
 /** Returns null for anything that is not a positive whole amount. */
 export function parseRupiah(text: string): number | null {
   const match = AMOUNT.exec(text.trim())

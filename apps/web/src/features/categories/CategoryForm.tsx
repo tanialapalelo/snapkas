@@ -49,40 +49,40 @@ export function CategoryForm({ category, type, categories, onClose }: Props) {
     <Sheet title={category ? `Change ${category.name}` : `New ${type === 'income' ? 'income' : 'spending'} category`} onClose={onClose}>
       <form onSubmit={submit} className="grid gap-3">
         <div className="grid grid-cols-[minmax(0,1fr)_4.5rem] gap-2">
-          <label className="grid gap-1 text-[13px]">
+          <label className="grid gap-1.5 font-medium">
             Name
             <input className="input" required maxLength={40} value={name} onChange={(event) => setName(event.target.value)} />
           </label>
-          <label className="grid gap-1 text-[13px]">
+          <label className="grid gap-1.5 font-medium">
             Emoji
             <input className="input text-center" maxLength={12} value={emoji} onChange={(event) => setEmoji(event.target.value)} />
           </label>
         </div>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Emoji ideas">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Emoji ideas">
           {ideas.map((idea) => (
-            <button key={idea} type="button" className="chip px-2.5! text-base" aria-pressed={emoji === idea} onClick={() => setEmoji(idea)}>
+            <button key={idea} type="button" className="chip px-3! text-lg!" aria-pressed={emoji === idea} onClick={() => setEmoji(idea)}>
               {idea}
             </button>
           ))}
         </div>
         {type === 'expense' && (
-          <label className="grid gap-1 text-[13px]">
+          <label className="grid gap-1.5 font-medium">
             Limit for a month (optional)
             <input className="input amount" inputMode="numeric" placeholder="No limit" value={limit} onChange={(event) => setLimit(typedRupiah(event.target.value))} />
-            <span className="text-xs text-muted">The Report shows how much of it is used. Snapkas never warns you.</span>
+            <span className="text-label font-normal text-muted">The Report shows how much of it is used. Snapkas never warns you.</span>
           </label>
         )}
         {error && (
-          <p role="alert" className="text-error text-sm">
+          <p role="alert" className="text-error">
             {error}
           </p>
         )}
-        <button className="btn btn-primary" disabled={busy}>
+        <button className="btn btn-primary btn-main" disabled={busy}>
           Save
         </button>
       </form>
       {category && others.length > 0 && (
-        <section aria-label="Merge or delete" className="mt-5 grid gap-2 border-t border-[var(--border-hairline)] pt-4 text-[13px]">
+        <section aria-label="Merge or delete" className="mt-5 grid gap-2 border-t border-line pt-4">
           <label className="grid gap-1">
             Put everything of {category.name} into
             <select className="input" value={into} onChange={(event) => setInto(event.target.value)}>

@@ -6,15 +6,25 @@
 @theme inline {
   --color-page: var(--bg-page);
   --color-surface: var(--bg-surface);
+  --color-raised: var(--bg-raised);
   --color-ink: var(--text-primary);
+  --color-soft: var(--text-secondary);
   --color-muted: var(--text-muted);
-  --color-line: var(--border-input);
+  --color-line: var(--border-hairline);
   --color-accent: var(--accent-fill);
+  --color-hint: var(--accent-text);
   --color-money-in: var(--money-in-text);
   --color-error: var(--status-error);
   --font-sans: var(--font-ui);
-  /* tokens.css has its own --radius-xl (24px), which would turn rounded-xl into pills. */
-  --radius-xl: var(--radius-m);
+  --text-row: var(--fs-row);
+  --text-label: var(--fs-label);
+  --text-title: var(--fs-heading-s);
+}
+
+:root {
+  /* The yellow panel of a laptop. */
+  --panel: clamp(20rem, 28vw, 25rem);
+  --gutter: 20px;
 }
 
 body {
@@ -24,83 +34,224 @@ body {
   font-size: var(--fs-body);
 }
 
-/* Below 16px, iOS zooms the page each time a field is focused. */
-input,
-select {
-  font-size: max(16px, 1em);
+@layer base {
+  /* Below 16px, iOS zooms the page each time a field is focused. */
+  input,
+  select {
+    font-size: max(16px, 1em);
+  }
+  :focus-visible {
+    outline: 3px solid var(--text-primary);
+    outline-offset: 2px;
+  }
 }
 
-/* Shapes shared by the screens, taken from the design's mockups. */
+/* Shapes shared by the screens. */
 @layer components {
   .wide {
     font-stretch: var(--width-expanded);
   }
-  .screen {
-    max-width: 30rem;
-    margin: 0 auto;
-    padding: 12px 20px;
+
+  /* ---------- The yellow field ---------- */
+
+  /* On a phone it is the top of Home; on a laptop it stays at the left. */
+  .panel {
+    background: var(--accent-fill);
+  }
+  .panel-top {
     display: grid;
-    gap: 12px;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 4px;
+    padding: 12px var(--gutter) 0;
+  }
+  .month {
+    display: grid;
+    gap: 18px;
+    padding: 18px var(--gutter) 22px;
+  }
+  /* The number shrinks only when it would not fit; --ems is its width in letters. */
+  .number {
+    container-type: inline-size;
+    font-weight: 760;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  .number > span {
+    display: block;
+    font-size: min(var(--fs-display-xl), calc(100cqw / var(--ems)));
+  }
+  .number small {
+    font-size: 0.5em;
+    font-weight: 700;
+    letter-spacing: 0;
+    vertical-align: 0.52em;
+  }
+  .week {
+    display: flex;
+    gap: 7px;
+    height: 124px;
+    font-size: var(--fs-label);
+    font-weight: 560;
+    text-align: center;
+  }
+  .week > div {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  /* "Today" is a little wider than its bar. */
+  .week b {
+    margin: 0 -6px;
+  }
+  .week .room {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    white-space: nowrap;
+    font-size: var(--fs-micro);
+  }
+  .week i {
+    flex: none;
+    min-height: 4px;
+    border-radius: 7px;
+    background: var(--text-primary);
+  }
+  @media (max-width: 63.99rem) {
+    .panel:not(.at-home) > :not(nav) {
+      display: none;
+    }
+  }
+
+  /* ---------- A screen ---------- */
+
+  .screen {
+    padding: 0 var(--gutter) 28px;
+    display: grid;
+    gap: 24px;
     align-content: start;
     grid-template-columns: minmax(0, 1fr);
   }
+  /* The name of a screen, in its own yellow field on a phone. */
   .hd {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
-    min-height: 44px;
+    gap: 8px;
+    margin: 0 calc(var(--gutter) * -1);
+    padding: 12px var(--gutter) 18px;
+    background: var(--accent-fill);
   }
   .hd h1 {
     flex: 1;
+    min-width: 0;
     font-size: var(--fs-heading-m);
-    font-weight: 600;
+    line-height: 1.1;
+    font-weight: 740;
     font-stretch: var(--width-expanded);
   }
+  .hd-below {
+    order: 1;
+    flex-basis: 100%;
+    min-width: 0;
+  }
+  .hd .iconbtn:not(.iconbtn-dark) {
+    background: transparent;
+  }
+  /* Goes on with the yellow of the header above it. */
+  .field-first {
+    margin: -24px calc(var(--gutter) * -1) 0;
+    padding: 0 var(--gutter) 22px;
+    background: var(--accent-fill);
+  }
+
   .iconbtn {
     width: 44px;
     height: 44px;
     flex: none;
-    border-radius: 12px;
-    border: 1px solid var(--border-hairline);
-    background: var(--bg-surface);
-    color: var(--text-secondary);
+    border-radius: 50%;
+    background: var(--bg-raised);
     display: grid;
     place-items: center;
     cursor: pointer;
   }
   .iconbtn:disabled {
-    opacity: 0.4;
+    opacity: 0.35;
+    cursor: default;
   }
-  .card {
-    background: var(--bg-surface);
-    border: 1px solid var(--border-hairline);
-    border-radius: var(--radius-l);
-    padding: 16px;
+  .iconbtn-dark {
+    background: var(--text-primary);
+    color: var(--accent-fill);
+  }
+
+  /* A part of a screen: a heading and space, no box. */
+  .part {
+    display: grid;
+    gap: 12px;
+    align-content: start;
+    grid-template-columns: minmax(0, 1fr);
     min-width: 0;
   }
-  .card-h {
+  .part > h2,
+  .part-h h2 {
+    font-size: var(--fs-heading-s);
+    line-height: 1.2;
+    font-weight: 700;
+  }
+  .part-h {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
     gap: 12px;
-    margin-bottom: 12px;
   }
-  .card-h h2 {
-    font-size: var(--fs-heading-s);
-    font-weight: 500;
-  }
-  .card-h > span,
-  .card-h > a {
-    font-size: var(--fs-label);
+  .part-h > :not(h2) {
+    flex: none;
+    font-weight: 560;
     color: var(--text-muted);
   }
+  /* A box is for what asks something. */
+  .ask {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    padding: 18px;
+    border-radius: var(--radius-l);
+    background: var(--bg-raised);
+  }
+  .ask-dark {
+    background: var(--text-primary);
+    color: #fff;
+  }
+  .ask-dark :focus-visible {
+    outline-color: #fff;
+  }
+  .ask-dark :is(.btn, .iconbtn, .input) {
+    background: var(--on-ink);
+    color: #fff;
+  }
+  .ask-dark .btn-primary {
+    background: #fff;
+    color: var(--text-primary);
+  }
+  .answers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  /* ---------- Controls ---------- */
+
   .btn {
     min-height: var(--size-button);
-    border-radius: var(--radius-m);
-    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-full);
     background: var(--bg-raised);
-    font-weight: 600;
-    padding: 0 16px;
+    font-weight: 640;
+    padding: 0 22px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -108,55 +259,61 @@ select {
     cursor: pointer;
   }
   .btn-primary {
-    background: var(--accent-fill);
-    border-color: transparent;
-  }
-  /* An answer inside a card, three beside each other on a phone. */
-  .btn-small {
-    min-height: 44px;
-    padding: 0 12px;
-    font-size: 14px;
-  }
-  .btn-dark {
     background: var(--text-primary);
     color: #fff;
   }
+  /* The one thing a whole screen is for. */
+  .btn-main {
+    min-height: var(--size-main-button);
+    padding: 0 18px;
+    font-size: 18px;
+    white-space: nowrap;
+  }
+  /* An answer, three beside each other on a phone. */
+  .btn-small {
+    min-height: 46px;
+    padding: 0 13px;
+    font-size: var(--fs-body-s);
+    white-space: nowrap;
+  }
+  .btn-small.btn-primary {
+    padding-inline: 20px;
+  }
   .btn:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
+    cursor: default;
   }
   .link {
     min-height: 44px;
     text-decoration: underline;
     text-underline-offset: 3px;
-    color: var(--text-secondary);
     cursor: pointer;
   }
   .input {
     width: 100%;
-    height: 48px;
+    height: 52px;
     border-radius: var(--radius-m);
-    border: 1px solid var(--border-input);
-    background: var(--bg-surface);
-    padding: 0 14px;
+    border: 1.5px solid transparent;
+    background: var(--bg-raised);
+    padding: 0 16px;
   }
-  .unsure {
-    border: 2px solid var(--accent-pressed);
-    background: var(--accent-tint);
+  .input:focus,
+  .input:focus-within {
+    outline: none;
+    border-color: var(--text-primary);
   }
   .segmented {
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
-    gap: 4px;
     background: var(--bg-raised);
-    border-radius: var(--radius-m);
+    border-radius: var(--radius-full);
     padding: 4px;
   }
   .segmented > * {
-    height: 36px;
-    border-radius: 9px;
-    font-weight: 500;
-    color: var(--text-secondary);
+    height: 44px;
+    border-radius: var(--radius-full);
+    font-weight: 600;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -164,291 +321,350 @@ select {
     cursor: pointer;
   }
   .segmented > [aria-pressed='true'] {
-    background: var(--bg-surface);
-    color: var(--text-primary);
-    box-shadow: 0 1px 2px #14141514;
+    background: var(--text-primary);
+    color: #fff;
   }
   .chip {
     flex: none;
-    height: 34px;
-    padding: 0 14px;
+    height: 44px;
+    max-width: 100%;
+    padding: 0 16px;
     border-radius: var(--radius-full);
-    border: 1px solid var(--border-hairline);
-    background: var(--bg-surface);
-    font-size: var(--fs-label);
-    color: var(--text-secondary);
+    background: var(--bg-raised);
+    font-size: var(--fs-body-s);
+    font-weight: 600;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 7px;
     cursor: pointer;
   }
   .chip[aria-pressed='true'] {
     background: var(--text-primary);
-    border-color: var(--text-primary);
     color: #fff;
+  }
+  .ask:not(.ask-dark) :is(.btn, .chip, .input, .segmented, .iconbtn, .tile):not(.btn-primary, [aria-pressed='true']),
+  .field-first .input {
+    background: var(--bg-surface);
+  }
+  :is(.btn, .chip, .iconbtn, .segmented > *) {
+    transition: transform var(--dur-fast), filter var(--dur-fast);
+  }
+  :is(.btn, .chip, .iconbtn):active:not(:disabled) {
+    transform: scale(0.96);
+  }
+  @media (hover: hover) {
+    :is(.btn, .chip, .iconbtn):hover:not(:disabled) {
+      filter: brightness(0.94);
+    }
+    :is(.btn-primary, .iconbtn-dark, .ask-dark .btn:not(.btn-primary), .chip[aria-pressed='true']):hover:not(:disabled) {
+      filter: brightness(1.35);
+    }
+    .ask-dark .btn-primary:hover:not(:disabled) {
+      filter: brightness(0.9);
+    }
   }
   .scroller {
     display: flex;
-    gap: 6px;
+    gap: 8px;
     overflow-x: auto;
     scrollbar-width: none;
     min-width: 0;
+    /* Runs off both edges, so it is seen to go on. The padding keeps the focus ring whole. */
+    margin: -5px calc(var(--gutter) * -1);
+    padding: 5px var(--gutter);
   }
-  .badge-icon {
-    width: 40px;
-    height: 40px;
+
+  /* ---------- Entries ---------- */
+
+  .tile {
+    width: 48px;
+    height: 48px;
     flex: none;
     border-radius: var(--radius-m);
     background: var(--bg-raised);
-    color: var(--text-secondary);
     display: grid;
     place-items: center;
+    font-size: 22px;
+    line-height: 1;
   }
+  .entry {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    width: 100%;
+    min-width: 0;
+    padding: 9px 0;
+    text-align: left;
+  }
+  .entry-name {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--fs-row);
+    font-weight: 620;
+  }
+  .entry-meta {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--fs-label);
+    color: var(--text-muted);
+  }
+  .entry-amount {
+    flex: none;
+    font-size: var(--fs-row);
+    font-weight: 680;
+  }
+
+  /* ---------- Getting around ---------- */
+
   .tabbar {
     position: fixed;
     inset: auto 0 0 0;
-    height: var(--size-tab-bar);
+    min-height: var(--size-dock);
+    padding: 10px 10px max(14px, env(safe-area-inset-bottom));
     background: var(--bg-surface);
     border-top: 1px solid var(--border-hairline);
-    display: grid;
-    grid-template-columns: 1fr 1fr 96px 1fr 1fr;
-    align-items: start;
-    padding-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
     z-index: 10;
   }
   .tabbar a {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    font-size: var(--fs-micro);
+    flex: 1;
+    min-height: 48px;
+    display: grid;
+    place-content: center;
+    font-size: var(--fs-label);
+    font-weight: 560;
     color: var(--text-muted);
-    min-height: 44px;
   }
   .tabbar a[aria-current='page'] {
     color: var(--text-primary);
+    font-weight: 780;
   }
-  .tabbar .fab {
-    position: absolute;
-    left: 50%;
-    bottom: 34px;
-    transform: translateX(-50%);
-    width: var(--size-scan);
-    height: var(--size-scan);
-    justify-content: center;
-    border-radius: 50%;
-    background: var(--accent-fill);
-    color: var(--text-primary);
-    box-shadow:
-      inset 0 1px 0 #ffffff99,
-      0 2px 0 var(--accent-pressed),
-      var(--shadow-float);
-  }
-
-  /* One column on a phone; the wider layouts are below. */
-  .toolbar,
-  .columns,
-  .split,
-  .ledger {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-  .tabbar .fab-label,
-  .tabbar .brand {
-    display: none;
-  }
-  .account {
+  .tabbar .add {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 0 12px;
-    padding: 12px 20px calc(var(--size-tab-bar) + 48px);
-    font-size: var(--fs-label);
-    color: var(--text-muted);
+    flex: none;
+    margin: 0 4px;
+    font-size: var(--fs-row);
+    font-weight: 680;
+    color: #fff;
+  }
+  .content {
+    padding-bottom: calc(var(--size-dock) + 8px);
+  }
+  .content.focused {
+    padding-bottom: 0;
   }
   /* The action of a whole list, on its own strip so it covers no other button. */
   .action-bar {
     position: sticky;
     bottom: 0;
-    margin: 0 -20px;
-    padding: 12px 20px;
+    z-index: 5;
+    display: grid;
+    gap: 9px;
+    margin: 0 calc(var(--gutter) * -1) -28px;
+    padding: 10px var(--gutter) max(18px, env(safe-area-inset-bottom));
     background: var(--bg-page);
     border-top: 1px solid var(--border-hairline);
   }
 
-  /* Tablet: room for two columns, still with the bar at the bottom. */
+  /* ---------- Columns ---------- */
+
+  .columns,
+  .home {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .days {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+  }
+
+  /* Tablet: two columns, still with the bar at the bottom. */
   @media (min-width: 48rem) {
     .screen {
-      max-width: 60rem;
-      padding-inline: 32px;
+      --gutter: 32px;
     }
-    .columns {
-      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-      grid-template-rows: auto 1fr;
-      gap: 20px;
+    .panel-top,
+    .month,
+    .tabbar {
+      --gutter: 32px;
+    }
+    .month {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 8px 40px;
+    }
+    .month > .week {
+      grid-area: 1 / 2 / 3;
+      height: 132px;
+    }
+    .scroller {
+      margin-inline: -5px;
+      padding-inline: 5px;
+      flex-wrap: wrap;
+    }
+    .columns,
+    .home {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: 40px;
       align-items: start;
     }
-    .columns > :first-child {
-      grid-row: 1 / -1;
+    .home > .days-all {
+      grid-column: 1 / -1;
+      order: 3;
     }
-    .action-bar {
-      margin: 0 -32px;
-      padding-inline: 32px;
+    .days.two {
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+      column-gap: 40px;
+    }
+    .tabbar {
+      padding-inline: 10%;
     }
   }
 
-  /* Laptop and up: the bar becomes a sidebar and the screen takes the rest. */
+  /* Laptop and up: the yellow panel holds the number and the way around, on every screen. */
   @media (min-width: 64rem) {
-    .with-sidebar {
-      padding-left: var(--sidebar);
-    }
-    .screen {
-      max-width: 100rem;
-      padding: 28px 40px 48px;
-      gap: 20px;
-    }
-    .toolbar {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-    }
-    .toolbar > .hd {
-      flex: 1;
-    }
-    .toolbar > :last-child {
-      width: 22rem;
-    }
-    .split {
-      display: grid;
-      grid-template-columns: 17rem minmax(0, 1fr);
-      gap: 32px;
-      align-items: start;
-    }
-    .filters {
-      flex-direction: column;
-      gap: 2px;
-    }
-    .filters .chip {
-      height: 40px;
-      border-color: transparent;
-      background: none;
-      border-radius: var(--radius-m);
-      font-size: var(--fs-body-s);
-    }
-    .filters .chip[aria-pressed='true'] {
-      background: var(--text-primary);
-    }
-    /* One table instead of a card for each day. */
-    .ledger {
-      gap: 0;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-hairline);
-      border-radius: var(--radius-l);
-      overflow: hidden;
-    }
-    .ledger > section {
-      border: 0;
-      border-radius: 0;
-      padding: 0 !important;
-    }
-    .ledger h3 {
-      padding: 8px 20px;
-      background: var(--bg-raised);
-    }
-    .ledger li {
-      padding: 8px 20px;
-    }
-    .tabbar {
+    .panel {
+      position: fixed;
       inset: 0 auto 0 0;
-      width: var(--sidebar);
-      height: auto;
-      padding: 24px 16px;
-      border-top: 0;
-      border-right: 1px solid var(--border-hairline);
+      width: var(--panel);
       display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      --gutter: 32px;
+      z-index: 10;
+    }
+    .panel-top {
+      --gutter: 32px;
+      padding-top: 28px;
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .month {
+      --gutter: 32px;
+      /* The bars take what the rest of the panel leaves. */
+      flex: 1 0 0;
+      min-height: 23rem;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(7rem, 17rem) auto;
+      align-content: start;
+      gap: 20px;
+      padding-block: 28px 24px;
+    }
+    .month > .week {
+      grid-area: auto;
+      height: 100%;
+    }
+    .panel .tabbar {
+      position: static;
       flex-direction: column;
       align-items: stretch;
-      gap: 4px;
+      gap: 0;
+      padding: 0 32px 24px;
+      background: none;
+      border: 0;
     }
-    .tabbar .brand {
-      display: block;
-      padding: 0 12px 20px;
-      order: -2;
+    .panel .tabbar a {
+      flex: none;
+      min-height: 40px;
+      place-content: center start;
+      font-size: 18px;
+      color: var(--text-primary);
     }
-    .tabbar a {
-      flex-direction: row;
-      gap: 12px;
-      padding: 0 12px;
-      border-radius: var(--radius-m);
-      font-size: var(--fs-body);
+    .panel .tabbar a:not(.add):hover {
+      text-decoration: underline;
+      text-underline-offset: 4px;
     }
-    .tabbar a[aria-current='page'] {
-      background: var(--bg-raised);
-      font-weight: 600;
-    }
-    .tabbar .fab {
-      position: static;
-      transform: none;
+    .panel .tabbar .add {
       order: -1;
-      width: auto;
-      height: 48px;
-      margin-bottom: 16px;
-      border-radius: var(--radius-m);
-      background: var(--accent-fill);
-      font-weight: 600;
-      box-shadow: none;
+      min-height: var(--size-main-button);
+      margin: 0 0 14px;
+      place-content: center;
+      color: #fff;
     }
-    .tabbar .fab[aria-current='page'] {
-      background: var(--accent-fill);
+    .content,
+    .content.focused {
+      padding: 0 0 0 var(--panel);
     }
-    .tabbar .fab svg {
-      width: 20px;
-      height: 20px;
+    .screen {
+      --gutter: 48px;
+      max-width: 90rem;
+      padding-block: 32px 48px;
+      gap: 32px;
     }
-    .tabbar .fab-label {
-      display: inline;
+    .hd {
+      margin: 0;
+      padding: 0;
+      background: none;
+      min-height: 44px;
     }
-    .account {
-      position: fixed;
-      inset: auto auto 0 0;
-      width: var(--sidebar);
-      z-index: 11;
-      display: grid;
-      justify-content: stretch;
-      justify-items: start;
-      padding: 12px 28px 20px;
+    .hd h1 {
+      flex: 1 0 auto;
+      max-width: 100%;
+      font-size: 34px;
+    }
+    .hd-below {
+      order: 0;
+      flex: none;
+    }
+    .hd .iconbtn:not(.iconbtn-dark) {
+      background: var(--bg-raised);
+    }
+    .field-first {
+      margin: 0;
+      padding: 0;
+      background: none;
+    }
+    .field-first .input {
+      background: var(--bg-raised);
+    }
+    .columns,
+    .home {
+      column-gap: 56px;
+    }
+    .days.two {
+      column-gap: 56px;
     }
     .action-bar {
-      margin: 0 -40px;
-      padding-inline: 40px;
+      margin-bottom: -48px;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
     }
     .action-bar .btn {
-      margin-left: auto;
       min-width: 16rem;
     }
   }
 
-  /* The filters stay in view only where all of them fit. */
-  @media (min-width: 64rem) and (min-height: 44rem) {
-    .split > :first-child {
-      position: sticky;
-      top: 28px;
+  /* On a laptop the panel is always there, so a screen needs no second eye. */
+  @media (min-width: 64rem) {
+    .hd .eye {
+      display: none;
     }
   }
-
-  /* Large: Home gets its third column. */
-  @media (min-width: 88rem) {
-    .columns-3 {
-      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
-      grid-template-rows: auto;
+  @media (max-width: 63.99rem) {
+    .tabbar .only-laptop {
+      display: none;
+    }
+  }
+  @media (min-width: 64rem) {
+    .only-phone {
+      display: none;
     }
   }
 }
 
-:root {
-  --sidebar: 15rem;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }
 
 input[type='search']::-webkit-search-cancel-button {
