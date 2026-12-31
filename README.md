@@ -2,6 +2,20 @@
 
 Snap a receipt or a payment screenshot, check what Claude read, confirm, done.
 
+## Try the demo
+
+You need Docker (Colima or Docker Desktop) running, Go and pnpm. Once: `cp .env.example .env`.
+
+```sh
+make demo
+```
+
+Open <http://localhost:5174> and log in as `demo@snapkas.local` with the password `just a demo`. You see three invented months. The demo has its own database, which is made new at every start, and a pretend photo reader, so it never touches your entries and never asks Claude.
+
+- The pictures to try are in `apps/api/internal/samples/pictures`.
+- The pretend reader looks at the file name. Any picture with one of these words in its name gives that case: `history`, `cut`, `topup`, `doubt`, `mixed`, `many`, `slow`, `nonsense`, `error`.
+- `make demo QUIET=6` leaves the last six days empty, as if you forgot to record.
+
 ## Run it on your laptop
 
 You need Docker (Colima or Docker Desktop) running, Go, pnpm, and the `claude` CLI signed in.
@@ -16,14 +30,14 @@ set -a && source .env && set +a && make dev
 
 Open <http://localhost:5173> and sign up (the first time) or log in. Stop it with `Ctrl+C`.
 
-To try it without using your Claude subscription, put `EXTRACTOR=fake` in front of `make dev`: every photo then reads as the same made-up receipt.
-
 ## Checks
 
 | Command | What it does |
 |---|---|
 | `make db && make check` | Lint, unit and API tests. Run before every commit. |
 | `make e2e` | Browser tests on a throwaway database with the fake photo reader. |
+| `make read-check` | Sends the drawn sample pictures through the real reader and prints what it read right and wrong. One request to Claude for each picture. `ONLY=gopay` reads only the pictures with that word in their name. |
+| `make samples` | Takes the sample pictures again after a change to their pages. |
 
 The first `make e2e` needs a browser: `pnpm --dir apps/web exec playwright install chromium`.
 
