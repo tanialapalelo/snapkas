@@ -1,0 +1,131 @@
+{
+  "bank-transfer.jpg": {
+    "cut": false,
+    "rows": [
+      {"type": "expense", "amount": 175000, "merchant": "Dimas Arya", "date": "2026-12-29", "category": "Other", "source": "BCA", "doubtful": ["category"]}
+    ]
+  },
+  "bca-mutasi-cut.jpg": {
+    "cut": true,
+    "rows": [
+      {"type": "expense", "amount": 129000, "merchant": "Toko Buku Ilalang", "date": "2026-12-19", "category": "Shopping", "source": "BCA", "doubtful": []},
+      {"type": "expense", "amount": 25000, "merchant": "Kopi Senja", "date": "2026-12-19", "category": "Food & drink", "source": "BCA", "doubtful": []},
+      {"type": "expense", "amount": 25000, "merchant": "Kopi Senja", "date": "2026-12-19", "category": "Food & drink", "source": "BCA", "doubtful": []},
+      {"type": "expense", "amount": 100000, "merchant": "Top Up OVO", "date": "2026-12-20", "category": "Bills", "source": "BCA", "doubtful": []},
+      {"type": "expense", "amount": 50000, "merchant": "SPBU 34-00000", "date": "2026-12-21", "category": "Transport", "source": "BCA", "doubtful": []},
+      {"type": "expense", "amount": 15000, "merchant": "Biaya Adm", "date": "2026-12-21", "category": "Bills", "source": "BCA", "doubtful": []},
+      {"type": "expense", "amount": 85000, "merchant": "Dewi Lestarina", "date": "2026-12-22", "category": "Other", "source": "BCA", "doubtful": ["category"]}
+    ]
+  },
+  "bca-mutasi-dark.jpg": {
+    "cut": false,
+    "rows": [
+      {"type": "expense", "amount": 146300, "merchant": "Toko Segar Tebet", "date": "2026-12-27", "category": "Shopping", "source": "BCA", "doubtful": ["category"]},
+      {"type": "expense", "amount": 200000, "merchant": "Top Up GoPay", "date": "2026-12-28", "category": "Bills", "source": "BCA", "doubtful": []},
+      {"type": "income", "amount": 150000, "merchant": "Raka Pradipta", "date": "2026-12-28", "category": "Other income", "source": "BCA", "doubtful": []},
+      {"type": "expense", "amount": 63500, "merchant": "Apotek Sehat Jaya", "date": "2026-12-29", "category": "Other", "source": "BCA", "doubtful": []},
+      {"type": "expense", "amount": 300000, "merchant": "Tarikan ATM", "date": "2026-12-30", "category": "Bills", "source": "BCA", "doubtful": []},
+      {"type": "expense", "amount": 35000, "merchant": "Warung Bu Tini", "date": "2026-12-30", "category": "Food & drink", "source": "BCA", "doubtful": []}
+    ]
+  },
+  "bca-mutasi.jpg": {
+    "cut": false,
+    "rows": [
+      {"type": "income", "amount": 9250000, "merchant": "PT Nusa Karya Digital", "date": "2026-12-25", "category": "Salary", "source": "BCA", "doubtful": []},
+      {"type": "expense", "amount": 2100000, "merchant": "Kos Melati", "date": "2026-12-26", "category": "Bills", "source": "BCA", "doubtful": []},
+      {"type": "expense", "amount": 146300, "merchant": "Toko Segar Tebet", "date": "2026-12-27", "category": "Shopping", "source": "BCA", "doubtful": ["category"]},
+      {"type": "expense", "amount": 200000, "merchant": "Top Up GoPay", "date": "2026-12-28", "category": "Bills", "source": "BCA", "doubtful": []},
+      {"type": "income", "amount": 150000, "merchant": "Raka Pradipta", "date": "2026-12-28", "category": "Other income", "source": "BCA", "doubtful": []},
+      {"type": "expense", "amount": 63500, "merchant": "Apotek Sehat Jaya", "date": "2026-12-29", "category": "Other", "source": "BCA", "doubtful": []},
+      {"type": "expense", "amount": 300000, "merchant": "Tarikan ATM", "date": "2026-12-30", "category": "Bills", "source": "BCA", "doubtful": []},
+      {"type": "expense", "amount": 35000, "merchant": "Warung Bu Tini", "date": "2026-12-30", "category": "Food & drink", "source": "BCA", "doubtful": []},
+      {"type": "expense", "amount": 30000, "merchant": "Kopi Senja", "date": "2026-12-31", "category": "Food & drink", "source": "BCA", "doubtful": []}
+    ]
+  },
+  "gopay-history-dark.jpg": {
+    "cut": false,
+    "rows": [
+      {"type": "expense", "amount": 32000, "merchant": "Warung Bu Tini", "date": "2026-12-29", "category": "Food & drink", "source": "GoPay", "doubtful": []},
+      {"type": "expense", "amount": 52000, "merchant": "Paket Data Hemat", "date": "2026-12-29", "category": "Bills", "source": "GoPay", "doubtful": []},
+      {"type": "income", "amount": 200000, "merchant": "Top Up GoPay", "date": "2026-12-28", "category": "Other income", "source": "GoPay", "doubtful": []},
+      {"type": "income", "amount": 75000, "merchant": "Raka P", "date": "2026-12-28", "category": "Other income", "source": "GoPay", "doubtful": []},
+      {"type": "expense", "amount": 48000, "merchant": "Martabak Bang Jo", "date": "2026-12-27", "category": "Food & drink", "source": "GoPay", "doubtful": []}
+    ]
+  },
+  "gopay-history.jpg": {
+    "cut": false,
+    "rows": [
+      {"type": "expense", "amount": 25000, "merchant": "Kopi Senja", "date": "2026-12-31", "category": "Food & drink", "source": "GoPay", "doubtful": []},
+      {"type": "expense", "amount": 25000, "merchant": "Kopi Senja", "date": "2026-12-31", "category": "Food & drink", "source": "GoPay", "doubtful": []},
+      {"type": "expense", "amount": 18500, "merchant": "Ojek Kilat", "date": "2026-12-31", "category": "Transport", "source": "GoPay", "doubtful": []},
+      {"type": "expense", "amount": 32000, "merchant": "Warung Bu Tini", "date": "2026-12-29", "category": "Food & drink", "source": "GoPay", "doubtful": []},
+      {"type": "expense", "amount": 52000, "merchant": "Paket Data Hemat", "date": "2026-12-29", "category": "Bills", "source": "GoPay", "doubtful": []},
+      {"type": "income", "amount": 200000, "merchant": "Top Up GoPay", "date": "2026-12-28", "category": "Other income", "source": "GoPay", "doubtful": []},
+      {"type": "income", "amount": 75000, "merchant": "Raka P", "date": "2026-12-28", "category": "Other income", "source": "GoPay", "doubtful": []},
+      {"type": "expense", "amount": 48000, "merchant": "Martabak Bang Jo", "date": "2026-12-27", "category": "Food & drink", "source": "GoPay", "doubtful": []}
+    ]
+  },
+  "no-payment.jpg": {
+    "cut": false,
+    "rows": []
+  },
+  "ovo-history.jpg": {
+    "cut": false,
+    "rows": [
+      {"type": "expense", "amount": 10000, "merchant": "Parkir Plaza Timur", "date": "2026-12-30", "category": "Transport", "source": "OVO", "doubtful": []},
+      {"type": "expense", "amount": 67000, "merchant": "Bakmi Naga", "date": "2026-12-30", "category": "Food & drink", "source": "OVO", "doubtful": []},
+      {"type": "expense", "amount": 214900, "merchant": "Toko Serba Ada", "date": "2026-12-28", "category": "Shopping", "source": "OVO", "doubtful": []},
+      {"type": "expense", "amount": 45000, "merchant": "Laundry Kilap", "date": "2026-12-28", "category": "Other", "source": "OVO", "doubtful": ["category"]},
+      {"type": "income", "amount": 300000, "merchant": "Top Up OVO Cash", "date": "2026-12-26", "category": "Other income", "source": "OVO", "doubtful": []},
+      {"type": "expense", "amount": 12000, "merchant": "Es Teh Manis Jaya", "date": "2026-12-26", "category": "Food & drink", "source": "OVO", "doubtful": []}
+    ]
+  },
+  "qris-payment.jpg": {
+    "cut": false,
+    "rows": [
+      {"type": "expense", "amount": 47500, "merchant": "Nasi Goreng Kebon Sirih", "date": "2026-12-30", "category": "Food & drink", "source": "GoPay", "doubtful": []}
+    ]
+  },
+  "receipt-cafe-crooked.jpg": {
+    "cut": false,
+    "rows": [
+      {"type": "expense", "amount": 62700, "merchant": "Kopi Senja", "date": "2026-12-28", "category": "Food & drink", "source": "GoPay", "doubtful": []}
+    ]
+  },
+  "receipt-fuel-faded.jpg": {
+    "cut": false,
+    "rows": [
+      {"type": "expense", "amount": 35000, "merchant": "SPBU 34-00000", "date": "2026-12-26", "category": "Transport", "source": "Cash", "doubtful": []}
+    ]
+  },
+  "receipt-minimarket.jpg": {
+    "cut": false,
+    "rows": [
+      {"type": "expense", "amount": 81500, "merchant": "Minimarket Ceria", "date": "2026-12-30", "category": "Shopping", "source": "Cash", "doubtful": ["category"]}
+    ]
+  },
+  "receipt-restaurant.jpg": {
+    "cut": false,
+    "rows": [
+      {"type": "expense", "amount": 243700, "merchant": "Rumah Makan Sederhana Rasa", "date": "2026-12-27", "category": "Food & drink", "source": "BCA", "doubtful": []}
+    ]
+  },
+  "receipt-with-orders.jpg": {
+    "cut": false,
+    "rows": [
+      {"type": "expense", "amount": 102500, "merchant": "Toko Kelontong Makmur", "date": "2026-12-29", "category": "Shopping", "source": "Cash", "doubtful": ["category"]}
+    ]
+  },
+  "shopeepay-history.jpg": {
+    "cut": false,
+    "rows": [
+      {"type": "expense", "amount": 38900, "merchant": "Shopee", "date": "2026-12-30", "category": "Shopping", "source": "ShopeePay", "doubtful": []},
+      {"type": "expense", "amount": 41500, "merchant": "Ayam Geprek Mbak Nur", "date": "2026-12-30", "category": "Food & drink", "source": "ShopeePay", "doubtful": []},
+      {"type": "income", "amount": 89000, "merchant": "Shopee", "date": "2026-12-28", "category": "Other income", "source": "ShopeePay", "doubtful": []},
+      {"type": "expense", "amount": 159000, "merchant": "Shopee", "date": "2026-12-27", "category": "Shopping", "source": "ShopeePay", "doubtful": []},
+      {"type": "income", "amount": 250000, "merchant": "Isi Saldo", "date": "2026-12-27", "category": "Other income", "source": "ShopeePay", "doubtful": []},
+      {"type": "expense", "amount": 33000, "merchant": "Pempek Cik Ayu", "date": "2026-12-26", "category": "Food & drink", "source": "ShopeePay", "doubtful": []},
+      {"type": "expense", "amount": 102500, "merchant": "Token Listrik PLN", "date": "2026-12-26", "category": "Bills", "source": "ShopeePay", "doubtful": []}
+    ]
+  }
+}

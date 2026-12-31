@@ -1,0 +1,225 @@
+/* Shared by the drawn samples. Plain shapes, no brand's own artwork. */
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+body {
+  --bg: #fff;
+  --ink: #1c1c1e;
+  --soft: #6b6b70;
+  --line: #e4e4e8;
+  --brand: #33475b;
+  font: 14px/1.4 'Liberation Sans', Arial, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  height: 100vh;
+  overflow: hidden;
+  position: relative;
+}
+.dark {
+  --bg: #121214;
+  --ink: #f2f2f4;
+  --soft: #9a9aa2;
+  --line: #2b2b30;
+}
+.bank {
+  --brand: #0b5fa5;
+}
+.green {
+  --brand: #0a8f3c;
+}
+.violet {
+  --brand: #5a3a9e;
+}
+.orange {
+  --brand: #d9512c;
+}
+.status {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 20px 6px;
+  font-size: 12px;
+}
+header {
+  background: var(--brand);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 700;
+  padding: 14px 20px;
+}
+.note {
+  position: absolute;
+  inset: auto 0 6px;
+  text-align: center;
+  font-size: 10px;
+  color: var(--soft);
+}
+
+/* a bank's list */
+.sub {
+  padding: 8px 20px;
+  font-size: 12px;
+  color: var(--soft);
+  border-bottom: 1px solid var(--line);
+}
+.mutasi {
+  list-style: none;
+  padding: 0 20px;
+  font-family: 'Liberation Mono', monospace;
+  font-size: 12px;
+  line-height: 1.25;
+}
+.mutasi li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+.num {
+  white-space: nowrap;
+  align-self: end;
+}
+.totals {
+  margin: 8px 20px 0;
+  font-size: 12px;
+}
+.totals div,
+.detail div {
+  display: flex;
+  justify-content: space-between;
+}
+/* the first and the last row are only half on the screen */
+.cut-both {
+  height: 372px;
+  overflow: hidden;
+}
+.cut-both ul {
+  margin-top: -24px;
+}
+
+/* a wallet's list */
+.balance {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.balance b {
+  font-size: 18px;
+}
+.promo {
+  margin: 10px 20px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--brand) 18%, var(--bg));
+  font-size: 12px;
+}
+.tabs {
+  display: flex;
+  gap: 24px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  color: var(--soft);
+}
+.tabs b {
+  color: var(--ink);
+}
+.wallet h2 {
+  padding: 12px 20px 2px;
+  font-size: 12px;
+  color: var(--soft);
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 20px;
+}
+.item i {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--line);
+  font-style: normal;
+}
+.item div {
+  flex: 1;
+}
+.item small {
+  display: block;
+  color: var(--soft);
+}
+.item .in {
+  color: #1c9a4b;
+}
+.done {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  padding: 56px 20px 40px;
+}
+.done strong {
+  font-size: 32px;
+}
+.detail {
+  margin: 0 20px;
+  border-top: 1px solid var(--line);
+}
+.detail div {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.detail dt {
+  color: var(--soft);
+}
+
+/* a photo of paper on a table */
+.photo {
+  background: linear-gradient(115deg, #7d5f45, #6a4e38 40%, #86684d 70%, #5f4632);
+  display: grid;
+  place-items: center;
+}
+.photo .note {
+  color: #fff;
+  font-size: 13px;
+}
+.paper {
+  width: 470px;
+  padding: 34px 30px;
+  background: linear-gradient(170deg, #fbfaf6, #ecebe5);
+  box-shadow: 0 12px 30px #0006;
+  font: 18px/1.55 'Liberation Mono', monospace;
+}
+.paper h1 {
+  font-size: 22px;
+  text-align: center;
+}
+.paper p {
+  text-align: center;
+  font-size: 16px;
+}
+.paper hr {
+  border: 0;
+  border-top: 2px dashed #888;
+  margin: 12px 0;
+}
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.big {
+  font-size: 22px;
+  font-weight: 700;
+}
+.crooked .paper {
+  transform: perspective(1400px) rotate(-11deg) rotateX(14deg) skewX(-2deg);
+}
+.faded .paper {
+  color: #8d8a84;
+  filter: blur(0.6px) contrast(0.9);
+}

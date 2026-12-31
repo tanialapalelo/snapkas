@@ -29,13 +29,13 @@ type stubExtractor struct {
 	err    error
 }
 
-func (s stubExtractor) Extract(context.Context, []byte, string, []domain.Category) ([]byte, error) {
+func (s stubExtractor) Extract(context.Context, extraction.Photo, []domain.Category) ([]byte, error) {
 	return []byte(s.answer), s.err
 }
 
 func TestPostExtraction(t *testing.T) {
 	jpeg := []byte("\xff\xd8\xff\xe0 pretend photo")
-	good := `{"type":"expense","amount":1000,"date":"2026-12-01","category":"Food"}`
+	good := `{"rows":[{"type":"expense","amount":1000,"date":"2026-12-01","category":"Food"}]}`
 	tests := []struct {
 		name      string
 		photo     []byte

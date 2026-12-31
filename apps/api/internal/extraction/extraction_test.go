@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 
 	"snapkas/api/internal/domain"
@@ -15,43 +16,112 @@ var categories = []domain.Category{
 	{ID: "salary", Name: "Salary", Type: domain.Income},
 }
 
+const expense = `{"type":"expense","amount":25000,"merchant":" Kopi ","date":"2026-12-01","category":"Food","source":"GoPay","doubtful":["date","mood","date"]}`
+
+func rows(list ...string) []byte {
+	return []byte(`{"cut":false,"rows":[` + strings.Join(list, ",") + `]}`)
+}
+
 func TestParse(t *testing.T) {
-	const expense = `{"type":"expense","amount":25000,"merchant":" Kopi ","date":"2026-12-01","category":"Food","source":"GoPay","doubtful":["date","mood"]}`
 	const income = `{"type":"income","amount":1,"merchant":"PT","date":"2026-12-01","category":"Salary","source":"BCA","doubtful":[]}`
 
-	got, err := extraction.Parse([]byte(expense), categories)
-	if err != nil {
-		t.Fatal(err)
+	got, err := extraction.Parse(rows(expense, expense, income), categories)
+	if err != nil || len(got.Drafts) != 3 || got.Skipped != 0 || got.Cut {
+		t.Fatalf("reading = %+v, %v", got, err)
 	}
-	if got.CategoryID != "food" || got.Merchant != "Kopi" || got.Amount != 25000 || !slices.Equal(got.Doubtful, []string{"date"}) {
-		t.Errorf("draft = %+v", got)
+	first := got.Drafts[0]
+	if first.CategoryID != "food" || first.Merchant != "Kopi" || first.Amount != 25000 || !slices.Equal(first.Doubtful, []string{"date"}) {
+		t.Errorf("draft = %+v", first)
 	}
-	if got, err := extraction.Parse([]byte(income), categories); err != nil || got.CategoryID != "salary" {
-		t.Errorf("income: %+v, %v", got, err)
+	if got.Drafts[2].CategoryID != "salary" {
+		t.Errorf("income = %+v", got.Drafts[2])
 	}
+	if cut, err := extraction.Parse([]byte(`{"cut":true,"rows":[`+expense+`]}`), categories); err != nil || !cut.Cut {
+		t.Errorf("cut = %+v, %v", cut, err)
+	}
+}
 
+func TestOneBadRowDoesNotLoseTheOthers(t *testing.T) {
 	bad := map[string]string{
-		"not JSON":                   `{`,
-		"zero amount":                `{"type":"expense","amount":0,"date":"2026-12-01","category":"Food"}`,
-		"fractional amount":          `{"type":"expense","amount":2.5,"date":"2026-12-01","category":"Food"}`,
-		"unknown type":               `{"type":"gift","amount":1,"date":"2026-12-01","category":"Food"}`,
-		"bad date":                   `{"type":"expense","amount":1,"date":"yesterday","category":"Food"}`,
-		"unknown category":           `{"type":"expense","amount":1,"date":"2026-12-01","category":"Pets"}`,
-		"category of the other type": `{"type":"expense","amount":1,"date":"2026-12-01","category":"Salary"}`,
+		"not an object":     `"a row"`,
+		"zero amount":       `{"type":"expense","amount":0,"date":"2026-12-01","category":"Food"}`,
+		"negative amount":   `{"type":"expense","amount":-1,"date":"2026-12-01","category":"Food"}`,
+		"fractional amount": `{"type":"expense","amount":2.5,"date":"2026-12-01","category":"Food"}`,
+		"unknown type":      `{"type":"gift","amount":1,"date":"2026-12-01","category":"Food"}`,
+		"bad date":          `{"type":"expense","amount":1,"date":"yesterday","category":"Food"}`,
 	}
-	for name, raw := range bad {
+	for name, row := range bad {
+		got, err := extraction.Parse(rows(expense, row, expense), categories)
+		if err != nil || len(got.Drafts) != 2 || got.Skipped != 1 {
+			t.Errorf("%s: %+v, %v", name, got, err)
+		}
+		if _, err := extraction.Parse(rows(row), categories); !errors.Is(err, extraction.ErrUnreadable) {
+			t.Errorf("%s alone: err = %v, want ErrUnreadable", name, err)
+		}
+	}
+	for _, raw := range []string{`{`, `[]`, `{}`, `{"rows":[]}`, `{"rows":"none"}`} {
 		if _, err := extraction.Parse([]byte(raw), categories); !errors.Is(err, extraction.ErrUnreadable) {
-			t.Errorf("%s: err = %v, want ErrUnreadable", name, err)
+			t.Errorf("%s: err = %v, want ErrUnreadable", raw, err)
 		}
 	}
 }
 
-func TestFakeAnswerParses(t *testing.T) {
-	raw, err := extraction.Fake{}.Extract(context.Background(), nil, "", categories)
-	if err != nil {
-		t.Fatal(err)
+func TestAnUnknownCategoryIsLeftToTheUser(t *testing.T) {
+	for _, category := range []string{"Pets", "Salary", ""} {
+		got, err := extraction.Parse(rows(strings.Replace(expense, `"Food"`, `"`+category+`"`, 1)), categories)
+		if err != nil || got.Drafts[0].CategoryID != "" || !slices.Contains(got.Drafts[0].Doubtful, "category") {
+			t.Errorf("%q: %+v, %v", category, got, err)
+		}
 	}
-	if _, err := extraction.Parse(raw, categories); err != nil {
-		t.Errorf("fake answer: %v", err)
+}
+
+func TestAPhotoGivesThirtyRowsAtMost(t *testing.T) {
+	got, err := extraction.Parse(rows(slices.Repeat([]string{expense}, extraction.MaxRows+5)...), categories)
+	if err != nil || len(got.Drafts) != extraction.MaxRows || got.Skipped != 5 {
+		t.Errorf("%d drafts, %d skipped, %v", len(got.Drafts), got.Skipped, err)
+	}
+}
+
+func TestFake(t *testing.T) {
+	defaults := []domain.Category{
+		{ID: "1", Name: "Food & drink", Type: domain.Expense}, {ID: "2", Name: "Transport", Type: domain.Expense},
+		{ID: "3", Name: "Shopping", Type: domain.Expense}, {ID: "4", Name: "Bills", Type: domain.Expense},
+		{ID: "5", Name: "Other income", Type: domain.Income},
+	}
+	tests := []struct {
+		name                string
+		drafts, skipped     int
+		cut, refused, fails bool
+	}{
+		{name: "IMG_1.png", drafts: 1},
+		{name: "", drafts: 1},
+		{name: "my-History.png", drafts: 9},
+		{name: "cut.png", drafts: 4, cut: true},
+		{name: "topup.png", drafts: 1},
+		{name: "doubtful.png", drafts: 1},
+		{name: "mixed.png", drafts: 2, skipped: 1},
+		{name: "many.png", drafts: extraction.MaxRows, skipped: 5},
+		{name: "gopay-history.jpg", drafts: 8}, // a drawn sample gives its own rows
+		{name: "nonsense.png", refused: true},
+		{name: "error.png", fails: true},
+	}
+	for _, tc := range tests {
+		raw, err := extraction.Fake{}.Extract(context.Background(), extraction.Photo{Name: tc.name}, defaults)
+		if (err != nil) != tc.fails {
+			t.Errorf("%q: extract: %v", tc.name, err)
+		}
+		if err != nil {
+			continue
+		}
+		got, err := extraction.Parse(raw, defaults)
+		if errors.Is(err, extraction.ErrUnreadable) != tc.refused || len(got.Drafts) != tc.drafts || got.Skipped != tc.skipped || got.Cut != tc.cut {
+			t.Errorf("%q: %+v, %v", tc.name, got, err)
+		}
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := (extraction.Fake{}).Extract(ctx, extraction.Photo{Name: "slow.png"}, defaults); !errors.Is(err, context.Canceled) {
+		t.Errorf("a slow reading must stop with its request: %v", err)
 	}
 }
