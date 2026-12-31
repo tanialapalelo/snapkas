@@ -1,14 +1,15 @@
 import { expect, test, type Page } from '@playwright/test'
 
 const password = 'a long enough password'
-const photo = {
-  name: 'receipt.png',
+/** The fake reader answers by the name of the file. */
+const photo = (name = 'receipt.png') => ({
+  name,
   mimeType: 'image/png',
   buffer: Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
     'base64',
   ),
-}
+})
 
 async function signUp(page: Page, email: string) {
   await page.goto('/signup')
@@ -25,6 +26,7 @@ async function fitsTheScreen(page: Page) {
 
 const summary = (page: Page) => page.getByRole('region', { name: 'Summary' })
 const today = new Date().toLocaleDateString('sv-SE')
+const yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString('sv-SE')
 
 /** A big window is used, not left empty beside a narrow column. */
 async function fillsTheWindow(page: Page) {
@@ -60,16 +62,16 @@ test('from landing to photo, edit, delete and log out', async ({ page }, info) =
 
   await page.getByRole('link', { name: 'Scan a receipt or screenshot' }).click()
   await shot(page, info.project.name, 'add')
-  await page.getByLabel('Add from photos').setInputFiles(photo)
+  await page.getByLabel('Add from photos').setInputFiles(photo())
   const card = page.getByRole('article', { name: 'receipt.png' })
   await expect(card.getByLabel('Place')).toHaveValue('Fake Warung')
   await shot(page, info.project.name, 'check')
 
-  // A card that is not confirmed yet survives a look at another screen.
+  // A photo that is not saved yet survives a look at another screen.
   await page.getByRole('link', { name: 'Back' }).click()
-  await expect(summary(page), 'nothing is saved before Confirm').not.toContainText('25.000')
+  await expect(summary(page), 'nothing is saved before Save').not.toContainText('25.000')
   await page.getByRole('link', { name: '1 photo waiting to be checked' }).click()
-  await card.getByRole('button', { name: 'Confirm' }).click()
+  await page.getByRole('button', { name: 'Save 1' }).click()
   await expect(page.getByRole('heading', { name: '1 item added' })).toBeVisible()
   await page.getByRole('link', { name: 'Back to home' }).click()
   await expect(summary(page)).toContainText('−Rp 25.000')
@@ -144,6 +146,43 @@ test('from landing to photo, edit, delete and log out', async ({ page }, info) =
   await page.getByRole('button', { name: 'Log out' }).click()
   await page.goto('/me/activity')
   await expect(page).toHaveURL(/\/login$/)
+})
+
+test('a history with nine rows is saved in three taps, and only once', async ({ page }, info) => {
+  await signUp(page, `c-${info.project.name}@e2e.test`)
+  await page.getByRole('link', { name: 'Scan a receipt or screenshot' }).click()
+  await page.getByLabel('Add from photos').setInputFiles(photo('history.png'))
+  const card = page.getByRole('article', { name: 'history.png' })
+  await expect(card.getByText('9 payments in this picture')).toBeVisible()
+  await shot(page, info.project.name, 'check-history')
+  await page.getByRole('button', { name: 'Save 9' }).click()
+  await expect(page.getByRole('heading', { name: '9 items added' })).toBeVisible()
+
+  // The top-up of yesterday only moved: it is in the list and in no total.
+  await page.goto(`/me/activity?month=${yesterday.slice(0, 7)}`)
+  await page.getByRole('button', { name: 'Moved' }).click()
+  await expect(page.getByRole('listitem')).toHaveCount(1)
+  await expect(page.getByRole('listitem')).toContainText('Top Up GoPay')
+  await expect(page.locator('p', { hasText: 'Spent' })).toContainText('Rp 0')
+
+  // The same history again, with a coffee that is new.
+  await page.goto('/me/add')
+  await page.getByLabel('Add from photos').setInputFiles([photo('history.png'), photo('receipt.png')])
+  await expect(page.getByText('9 already in Snapkas', { exact: true }).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Save 1' }).click()
+  await expect(page.getByRole('status')).toContainText('9 were already in Snapkas.')
+})
+
+test('a picture that cannot be read says so and can be typed in', async ({ page }, info) => {
+  await signUp(page, `d-${info.project.name}@e2e.test`)
+  await page.goto('/me/add')
+  await page.getByLabel('Add from photos').setInputFiles(photo('empty.png'))
+  await expect(page.getByRole('alert')).toContainText('No payment found in this picture')
+  await page.getByRole('textbox', { name: 'Amount' }).fill('12.000')
+  await page.getByRole('textbox', { name: 'Place' }).fill('Parkir')
+  await page.getByLabel('Category').selectOption('Transport')
+  await page.getByRole('button', { name: 'Save 1' }).click()
+  await expect(page.getByRole('heading', { name: '1 item added' })).toBeVisible()
 })
 
 test('one account never sees or changes another', async ({ page, browser, baseURL }, info) => {

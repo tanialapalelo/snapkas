@@ -62,11 +62,13 @@ func RegisterExtractions(mux *http.ServeMux, extractor extraction.Extractor, gua
 		switch {
 		case errors.Is(err, context.DeadlineExceeded):
 			writeJSON(w, http.StatusGatewayTimeout, errorBody{"reading the photo took too long"})
+		case errors.Is(err, extraction.ErrNoPayment):
+			writeJSON(w, http.StatusUnprocessableEntity, errorBody{err.Error()})
 		case err != nil:
 			log.Printf("extraction failed: %v", err)
 			writeJSON(w, http.StatusBadGateway, errorBody{"could not read the photo"})
 		default:
-			writeJSON(w, http.StatusOK, reading.Drafts[0])
+			writeJSON(w, http.StatusOK, reading)
 		}
 	}))
 }

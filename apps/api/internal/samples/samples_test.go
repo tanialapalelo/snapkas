@@ -46,7 +46,7 @@ func TestEveryAnswerHasItsPictureAndPassesTheChecks(t *testing.T) {
 			t.Errorf("%s: %+v, %v", name, got, err)
 		}
 		for _, draft := range got.Drafts {
-			if draft.CategoryID == "" || draft.Merchant == "" {
+			if (draft.CategoryID == "") != (draft.Type == domain.Moved) || draft.Merchant == "" {
 				t.Errorf("%s: %+v has no category or place", name, draft)
 			}
 		}

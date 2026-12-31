@@ -13,8 +13,7 @@ export function RowActions({ transaction, categories }: { transaction: Transacti
       <div className="grid max-w-xl gap-1 pt-3">
         <TransactionForm
           categories={categories}
-          initial={transaction}
-          editing={transaction.id}
+          editing={transaction}
           submitLabel="Save changes"
           onSave={async (changed) => {
             await update(changed)

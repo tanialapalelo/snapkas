@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpRight } from 'lucide-react'
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import type { Amounts, Category, Transaction } from '../../lib/api'
 import { relativeDay } from '../../lib/dates'
@@ -39,25 +39,27 @@ export function TransactionList({ transactions, categories, dayTotals, actions, 
           <ul className="divide-y divide-[var(--border-hairline)]">
             {rows.map((t) => {
               const income = t.type === 'income'
-              const Arrow = income ? ArrowDownLeft : ArrowUpRight
+              const moved = t.type === 'moved'
+              const Arrow = moved ? ArrowLeftRight : income ? ArrowDownLeft : ArrowUpRight
+              const kind = moved ? 'Only moved' : nameOf.get(t.categoryId)
               const content = (
                 <>
                   <span className="badge-icon">
-                    <CategoryIcon name={nameOf.get(t.categoryId)} />
+                    {moved ? <ArrowLeftRight aria-hidden size={18} strokeWidth={1.5} /> : <CategoryIcon name={kind} />}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{t.merchant}</span>
-                    <span className={`block truncate text-xs text-muted ${table ? 'lg:hidden' : ''}`}>{[nameOf.get(t.categoryId), t.source].filter(Boolean).join(' · ')}</span>
+                    <span className={`block truncate text-sm font-medium ${moved ? 'text-muted' : ''}`}>{t.merchant}</span>
+                    <span className={`block truncate text-xs text-muted ${table ? 'lg:hidden' : ''}`}>{[kind, t.source].filter(Boolean).join(' · ')}</span>
                   </span>
                   {table && (
                     <>
-                      <span className="hidden w-1/5 truncate text-sm text-[var(--text-secondary)] lg:block">{nameOf.get(t.categoryId)}</span>
+                      <span className="hidden w-1/5 truncate text-sm text-[var(--text-secondary)] lg:block">{kind}</span>
                       <span className="hidden w-1/6 truncate text-sm text-muted lg:block">{t.source}</span>
                     </>
                   )}
-                  <span className={`amount flex items-center justify-end gap-1 font-medium ${table ? 'lg:w-40' : ''} ${income ? 'text-money-in' : ''}`}>
+                  <span className={`amount flex items-center justify-end gap-1 font-medium ${table ? 'lg:w-40' : ''} ${income ? 'text-money-in' : moved ? 'text-muted' : ''}`}>
                     <Arrow aria-hidden size={14} />
-                    {income ? '+' : '−'}
+                    {income ? '+' : moved ? '' : '−'}
                     {money(t.amount)}
                   </span>
                 </>

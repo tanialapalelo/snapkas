@@ -59,7 +59,10 @@ func TestOneBadRowDoesNotLoseTheOthers(t *testing.T) {
 			t.Errorf("%s alone: err = %v, want ErrUnreadable", name, err)
 		}
 	}
-	for _, raw := range []string{`{`, `[]`, `{}`, `{"rows":[]}`, `{"rows":"none"}`} {
+	if _, err := extraction.Parse(rows(), categories); !errors.Is(err, extraction.ErrNoPayment) {
+		t.Errorf("no rows: err = %v, want ErrNoPayment", err)
+	}
+	for _, raw := range []string{`{`, `[]`, `{}`, `{"rows":"none"}`} {
 		if _, err := extraction.Parse([]byte(raw), categories); !errors.Is(err, extraction.ErrUnreadable) {
 			t.Errorf("%s: err = %v, want ErrUnreadable", raw, err)
 		}
@@ -72,6 +75,13 @@ func TestAnUnknownCategoryIsLeftToTheUser(t *testing.T) {
 		if err != nil || got.Drafts[0].CategoryID != "" || !slices.Contains(got.Drafts[0].Doubtful, "category") {
 			t.Errorf("%q: %+v, %v", category, got, err)
 		}
+	}
+}
+
+func TestMovedMoneyHasNoCategory(t *testing.T) {
+	got, err := extraction.Parse(rows(`{"type":"moved","amount":200000,"merchant":"Top Up GoPay","date":"2026-12-01","category":"Food","source":"BCA","doubtful":["type","category"]}`), categories)
+	if err != nil || got.Drafts[0].Type != domain.Moved || got.Drafts[0].CategoryID != "" || !slices.Equal(got.Drafts[0].Doubtful, []string{"type"}) {
+		t.Errorf("%+v, %v", got, err)
 	}
 }
 
@@ -98,11 +108,12 @@ func TestFake(t *testing.T) {
 		{name: "my-History.png", drafts: 9},
 		{name: "cut.png", drafts: 4, cut: true},
 		{name: "topup.png", drafts: 1},
-		{name: "doubtful.png", drafts: 1},
+		{name: "doubtful.png", drafts: 2},
 		{name: "mixed.png", drafts: 2, skipped: 1},
 		{name: "many.png", drafts: extraction.MaxRows, skipped: 5},
 		{name: "gopay-history.jpg", drafts: 8}, // a drawn sample gives its own rows
 		{name: "nonsense.png", refused: true},
+		{name: "empty.png", refused: true},
 		{name: "error.png", fails: true},
 	}
 	for _, tc := range tests {
@@ -114,7 +125,7 @@ func TestFake(t *testing.T) {
 			continue
 		}
 		got, err := extraction.Parse(raw, defaults)
-		if errors.Is(err, extraction.ErrUnreadable) != tc.refused || len(got.Drafts) != tc.drafts || got.Skipped != tc.skipped || got.Cut != tc.cut {
+		if (err != nil) != tc.refused || len(got.Drafts) != tc.drafts || got.Skipped != tc.skipped || got.Cut != tc.cut {
 			t.Errorf("%q: %+v, %v", tc.name, got, err)
 		}
 	}

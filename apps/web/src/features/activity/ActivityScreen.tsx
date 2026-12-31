@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import { useDeferredValue, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { listCategories, listTransactions, type TransactionType } from '../../lib/api'
@@ -81,6 +81,7 @@ export function ActivityScreen() {
             {chip('All', {})}
             {chip('Spent', { type: 'expense' }, <ArrowUpRight aria-hidden size={14} />)}
             {chip('Income', { type: 'income' }, <ArrowDownLeft aria-hidden size={14} />)}
+            {chip('Moved', { type: 'moved' }, <ArrowLeftRight aria-hidden size={14} />)}
             {categories.data?.map((c) => chip(c.name, { category: c.id }, <CategoryIcon name={c.name} size={14} />))}
           </div>
         </div>

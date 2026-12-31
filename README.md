@@ -1,6 +1,12 @@
 # Snapkas
 
-Snap a receipt or a payment screenshot, check what Claude read, confirm, done.
+Snap a receipt or a payment screenshot, check what Claude read, save, done.
+
+## What it does
+
+- **One screenshot, many entries.** A bank or wallet history gives every complete row on it, thirty at most. You check them in one list and press one button. Nothing is saved before that.
+- **Never twice.** Before saving, each row is compared with what is there: the same amount and direction, at most a day apart. When the place fits too it is left out, and you can still save it. When only the amount fits, Snapkas asks.
+- **Money you only move.** Top-ups, cash from an ATM and transfers between your own accounts are "Moved". They stay visible and count in no total.
 
 ## Try the demo
 

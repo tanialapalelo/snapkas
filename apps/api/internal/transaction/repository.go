@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -29,26 +30,88 @@ func NewRepository(pool *pgxpool.Pool) *Repository { return &Repository{pool: po
 
 // Create inserts t. A repeated ID is ignored, so a retry never duplicates.
 func (r *Repository) Create(ctx context.Context, userID string, t domain.Transaction) error {
-	// A repeat of the same id is a retry, possibly after the user corrected
-	// something, so the latest values win. Another user's row is left alone.
-	tag, err := r.pool.Exec(ctx, `
+	return insert(ctx, r.pool, userID, []domain.Transaction{t})
+}
+
+type execer interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}
+
+// insert writes the rows in one statement. A repeat of the same id is a retry,
+// possibly after the user corrected something, so the latest values win.
+// Another user's row is left alone, and reported.
+func insert(ctx context.Context, db execer, userID string, list []domain.Transaction) error {
+	n := len(list)
+	ids, types, merchants, dates, categories, sources := make([]string, n), make([]string, n), make([]string, n), make([]string, n), make([]string, n), make([]string, n)
+	amounts := make([]int64, n)
+	for i, t := range list {
+		ids[i], types[i], merchants[i], dates[i], categories[i], sources[i] = t.ID, string(t.Type), t.Merchant, t.Date, t.CategoryID, t.Source
+		amounts[i] = int64(t.Amount)
+	}
+	tag, err := db.Exec(ctx, `
 		INSERT INTO transactions (id, user_id, type, amount, merchant, date, category_id, source)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		SELECT id::uuid, $1, type, amount, merchant, date::date, NULLIF(category, '')::uuid, source
+		FROM unnest($2::text[], $3::text[], $4::bigint[], $5::text[], $6::text[], $7::text[], $8::text[])
+			AS new (id, type, amount, merchant, date, category, source)
 		ON CONFLICT (id) DO UPDATE SET
 			type = EXCLUDED.type, amount = EXCLUDED.amount, merchant = EXCLUDED.merchant,
 			date = EXCLUDED.date, category_id = EXCLUDED.category_id, source = EXCLUDED.source
 		WHERE transactions.user_id = EXCLUDED.user_id`,
-		t.ID, userID, t.Type, t.Amount, t.Merchant, t.Date, t.CategoryID, t.Source)
+		userID, ids, types, amounts, merchants, dates, categories, sources)
 	if isUnknownCategory(err) {
 		return fmt.Errorf("%w: unknown category for this type", ErrInvalid)
 	}
 	if err != nil {
-		return fmt.Errorf("insert transaction %s: %w", t.ID, err)
+		return fmt.Errorf("insert %d transactions: %w", n, err)
 	}
-	if tag.RowsAffected() == 0 {
+	if tag.RowsAffected() != int64(n) {
 		return ErrNotFound
 	}
 	return nil
+}
+
+// CreateAll implements Store.
+func (r *Repository) CreateAll(ctx context.Context, userID string, entries []domain.Transaction, near NearRange, refuse func(saved []domain.Transaction) error) error {
+	return pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
+		// Two tabs that save the same picture at once: the second waits here, and
+		// then finds what the first one saved.
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, userID); err != nil {
+			return fmt.Errorf("lock the user's entries: %w", err)
+		}
+		saved, err := listNear(ctx, tx, userID, near)
+		if err != nil {
+			return err
+		}
+		if err := refuse(saved); err != nil {
+			return err
+		}
+		return insert(ctx, tx, userID, entries)
+	})
+}
+
+// Near implements Store.
+func (r *Repository) Near(ctx context.Context, userID string, near NearRange) ([]domain.Transaction, error) {
+	return listNear(ctx, r.pool, userID, near)
+}
+
+type querier interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
+func listNear(ctx context.Context, db querier, userID string, near NearRange) ([]domain.Transaction, error) {
+	rows, err := db.Query(ctx, `
+		SELECT id::text, type, amount, merchant, date::text, COALESCE(category_id::text, ''), source
+		FROM transactions
+		WHERE user_id = $1 AND date >= $2 AND date <= $3 AND amount = ANY($4::bigint[])
+		ORDER BY date, created_at, id`, userID, near.From, near.To, near.Amounts)
+	if err != nil {
+		return nil, fmt.Errorf("query near transactions: %w", err)
+	}
+	list, err := pgx.CollectRows(rows, pgx.RowToStructByPos[domain.Transaction])
+	if err != nil {
+		return nil, fmt.Errorf("read near transactions: %w", err)
+	}
+	return list, nil
 }
 
 // matching is the WHERE clause of every filtered read. Its arguments come from
@@ -80,7 +143,7 @@ func filterArgs(userID string, f domain.Filter) []any {
 func (r *Repository) List(ctx context.Context, userID string, f domain.Filter, page int) (domain.Page, error) {
 	// One row beyond the page says whether there is another.
 	rows, err := r.pool.Query(ctx, `
-		SELECT id::text, type, amount, merchant, date::text, category_id::text, source
+		SELECT id::text, type, amount, merchant, date::text, COALESCE(category_id::text, ''), source
 		FROM transactions`+matching+`
 		ORDER BY date DESC, created_at DESC, id
 		LIMIT $8 OFFSET $9`, append(filterArgs(userID, f), PageSize+1, (page-1)*PageSize)...)
@@ -147,6 +210,8 @@ func (r *Repository) Stats(ctx context.Context, userID string, from, to time.Tim
 	if err != nil {
 		return domain.Stats{}, fmt.Errorf("read category totals: %w", err)
 	}
+	// A day on which money only moved has nothing to total.
+	days = slices.DeleteFunc(days, func(d domain.Day) bool { return d.Amounts == domain.Amounts{} })
 	return domain.Stats{Days: days, Categories: categories}, nil
 }
 
@@ -154,7 +219,7 @@ func (r *Repository) Stats(ctx context.Context, userID string, from, to time.Tim
 func (r *Repository) Update(ctx context.Context, userID string, t domain.Transaction) error {
 	tag, err := r.pool.Exec(ctx, `
 		UPDATE transactions
-		SET type = $3, amount = $4, merchant = $5, date = $6, category_id = $7, source = $8
+		SET type = $3, amount = $4, merchant = $5, date = $6, category_id = NULLIF($7, '')::uuid, source = $8
 		WHERE id = $1 AND user_id = $2`,
 		t.ID, userID, t.Type, t.Amount, t.Merchant, t.Date, t.CategoryID, t.Source)
 	if isUnknownCategory(err) {

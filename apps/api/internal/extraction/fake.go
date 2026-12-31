@@ -48,6 +48,8 @@ func (Fake) Extract(ctx context.Context, photo Photo, categories []domain.Catego
 		return raw, nil
 	}
 	switch {
+	case strings.Contains(name, "empty"):
+		return []byte(`{"rows":[],"cut":false}`), nil
 	case strings.Contains(name, "nonsense"):
 		return []byte("What a lovely cat."), nil
 	case strings.Contains(name, "error"):
@@ -88,10 +90,11 @@ var scenarios = []struct {
 	{"cut", func(now time.Time) answer { return answer{Rows: history(now)[:4], Cut: true} }},
 	{"topup", func(now time.Time) answer { return answer{Rows: history(now)[3:4]} }},
 	{"doubt", func(now time.Time) answer {
-		return answer{Rows: []row{{
-			Type: domain.Expense, Amount: 187_500, Merchant: "TRF 0912 KARTIKA", Date: now.Format(time.DateOnly),
-			Category: "", Source: "BCA", Doubtful: []string{"merchant", "category"},
-		}}}
+		date := now.Format(time.DateOnly)
+		return answer{Rows: []row{
+			{domain.Expense, 187_500, "TRF 0912 KARTIKA", date, "", "BCA", []string{"merchant", "category"}},
+			{domain.Moved, 500_000, "TRSF E-BANKING 0912", date, "", "BCA", []string{"type"}},
+		}}
 	}},
 	{"mixed", func(now time.Time) answer {
 		rows := history(now)[:3]
@@ -120,7 +123,7 @@ func history(now time.Time) []row {
 		out(0, "Kopi Senja", 25_000, food),
 		out(0, "Kopi Senja", 25_000, food),
 		out(1, "Ojek Kilat", 18_500, transport),
-		out(1, "Top Up GoPay", 200_000, bills, "type"),
+		{domain.Moved, 200_000, "Top Up GoPay", day(1), food, "GoPay", []string{}},
 		out(2, "Warung Bu Tini", 32_000, food),
 		out(3, "Toko Segar", 146_300, shopping, "category"),
 		out(4, "Pulsa Data", 52_000, bills),

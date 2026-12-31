@@ -17,9 +17,14 @@ import (
 // maxJSONBytes bounds a JSON request body.
 const maxJSONBytes = 16 << 10
 
+// maxEntriesBytes bounds a list of transaction.MaxEntries entries.
+const maxEntriesBytes = 256 << 10
+
 // Transactions is what the handlers need from the business layer.
 type Transactions interface {
 	Create(ctx context.Context, userID string, t domain.Transaction) error
+	CreateAll(ctx context.Context, userID string, entries []transaction.New) error
+	Matches(ctx context.Context, userID string, entries []transaction.New) ([]transaction.Match, error)
 	List(ctx context.Context, userID string, search transaction.Search, page int) (domain.Page, error)
 	Update(ctx context.Context, userID string, t domain.Transaction) error
 	Delete(ctx context.Context, userID, id string) error
@@ -52,6 +57,17 @@ func RegisterTransactions(mux *http.ServeMux, guard Guard, service Transactions)
 			respond(w, http.StatusCreated, t, service.Create(r.Context(), user.ID, t))
 		}
 	}))
+	mux.HandleFunc("POST /transactions/matches", guard(func(w http.ResponseWriter, r *http.Request, user auth.User) {
+		if entries, ok := readEntries(w, r); ok {
+			matches, err := service.Matches(r.Context(), user.ID, entries)
+			respond(w, http.StatusOK, matches, err)
+		}
+	}))
+	mux.HandleFunc("POST /transactions/batch", guard(func(w http.ResponseWriter, r *http.Request, user auth.User) {
+		if entries, ok := readEntries(w, r); ok {
+			respond(w, http.StatusCreated, map[string]int{"saved": len(entries)}, service.CreateAll(r.Context(), user.ID, entries))
+		}
+	}))
 	mux.HandleFunc("PUT /transactions/{id}", guard(func(w http.ResponseWriter, r *http.Request, user auth.User) {
 		if t, ok := readTransaction(w, r); ok {
 			t.ID = r.PathValue("id")
@@ -73,13 +89,28 @@ func readTransaction(w http.ResponseWriter, r *http.Request) (domain.Transaction
 	return t, true
 }
 
+// readEntries decodes a list of new entries, or answers 400.
+func readEntries(w http.ResponseWriter, r *http.Request) ([]transaction.New, bool) {
+	var body struct {
+		Entries []transaction.New `json:"entries"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxEntriesBytes)).Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, errorBody{"the request body is not a valid list of entries"})
+		return nil, false
+	}
+	return body.Entries, true
+}
+
 type errorBody struct {
 	Error string `json:"error"`
 }
 
 // respond is the one place errors become HTTP statuses.
 func respond(w http.ResponseWriter, status int, body any, err error) {
+	var duplicate *transaction.DuplicateError
 	switch {
+	case errors.As(err, &duplicate):
+		writeJSON(w, http.StatusConflict, errorBody{err.Error()})
 	case errors.Is(err, transaction.ErrInvalid), errors.Is(err, goal.ErrInvalid), errors.Is(err, auth.ErrWeakPassword):
 		writeJSON(w, http.StatusBadRequest, errorBody{err.Error()})
 	case errors.Is(err, auth.ErrNoSession), errors.Is(err, auth.ErrCredentials):
