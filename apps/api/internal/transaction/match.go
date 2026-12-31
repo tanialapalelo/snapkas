@@ -16,6 +16,10 @@ type New struct {
 	Photo int `json:"photo"`
 	// Anyway saves the entry although it looks like one that exists.
 	Anyway bool `json:"anyway"`
+	// Leave keeps the entry out. It still takes part in the comparison: of two
+	// equal coffees on a picture, the one that is known must not free its match
+	// for the other.
+	Leave bool `json:"leave"`
 }
 
 // Match is an entry that may be the same payment as a new one.
@@ -91,12 +95,14 @@ func match(entries []New, saved []domain.Transaction) []Match {
 }
 
 // near is the same amount in the same direction, at most a day apart: a bank
-// often writes a payment down on the next day.
+// often writes a payment down on the next day. One wallet does not give a
+// payment two dates, so there another day is another payment, such as the coffee
+// of every morning.
 func near(a, b domain.Transaction, sameDay bool) bool {
 	if a.Amount != b.Amount || a.Type != b.Type {
 		return false
 	}
-	if sameDay {
+	if sameDay || (a.Source != "" && strings.EqualFold(a.Source, b.Source)) {
 		return a.Date == b.Date
 	}
 	first, errA := time.Parse(time.DateOnly, a.Date)
@@ -108,11 +114,6 @@ func near(a, b domain.Transaction, sameDay bool) bool {
 func samePayment(a, b domain.Transaction) bool {
 	if a.Type == domain.Moved && a.Source != "" && b.Source != "" && !strings.EqualFold(a.Source, b.Source) {
 		return true // a top-up is on the bank's list and on the wallet's
-	}
-	// Only another list may write a payment down a day later. The same wallet
-	// with another date is another payment, such as the coffee of every morning.
-	if a.Date != b.Date && a.Source != "" && strings.EqualFold(a.Source, b.Source) {
-		return false
 	}
 	return alike(a.Merchant, b.Merchant)
 }

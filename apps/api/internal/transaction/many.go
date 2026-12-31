@@ -35,19 +35,25 @@ func (s *Service) Matches(ctx context.Context, userID string, entries []New) ([]
 	return match(entries, saved), nil
 }
 
-// CreateAll saves all entries or none. It refuses with a DuplicateError when one
+// CreateAll saves all entries that are not left out, or none. It refuses with a DuplicateError when one
 // is already there and the user did not ask to save it anyway: another tab may
 // have saved it since the page was drawn. Saving the same IDs again changes
 // nothing.
 func (s *Service) CreateAll(ctx context.Context, userID string, entries []New) error {
-	list := make([]domain.Transaction, len(entries))
+	var list []domain.Transaction
 	for i := range entries {
+		if entries[i].Leave {
+			continue
+		}
 		t := &entries[i].Transaction
 		t.Merchant, t.Source = strings.TrimSpace(t.Merchant), strings.TrimSpace(t.Source)
 		if err := validate(*t); err != nil {
 			return err
 		}
-		list[i] = *t
+		list = append(list, *t)
+	}
+	if len(list) == 0 {
+		return fmt.Errorf("%w: nothing to save", ErrInvalid)
 	}
 	near, err := nearRange(entries)
 	if err != nil {
@@ -55,7 +61,7 @@ func (s *Service) CreateAll(ctx context.Context, userID string, entries []New) e
 	}
 	return s.store.CreateAll(ctx, userID, list, near, func(saved []domain.Transaction) error {
 		duplicates := slices.DeleteFunc(match(entries, saved), func(m Match) bool {
-			return !m.Same || slices.ContainsFunc(entries, func(e New) bool { return e.ID == m.ID && e.Anyway })
+			return !m.Same || slices.ContainsFunc(entries, func(e New) bool { return e.ID == m.ID && (e.Anyway || e.Leave) })
 		})
 		if len(duplicates) > 0 {
 			return &DuplicateError{duplicates}

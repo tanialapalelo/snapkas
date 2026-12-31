@@ -84,8 +84,19 @@ func TestCreateAllSavesEveryRowOrNone(t *testing.T) {
 	if matches, err := service.Matches(ctx, otherUser, again); err != nil || len(matches) != 0 {
 		t.Errorf("another account's entries show: %+v, %v", matches, err)
 	}
+	// One coffee of two is saved. Leaving it out must not turn the other one,
+	// which is new, into a duplicate.
+	third := history[0]
+	third.ID = uuid(20)
+	leave := again[0]
+	leave.Leave = true
+	leave2 := again[1]
+	leave2.Leave = true
+	if err := service.CreateAll(ctx, owner, []transaction.New{leave, leave2, third}); err != nil || count(t, repo, owner) != 4 {
+		t.Errorf("a third coffee next to two known ones: %v, %d saved", err, count(t, repo, owner))
+	}
 	again[0].Anyway = true
-	if err := service.CreateAll(ctx, owner, again[:1]); err != nil || count(t, repo, owner) != 4 {
+	if err := service.CreateAll(ctx, owner, again[:1]); err != nil || count(t, repo, owner) != 5 {
 		t.Errorf("saving it anyway: %v, %d saved", err, count(t, repo, owner))
 	}
 }
@@ -152,6 +163,7 @@ func TestCreateAllRefusesBadLists(t *testing.T) {
 	}
 	for name, list := range map[string][]transaction.New{
 		"nothing":      {},
+		"all left out": {with(func(e *transaction.New) { e.Leave = true })},
 		"too many":     many,
 		"the same id":  {good, good},
 		"no amount":    {with(func(e *transaction.New) { e.Amount = 0 })},
@@ -162,6 +174,9 @@ func TestCreateAllRefusesBadLists(t *testing.T) {
 		service := transaction.NewService(&spyStore{}) // its other methods panic
 		if err := service.CreateAll(context.Background(), otherUser, list); !errors.Is(err, transaction.ErrInvalid) {
 			t.Errorf("%s: save: %v", name, err)
+		}
+		if name == "all left out" {
+			continue // there is still something to compare
 		}
 		if _, err := service.Matches(context.Background(), otherUser, list); !errors.Is(err, transaction.ErrInvalid) {
 			t.Errorf("%s: matches: %v", name, err)

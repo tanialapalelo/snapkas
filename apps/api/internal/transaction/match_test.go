@@ -39,7 +39,7 @@ func TestMatch(t *testing.T) {
 		{"the same again", []domain.Transaction{coffee}, on(0, coffee), map[string]string{"a1": "s1"}},
 		{"a longer name on the bank's list, a day later", []domain.Transaction{coffee}, on(0, entry("", "KOPI SENJA TEBET", 25_000, "2026-12-31", "BCA")), map[string]string{"a1": "s1"}},
 		{"two days later", []domain.Transaction{coffee}, on(0, entry("", "Kopi Senja", 25_000, "2027-01-01", "BCA")), map[string]string{}},
-		{"the next morning's coffee, same wallet", []domain.Transaction{coffee}, on(0, entry("", "Kopi Senja", 25_000, "2026-12-31", "GoPay")), map[string]string{"a1": "s1?"}},
+		{"the next morning's coffee, same wallet", []domain.Transaction{coffee}, on(0, entry("", "Kopi Senja", 25_000, "2026-12-31", "GoPay")), map[string]string{}},
 		{"another place", []domain.Transaction{coffee}, on(0, entry("", "Kopi Tuku", 25_000, "2026-12-30", "OVO")), map[string]string{"a1": "s1?"}},
 		{"no place yet", []domain.Transaction{coffee}, on(0, entry("", "", 25_000, "2026-12-30", "")), map[string]string{"a1": "s1?"}},
 		{"another amount", []domain.Transaction{coffee}, on(0, entry("", "Kopi Senja", 25_500, "2026-12-30", "GoPay")), map[string]string{}},
