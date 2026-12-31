@@ -4,25 +4,24 @@ import { ApiError, extractPhoto, type Transaction } from '../../lib/api'
 import { createLimiter } from '../../lib/limiter'
 import { resizeImage } from '../../lib/resizeImage'
 import { newId } from '../../lib/uuid'
-import type { FormValues } from '../transactions/TransactionForm'
-import { MAX_CARDS, PhotoQueueContext, type Card } from './usePhotoQueue'
+import { emptyEntry, valuesOf } from '../transactions/entry'
+import { MAX_CARDS, PhotoQueueContext, type Card, type Row } from './usePhotoQueue'
 
 const MAX_UPLOADS = 3
 
 type Job = { file: File; preview: string; abort: AbortController }
 
-/** Holds the cards above the screens, so moving around never loses one. */
 const thumbnail = (file: File) => URL.createObjectURL?.(file) ?? ''
 const release = (url: string) => url && URL.revokeObjectURL(url)
 
+/** Holds the cards above the screens, so moving around never loses one. */
 export function PhotoQueueProvider({ children }: { children: ReactNode }) {
   const client = useQueryClient()
   const [cards, setCards] = useState<Card[]>([])
   const [saved, setSaved] = useState<Transaction[]>([])
+  const [known, setKnown] = useState(0)
   const [run] = useState(() => createLimiter(MAX_UPLOADS))
   const jobs = useRef(new Map<string, Job>())
-  // A ref: typing must not redraw every card.
-  const typed = useRef(new Map<string, FormValues>())
 
   // Signing out drops the queue; nothing more should be uploaded.
   useEffect(() => {
@@ -37,24 +36,20 @@ export function PhotoQueueProvider({ children }: { children: ReactNode }) {
   function read(id: string, name: string, file: File, preview: string) {
     const abort = new AbortController()
     jobs.current.set(id, { file, preview, abort })
-    const update = (next: Card) => {
-      // A new reading replaces what was typed over the old one. Not sooner: the
-      // old form may still report its fields after "Try again" is pressed.
-      typed.current.delete(id)
-      setCards((all) => all.map((c) => (c.id === id ? next : c)))
-    }
+    const update = (next: Card) => setCards((all) => all.map((c) => (c.id === id ? next : c)))
     run(async () => {
       abort.signal.throwIfAborted()
       const image = await resizeImage(file)
       abort.signal.throwIfAborted()
       return extractPhoto(image, name, abort.signal)
     }).then(
-      (draft) => update({ id, name, preview, status: 'ready', draft }),
+      ({ drafts, cut, skipped }) =>
+        update({ id, name, preview, status: 'ready', cut, skipped, rows: drafts.map(({ doubtful, ...draft }) => ({ id: newId(), values: valuesOf(draft), doubtful })) }),
       (failure: unknown) => {
         if (abort.signal.aborted) return
         if (failure instanceof ApiError && failure.status === 401) client.setQueryData(['me'], null)
         const reason = failure instanceof ApiError ? failure.message : 'the photo did not reach Snapkas'
-        update({ id, name, preview, status: 'failed', reason })
+        update({ id, name, preview, status: 'failed', reason, rows: [{ id: newId(), values: emptyEntry, doubtful: [] }] })
       },
     )
   }
@@ -64,6 +59,7 @@ export function PhotoQueueProvider({ children }: { children: ReactNode }) {
     const images = [...files].filter((file) => file.type.startsWith('image/')).slice(0, MAX_CARDS - jobs.current.size)
     if (images.length === 0) return 0
     setSaved([])
+    setKnown(0)
     for (const file of images) {
       const id = newId()
       const preview = thumbnail(file)
@@ -80,24 +76,39 @@ export function PhotoQueueProvider({ children }: { children: ReactNode }) {
     read(id, job.file.name, job.file, job.preview)
   }
 
-  function remove(id: string) {
+  /** Stops the upload of a card that goes away, and frees its picture. */
+  function drop(id: string) {
     const job = jobs.current.get(id)
-    if (job) {
-      job.abort.abort()
-      release(job.preview)
-      jobs.current.delete(id)
-    }
-    typed.current.delete(id)
+    if (!job) return
+    job.abort.abort()
+    release(job.preview)
+    jobs.current.delete(id)
+  }
+
+  function remove(id: string) {
+    drop(id)
     setCards((all) => all.filter((c) => c.id !== id))
   }
 
-  function confirmed(id: string, transaction: Transaction) {
-    remove(id)
-    setSaved((all) => [...all.filter((t) => t.id !== transaction.id), transaction])
+  const changeRow = (id: string, change: Partial<Omit<Row, 'id'>>) =>
+    setCards((all) => all.map((card) => (card.status === 'reading' ? card : { ...card, rows: card.rows.map((row) => (row.id === id ? { ...row, ...change } : row)) })))
+
+  function finished(entries: Transaction[], knownIds: string[], leftIds: string[]) {
+    const gone = new Set([...entries.map((t) => t.id), ...knownIds, ...leftIds])
+    setSaved((all) => [...all.filter((t) => !gone.has(t.id)), ...entries])
+    setKnown((count) => count + knownIds.length)
+    const without = (card: Card) => (card.status === 'reading' ? card : { ...card, rows: card.rows.filter((row) => !gone.has(row.id)) })
+    const isDone = (card: Card) => card.status !== 'reading' && card.rows.length === 0
+    cards.map(without).filter(isDone).forEach((card) => drop(card.id))
+    setCards((all) => all.map(without).filter((card) => !isDone(card)))
   }
 
-  const edits = (id: string) => typed.current.get(id)
-  const keepEdits = (id: string, values: FormValues) => void typed.current.set(id, values)
+  function clear() {
+    cards.forEach((card) => drop(card.id))
+    setCards([])
+    setSaved([])
+    setKnown(0)
+  }
 
-  return <PhotoQueueContext value={{ cards, add, retry, remove, saved, confirmed, edits, keepEdits }}>{children}</PhotoQueueContext>
+  return <PhotoQueueContext value={{ cards, add, retry, remove, changeRow, saved, known, finished, clear }}>{children}</PhotoQueueContext>
 }

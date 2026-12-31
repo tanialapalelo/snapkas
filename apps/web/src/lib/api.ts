@@ -3,7 +3,8 @@ import { z } from 'zod'
 // Zod would try eval first, which the server's content policy forbids.
 z.config({ jitless: true })
 
-const type = z.enum(['expense', 'income'])
+/** "moved" is money between the user's own accounts. It is in no total. */
+const type = z.enum(['expense', 'income', 'moved'])
 const category = z.object({ id: z.string(), name: z.string(), type, emoji: z.string() })
 const transaction = z.object({
   id: z.string(),
@@ -11,13 +12,18 @@ const transaction = z.object({
   amount: z.number().int(),
   merchant: z.string(),
   date: z.string(),
+  /** Empty for moved money. */
   categoryId: z.string(),
   source: z.string(),
 })
 
 const draft = transaction.omit({ id: true }).extend({ doubtful: z.array(z.string()) })
 
+/** What one photo gave. */
+const reading = z.object({ drafts: z.array(draft), cut: z.boolean(), skipped: z.number().int() })
+
 export type Draft = z.infer<typeof draft>
+export type Reading = z.infer<typeof reading>
 export type TransactionType = z.infer<typeof type>
 export type Category = z.infer<typeof category>
 export type Transaction = z.infer<typeof transaction>
@@ -90,11 +96,30 @@ export const createTransaction = (body: Transaction) =>
     body: JSON.stringify(body),
   })
 
+/** An entry that waits to be saved. Rows with the same `photo` came from one picture. */
+export type NewEntry = Transaction & { photo: number; anyway: boolean }
+
+const match = z.object({
+  /** The new entry. */
+  id: z.string(),
+  /** True when the place fits too, not only the amount. */
+  same: z.boolean(),
+  /** What it looks like: saved before, or on an earlier picture. */
+  with: transaction,
+  saved: z.boolean(),
+})
+export type Match = z.infer<typeof match>
+
+export const findMatches = (entries: Omit<NewEntry, 'anyway'>[]) => request('/transactions/matches', z.array(match), post({ entries }))
+
+/** Saves all of them or none. Refuses with 409 when one is already there. */
+export const createTransactions = (entries: NewEntry[]) => request('/transactions/batch', z.object({ saved: z.number() }), post({ entries }))
+
 /** The name only matters to the fake reader, which answers by it. */
 export function extractPhoto(photo: Blob, name: string, signal?: AbortSignal) {
   const form = new FormData()
   form.append('photo', photo, name)
-  return request('/extractions', draft, { method: 'POST', body: form, signal })
+  return request('/extractions', reading, { method: 'POST', body: form, signal })
 }
 
 const user = z.object({ id: z.string(), email: z.string() })

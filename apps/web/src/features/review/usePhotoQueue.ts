@@ -1,12 +1,30 @@
 import { createContext, useContext, useEffect, useRef } from 'react'
-import type { Draft, Transaction } from '../../lib/api'
-import type { FormValues } from '../transactions/TransactionForm'
+import type { Transaction } from '../../lib/api'
+import type { EntryValues } from '../transactions/entry'
+
+/** One entry that waits to be checked. Its id is the one it is saved with. */
+export type Row = {
+  id: string
+  values: EntryValues
+  /** Field names the reader was not sure about. */
+  doubtful: string[]
+  /** What the user decided, over what Snapkas would do. */
+  choice?: 'save' | 'leave'
+}
 
 /** preview is an object URL of the photo, empty where the browser has none. */
 export type Card = { id: string; name: string; preview: string } & (
   | { status: 'reading' }
-  | { status: 'ready'; draft: Draft }
-  | { status: 'failed'; reason: string }
+  | {
+      status: 'ready'
+      rows: Row[]
+      /** A row at the edge of the picture was left out. */
+      cut: boolean
+      /** Rows the reader could not make sense of. */
+      skipped: number
+    }
+  /** Nothing could be read. There is one empty row to type it in. */
+  | { status: 'failed'; reason: string; rows: Row[] }
 )
 
 export type PhotoQueue = {
@@ -16,12 +34,15 @@ export type PhotoQueue = {
   retry: (id: string) => void
   /** Also stops the upload of a card that is still being read. */
   remove: (id: string) => void
-  /** Confirmed since photos were last added, to say what was filed. */
+  changeRow: (id: string, change: Partial<Omit<Row, 'id'>>) => void
+  /** Saved since photos were last added, to say what was filed. */
   saved: Transaction[]
-  confirmed: (id: string, transaction: Transaction) => void
-  /** Corrections typed on a card, kept while another screen is open. */
-  edits: (id: string) => FormValues | undefined
-  keepEdits: (id: string, values: FormValues) => void
+  /** How many rows were left out because they were in Snapkas already. */
+  known: number
+  /** Takes out the rows that are saved, known already or left out. */
+  finished: (saved: Transaction[], known: string[], left: string[]) => void
+  /** Forgets every card. */
+  clear: () => void
 }
 
 export const PhotoQueueContext = createContext<PhotoQueue | null>(null)
