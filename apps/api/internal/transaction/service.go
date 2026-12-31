@@ -29,10 +29,10 @@ var (
 // Store keeps transactions, always per user.
 type Store interface {
 	Create(ctx context.Context, userID string, t domain.Transaction) error
-	Near(ctx context.Context, userID string, near NearRange) ([]domain.Transaction, error)
+	Near(ctx context.Context, userID string, near NearRange) ([]Saved, error)
 	// CreateAll saves every entry or none. refuse sees what Near finds, while no
 	// other request of the user can save.
-	CreateAll(ctx context.Context, userID string, entries []domain.Transaction, near NearRange, refuse func(saved []domain.Transaction) error) error
+	CreateAll(ctx context.Context, userID string, entries []domain.Transaction, near NearRange, refuse func(saved []Saved) error) error
 	List(ctx context.Context, userID string, f domain.Filter, page int) (domain.Page, error)
 	Stats(ctx context.Context, userID string, from, to time.Time) (domain.Stats, error)
 	Update(ctx context.Context, userID string, t domain.Transaction) error

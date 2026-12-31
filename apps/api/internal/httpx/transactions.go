@@ -11,6 +11,7 @@ import (
 	"snapkas/api/internal/auth"
 	"snapkas/api/internal/domain"
 	"snapkas/api/internal/goal"
+	"snapkas/api/internal/repeat"
 	"snapkas/api/internal/transaction"
 )
 
@@ -115,15 +116,15 @@ type errorBody struct {
 func respond(w http.ResponseWriter, status int, body any, err error) {
 	var duplicate *transaction.DuplicateError
 	switch {
-	case errors.As(err, &duplicate):
+	case errors.As(err, &duplicate), errors.Is(err, repeat.ErrAnswered):
 		writeJSON(w, http.StatusConflict, errorBody{err.Error()})
-	case errors.Is(err, transaction.ErrInvalid), errors.Is(err, goal.ErrInvalid), errors.Is(err, auth.ErrWeakPassword):
+	case errors.Is(err, transaction.ErrInvalid), errors.Is(err, goal.ErrInvalid), errors.Is(err, repeat.ErrInvalid), errors.Is(err, auth.ErrWeakPassword):
 		writeJSON(w, http.StatusBadRequest, errorBody{err.Error()})
 	case errors.Is(err, auth.ErrNoSession), errors.Is(err, auth.ErrCredentials):
 		writeJSON(w, http.StatusUnauthorized, errorBody{err.Error()})
 	case errors.Is(err, auth.ErrSignUpClosed):
 		writeJSON(w, http.StatusForbidden, errorBody{err.Error()})
-	case errors.Is(err, transaction.ErrNotFound), errors.Is(err, goal.ErrNotFound):
+	case errors.Is(err, transaction.ErrNotFound), errors.Is(err, goal.ErrNotFound), errors.Is(err, repeat.ErrNotFound):
 		writeJSON(w, http.StatusNotFound, errorBody{err.Error()})
 	case errors.Is(err, auth.ErrTooMany):
 		writeJSON(w, http.StatusTooManyRequests, errorBody{err.Error()})

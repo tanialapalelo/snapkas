@@ -19,6 +19,7 @@ import (
 	"snapkas/api/internal/goal"
 	"snapkas/api/internal/httpx"
 	"snapkas/api/internal/reader"
+	"snapkas/api/internal/repeat"
 	"snapkas/api/internal/transaction"
 	"snapkas/api/migrations"
 
@@ -109,6 +110,7 @@ func routes(cfg config.Config, pool *pgxpool.Pool) (http.Handler, error) {
 	service := transaction.NewService(transaction.NewRepository(pool))
 	httpx.RegisterTransactions(mux, guard, service)
 	httpx.RegisterGoals(mux, guard, goal.NewService(goal.NewRepository(pool)))
+	httpx.RegisterRepeats(mux, guard, repeat.NewService(repeat.NewRepository(pool)))
 	budget := httpx.NewBudget()
 	httpx.RegisterExtractions(mux, model, guard, service, budget)
 	httpx.RegisterReports(mux, model, guard, service, budget)

@@ -55,3 +55,38 @@ func Recall(known []domain.Place, name string, way domain.Type) (domain.Place, b
 func branch(long, short string) bool {
 	return strings.HasPrefix(long, short+" ") && strings.Count(short, " ") >= shortestPrefix-1
 }
+
+// shortestName is how long a name must be to count when it is part of another,
+// as "Grab" is of "GrabFood".
+const shortestName = 4
+
+// Alike is true when most words of the shorter name are in the longer one, or
+// one name holds the other. "KOPI SENJA TEBET" is alike "Kopi Senja", while
+// "Kopi Tuku" is not.
+func Alike(a, b string) bool {
+	first, second := Words(a), Words(b)
+	if len(first) == 0 || len(second) == 0 {
+		return false
+	}
+	short, long := strings.Join(first, ""), strings.Join(second, "")
+	if len(short) > len(long) {
+		short, long = long, short
+	}
+	if len(short) >= shortestName && strings.Contains(long, short) {
+		return true
+	}
+	if len(first) > len(second) {
+		first, second = second, first
+	}
+	in := map[string]bool{}
+	for _, w := range second {
+		in[w] = true
+	}
+	shared := 0
+	for _, w := range first {
+		if in[w] {
+			shared++
+		}
+	}
+	return shared*2 > len(first)
+}

@@ -59,7 +59,7 @@ func (s *Service) CreateAll(ctx context.Context, userID string, entries []New) e
 	if err != nil {
 		return err
 	}
-	return s.store.CreateAll(ctx, userID, list, near, func(saved []domain.Transaction) error {
+	return s.store.CreateAll(ctx, userID, list, near, func(saved []Saved) error {
 		duplicates := slices.DeleteFunc(match(entries, saved), func(m Match) bool {
 			return !m.Same || slices.ContainsFunc(entries, func(e New) bool { return e.ID == m.ID && (e.Anyway || e.Leave) })
 		})
@@ -102,6 +102,6 @@ func nearRange(entries []New) (NearRange, error) {
 		}
 		near.Amounts = append(near.Amounts, int64(e.Amount))
 	}
-	near.From, near.To = near.From.AddDate(0, 0, -1), near.To.AddDate(0, 0, 1)
+	near.From, near.To = near.From.AddDate(0, 0, -dueDays), near.To.AddDate(0, 0, dueDays)
 	return near, nil
 }
