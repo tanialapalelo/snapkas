@@ -31,6 +31,10 @@ The first `make e2e` needs a browser: `pnpm --dir apps/web exec playwright insta
 
 Sign up on the laptop first. Then run the command above with `WEB_FLAGS=--host` added after `make dev`, and open the "Network" address it prints on your phone. It is plain HTTP, so anyone on that network could read your password: do this only at home.
 
+## Putting it online
+
+`docs/deploy.md`: one container plus Postgres, with an API key instead of the `claude` CLI.
+
 ## Docs
 
 Spec: `issues/prd-v1.md` · Quality bar: `docs/standards.md` · Factory: `docs/factory.md`
