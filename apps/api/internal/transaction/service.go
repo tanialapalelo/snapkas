@@ -40,6 +40,10 @@ type Store interface {
 	Categories(ctx context.Context, userID string) ([]domain.Category, error)
 	Places(ctx context.Context, userID string) ([]domain.Place, error)
 	Habits(ctx context.Context, userID string, since time.Time) (domain.Habits, error)
+	// Weeks totals each category of spending from monday to today, and in the
+	// same days of the normalWeeks weeks before. The second number is how many
+	// of those weeks have entries at all.
+	Weeks(ctx context.Context, userID string, monday, today time.Time) ([]WeekTotal, int, error)
 }
 
 // NearRange picks the entries that new ones are compared with.

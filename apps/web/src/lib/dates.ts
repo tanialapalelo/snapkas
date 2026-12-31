@@ -23,6 +23,7 @@ export const daysInMonth = (month: string) => {
   return new Date(year, number, 0).getDate()
 }
 
+export const isLastDay = (date: string) => dayOfMonth(date) === daysInMonth(date.slice(0, 7))
 export const monthRange = (month: string) => ({ from: `${month}-01`, to: `${month}-${pad(daysInMonth(month))}` })
 export const dayOfMonth = (date: string) => Number(date.slice(8))
 /** Monday is 0. */

@@ -46,7 +46,6 @@ export function AppLayout() {
   return (
     <PhotoQueueProvider>
       <DropAnywhere />
-      <PickUpShared />
       <nav className={`tabbar ${aside}`} aria-label="Main">
         <div className="brand">
           <Wordmark />
@@ -61,6 +60,7 @@ export function AppLayout() {
         <Tab to="/me/report" icon={ChartColumn} label="Report" className="col-start-5" />
       </nav>
       <main className="with-sidebar">
+        <PickUpShared />
         <Outlet />
       </main>
       <Account className={`account ${aside}`} />

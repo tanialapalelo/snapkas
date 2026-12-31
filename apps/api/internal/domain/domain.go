@@ -23,6 +23,10 @@ type Category struct {
 	Name  string `json:"name"`
 	Type  Type   `json:"type"`
 	Emoji string `json:"emoji"`
+	// Limit is what it may cost in a month, 0 for none.
+	Limit Rupiah `json:"limit"`
+	// InUse means that entries or repeats have it, so it cannot be deleted.
+	InUse bool `json:"inUse"`
 }
 
 // Transaction is one confirmed movement of money. Date is a calendar date,
@@ -64,6 +68,8 @@ type Habits struct {
 	Often []Often `json:"often"`
 	// Sources are the wallets and banks the user names.
 	Sources []string `json:"sources"`
+	// Last is the date of the newest entry, or empty.
+	Last string `json:"last"`
 }
 
 // Repeat is an entry that comes back, such as rent.
@@ -141,6 +147,21 @@ type CategoryTotal struct {
 type Stats struct {
 	Days       []Day           `json:"days"`
 	Categories []CategoryTotal `json:"categories"`
+}
+
+// Week is this week next to the normal one.
+type Week struct {
+	Spent Rupiah `json:"spent"`
+	// Difference is the category that is furthest from a normal week up to the
+	// same day, or nil when there are too few weeks to know one.
+	Difference *WeekDifference `json:"difference"`
+}
+
+// WeekDifference is one category this week and in a normal one.
+type WeekDifference struct {
+	CategoryID string `json:"categoryId"`
+	Spent      Rupiah `json:"spent"`
+	Usual      Rupiah `json:"usual"`
 }
 
 // Goal is something being saved for.

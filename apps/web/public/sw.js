@@ -22,11 +22,14 @@ async function keep(request) {
       .filter((file) => file instanceof File && file.type.startsWith('image/'))
       .slice(0, MOST)
     const waiting = await caches.open(WAITING)
-    const now = Date.now()
+    // Any website can send a form here. The page that opens next decides whether
+    // it was the share menu, and vouches for this batch alone.
+    const batch = crypto.randomUUID()
+    for (const old of (await waiting.keys()).slice(0, -MOST)) await waiting.delete(old)
     await Promise.all(
-      pictures.map((file, i) => waiting.put(`/share/${now}-${i}`, new Response(file, { headers: { 'Content-Type': file.type, 'X-Name': encodeURIComponent(file.name) } }))),
+      pictures.map((file, i) => waiting.put(`/share/${batch}/${i}`, new Response(file, { headers: { 'Content-Type': file.type, 'X-Name': encodeURIComponent(file.name) } }))),
     )
-    return Response.redirect(pictures.length > 0 ? '/me/check' : '/me/add', 303)
+    return Response.redirect(pictures.length > 0 ? `/me/check?shared=${batch}` : '/me/add', 303)
   } catch {
     // No room on the phone, or not a form: there is nothing to check.
     return Response.redirect('/me/add', 303)

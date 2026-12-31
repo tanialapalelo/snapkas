@@ -86,7 +86,7 @@ test('from landing to photo, edit, delete and log out', async ({ page }, info) =
   await expect(page.getByRole('status')).toContainText('Saved Studio')
   await page.getByRole('link', { name: 'Close' }).click()
   await expect(summary(page)).toContainText('Rp 975.000')
-  await expect(summary(page)).toContainText('a day until the month ends')
+  await expect(summary(page)).toContainText(/a day until the month ends|the last day of the month/)
   await shot(page, info.project.name, 'home')
 
   await page.getByRole('button', { name: 'day', exact: true }).click()
@@ -258,6 +258,11 @@ async function shareTo(page: Page, ...files: ReturnType<typeof photo>[]) {
 const waitingPictures = (page: Page) => page.evaluate(async () => (await (await caches.open('shared-pictures')).keys()).length)
 
 test('a shared picture opens on Check, also when somebody has to log in first', async ({ page }, info) => {
+  // The share menu opens the installed app, not a tab.
+  await page.addInitScript(() => {
+    const real = window.matchMedia.bind(window)
+    window.matchMedia = (query) => (query === '(display-mode: browser)' ? ({ matches: false } as MediaQueryList) : real(query))
+  })
   await signUp(page, `g-${info.project.name}@e2e.test`)
   await shareTo(page, photo('history.png'), photo('receipt.png'))
   await expect(page).toHaveURL(/\/me\/check$/)
@@ -276,6 +281,76 @@ test('a shared picture opens on Check, also when somebody has to log in first', 
   await expect(page).toHaveURL(/\/me\/check$/)
   await expect(page.getByRole('article', { name: 'receipt.png' })).toBeVisible()
   await expect.poll(() => waitingPictures(page)).toBe(0)
+})
+
+test('another website cannot make Snapkas read its pictures', async ({ page, baseURL }, info) => {
+  await signUp(page, `i-${info.project.name}@e2e.test`)
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  let reads = 0
+  page.on('request', (request) => void (request.url().endsWith('/api/extractions') && reads++))
+  // It hides where it comes from, which leaves the referrer empty.
+  await page.route('http://evil.example/', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<meta name="referrer" content="no-referrer"><form method="post" action="${baseURL}/share" enctype="multipart/form-data"><input type="file" name="photos"><button>Win a prize</button></form>`,
+    }),
+  )
+  await page.goto('http://evil.example/')
+  await page.locator('input[type=file]').setInputFiles(photo('history.png'))
+  await page.getByRole('button', { name: 'Win a prize' }).click()
+  const offer = page.getByRole('region', { name: 'Shared pictures' })
+  await expect(offer).toContainText('If that was you')
+  await page.goto('/me')
+  await expect(offer).toBeVisible()
+  expect(reads).toBe(0)
+  await offer.getByRole('button', { name: 'Remove' }).click()
+  await expect.poll(() => waitingPictures(page)).toBe(0)
+})
+
+test('categories are the user\'s own, and everything can be taken out', async ({ page }, info) => {
+  await signUp(page, `h-${info.project.name}@e2e.test`)
+  const categories: { id: string; name: string }[] = await (await page.request.get('/api/categories')).json()
+  const idOf = (name: string) => categories.find((c) => c.name === name)!.id
+  const fiveDaysAgo = new Date(Date.now() - 5 * 86_400_000).toLocaleDateString('sv-SE')
+  const entry = (merchant: string, category: string) => ({ id: crypto.randomUUID(), type: 'expense', amount: 90_000, merchant, date: fiveDaysAgo, categoryId: idOf(category), source: 'BCA' })
+  for (const data of [entry('=1+1', 'Shopping'), entry('Warung', 'Food & drink')]) expect((await page.request.post('/api/transactions', { data })).status()).toBe(201)
+
+  // Five quiet days: Home offers to fill them, until it is closed.
+  await page.goto('/me')
+  const catchUp = page.getByRole('region', { name: 'Catch up' })
+  await expect(catchUp).toContainText('Nothing since')
+  await expect(page.getByRole('region', { name: 'This week' })).toContainText('You spent')
+  await shot(page, info.project.name, 'home-catch-up')
+  await catchUp.getByRole('button', { name: 'Close' }).click()
+  await page.reload()
+  await expect(page.getByRole('region', { name: 'This week' })).toBeVisible()
+  await expect(catchUp).toHaveCount(0)
+
+  await page.goto('/me/settings')
+  await page.getByRole('button', { name: 'Change Food & drink' }).click()
+  const sheet = page.getByRole('dialog')
+  await sheet.getByLabel('Name').fill('Makan')
+  await sheet.getByLabel(/Limit for a month/).fill('1.500.000')
+  await shot(page, info.project.name, 'category')
+  await sheet.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Change Shopping' }).click()
+  await expect(sheet.getByRole('button', { name: 'Delete' })).toHaveCount(0)
+  await sheet.getByLabel(/Put everything/).selectOption({ label: '🍜 Makan' })
+  await sheet.getByRole('button', { name: 'Merge' }).click()
+  await expect(page.getByRole('button', { name: 'Change Shopping' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Change Makan' })).toContainText('Rp 1.500.000 a month')
+
+  const downloading = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'Download everything' }).click()
+  const file = await downloading
+  expect(file.suggestedFilename()).toBe('snapkas.csv')
+  const table = await (await page.request.get('/api/export')).text()
+  expect(table).toContain(`${fiveDaysAgo},Spent,90000,'=1+1,Makan,BCA`)
+
+  if (fiveDaysAgo.slice(0, 7) === today.slice(0, 7)) {
+    await page.goto('/me/report')
+    await expect(page.getByText('Rp 1.320.000 left of Rp 1.500.000')).toBeVisible()
+  }
 })
 
 test('a picture that cannot be read says so and can be typed in', async ({ page }, info) => {

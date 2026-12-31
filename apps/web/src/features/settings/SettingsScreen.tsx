@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { LogOut } from 'lucide-react'
+import { Download, LogOut } from 'lucide-react'
 import { listCategories } from '../../lib/api'
 import { LoadFailed } from '../../ui/LoadFailed'
 import { Header } from '../../ui/Screen'
 import { useSession } from '../auth/useSession'
+import { CategoryList } from '../categories/CategoryList'
 import { RepeatList } from '../repeats/RepeatList'
 
 export function SettingsScreen() {
@@ -14,9 +15,24 @@ export function SettingsScreen() {
       <Header title="Settings" />
       <div className="columns">
         <div className="grid min-w-0 content-start gap-3">
-          {categories.data ? <RepeatList categories={categories.data} /> : categories.isError ? <LoadFailed onRetry={() => void categories.refetch()} /> : <p className="text-muted">Loading…</p>}
+          {categories.data ? (
+            <>
+              <CategoryList categories={categories.data} />
+              <RepeatList categories={categories.data} />
+            </>
+          ) : categories.isError ? <LoadFailed onRetry={() => void categories.refetch()} /> : <p className="text-muted">Loading…</p>}
         </div>
         <div className="grid min-w-0 content-start gap-3">
+          <section className="card grid gap-3" aria-label="Your data">
+            <div>
+              <h2 className="font-medium">Your data</h2>
+              <p className="text-[13px] text-[var(--text-secondary)]">Every entry and every goal deposit in one table. Open it in Google Sheets with File, Import.</p>
+            </div>
+            <a href="/api/export" download className="btn justify-self-start">
+              <Download aria-hidden size={16} />
+              Download everything
+            </a>
+          </section>
           <section className="card grid gap-2" id="share" aria-label="Share from your phone">
             <h2 className="font-medium">Share from your phone</h2>
             <p className="text-sm">

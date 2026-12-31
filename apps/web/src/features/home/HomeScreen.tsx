@@ -3,7 +3,7 @@ import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, CircleCheck, Tr
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { getStats, listCategories, listTransactions } from '../../lib/api'
-import { addMonths, dayLabel, dayOfMonth, daysInMonth, monthName, monthRange, monthTitle, today, weekday } from '../../lib/dates'
+import { addMonths, dayLabel, dayOfMonth, daysInMonth, isLastDay, monthName, monthRange, monthTitle, today, weekday } from '../../lib/dates'
 import { useMoney } from '../../lib/mask'
 import { CategoryIcon } from '../../ui/categoryIcon'
 import { LoadFailed } from '../../ui/LoadFailed'
@@ -15,6 +15,8 @@ import { Upcoming } from '../repeats/Upcoming'
 import { useUpcoming } from '../repeats/useRepeats'
 import { usePhotoQueue } from '../review/usePhotoQueue'
 import { TransactionList } from '../transactions/TransactionList'
+import { CatchUp } from './CatchUp'
+import { WeekCard } from './WeekCard'
 import { BarChart, type Series } from './BarChart'
 import { barsOf, overview, rangeOf, sum, type Overview, type Period } from './periods'
 
@@ -61,10 +63,11 @@ function DateStrip({ date, selected, incomeDays, onPick }: { date: string; selec
 function Advice({ view, goal }: { view: Overview; goal?: string }) {
   const { money } = useMoney()
   const { advice } = view
+  const lastDay = isLastDay(today())
   if (advice.kind === 'daily') {
     return advice.amount > 0 ? (
       <>
-        Spend up to <b className="amount">{money(advice.amount)}</b> a day until the month ends{goal ? ` to keep ${goal} on time` : ''}.
+        Spend up to <b className="amount">{money(advice.amount)}</b> {lastDay ? 'today, the last day of the month' : 'a day until the month ends'}{goal ? ` to keep ${goal} on time` : ''}.
       </>
     ) : (
       <>{goal ? `Nothing is left to spend if you want to keep ${goal} on time.` : "This month's room is used up. Try to spend nothing more."}</>
@@ -178,6 +181,7 @@ export function HomeScreen() {
         </Link>
       )}
 
+      <CatchUp />
       {upcoming.data && <Upcoming upcoming={upcoming.data} />}
 
       <div className="columns columns-3">
@@ -287,6 +291,7 @@ export function HomeScreen() {
               </span>
             </Link>
           )}
+          {period === 'month' && date.slice(0, 7) === now.slice(0, 7) && <WeekCard categories={categories.data} daily={view.advice.kind === 'daily' ? view.advice.amount : undefined} />}
           <section className="card">
             <div className="card-h">
               <h2>Top categories</h2>
@@ -297,7 +302,7 @@ export function HomeScreen() {
               {categoryTotals.slice(0, 4).map(({ categoryId, amount }, i) => (
                 <li key={categoryId} className="grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-sm">
                   <span className="badge-icon row-span-2 !size-8">
-                    <CategoryIcon name={categoryOf.get(categoryId)?.name} />
+                    <CategoryIcon emoji={categoryOf.get(categoryId)?.emoji} />
                   </span>
                   <span className="truncate">
                     {categoryOf.get(categoryId)?.name} <span className="text-xs text-muted">{Math.round((amount / spentInCategories) * 100)}%</span>
