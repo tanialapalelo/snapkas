@@ -9,6 +9,9 @@ Snap a receipt or a payment screenshot, check what Claude read, save, done.
 - **One line is enough.** Type `kopi 25rb gopay`, `bensin 35.000 kemarin` or `gaji 9,25jt` and press Enter. It is read by fixed rules on your device, so it is instant and free. What the rules do not cover is asked, never guessed.
 - **It remembers you.** A place keeps the last category you gave it, also over what Claude suggests. The five things you record most are buttons: one tap fills them in, a second one saves, and Undo waits ten seconds.
 - **What comes back asks you.** Rent, internet or a salary can repeat every week, month or year. On the day it waits on Home: "Internet Rp 350.000. Paid?" Nothing is saved before you say yes. After three similar months Snapkas asks once whether something repeats. What is still to be paid is kept out of "Left to spend".
+- **Two minutes a week.** After more than three days without an entry, Home offers to fill the gap from a screenshot. "This week" gives three facts: what you spent, the category furthest from your normal week, and what is left for each day. Both are worked out by code, not by Claude.
+- **Your own categories.** Name them, give them an emoji, an order and a limit for the month. The Report shows how much of a limit is used, and nothing warns you. One that has entries can be merged, never deleted.
+- **Your data is yours.** "Download everything" in Settings gives one CSV with every entry and every goal deposit, for Google Sheets.
 - **Share to Snapkas.** Installed on an Android phone, Snapkas is in the share menu of your screenshots, ten at a time. This needs a small service worker that handles the shared pictures and nothing else: no page and no entry is stored on the phone. An iPhone does not offer this; choose the picture or paste it.
 - **Money you only move.** Top-ups, cash from an ATM and transfers between your own accounts are "Moved". They stay visible and count in no total.
 
