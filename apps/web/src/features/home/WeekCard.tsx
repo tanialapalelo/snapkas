@@ -11,7 +11,8 @@ export function WeekCard({ categories, daily }: { categories: Category[]; daily?
   if (!week.data) return null
   const { spent, difference } = week.data
   const category = categories.find((c) => c.id === difference?.categoryId)
-  const apart = difference ? difference.spent - difference.usual : 0
+  // An average is no exact number, and a week without an entry says nothing yet.
+  const apart = difference && spent > 0 ? Math.round((difference.spent - difference.usual) / 1000) * 1000 : 0
 
   return (
     <section aria-label="This week" className="card grid gap-2">
@@ -20,7 +21,7 @@ export function WeekCard({ categories, daily }: { categories: Category[]; daily?
         <li>
           You spent <b className="amount">{money(spent)}</b>.
         </li>
-        {difference && category && (
+        {apart !== 0 && category && (
           <li>
             {category.name}: <b className="amount">{money(Math.abs(apart))}</b> {apart > 0 ? 'more' : 'less'} than in a normal week by now.
           </li>

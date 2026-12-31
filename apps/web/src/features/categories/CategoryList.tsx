@@ -24,7 +24,7 @@ export function CategoryList({ categories }: { categories: Category[] }) {
   }
 
   return (
-    <section className="card grid gap-3" aria-label="Categories">
+    <section className="card grid grid-cols-[minmax(0,1fr)] gap-3" aria-label="Categories">
       <h2 className="font-medium">Categories</h2>
       {groups.map(({ type, title }) => {
         const list = categories.filter((c) => c.type === type)
@@ -36,8 +36,10 @@ export function CategoryList({ categories }: { categories: Category[] }) {
                 <li key={c.id} className="flex items-center gap-2 py-1">
                   <button type="button" className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 text-left" aria-label={`Change ${c.name}`} onClick={() => setForm({ type, category: c })}>
                     <CategoryIcon emoji={c.emoji} />
-                    <span className="min-w-0 flex-1 truncate">{c.name}</span>
-                    {c.limit > 0 && <span className="amount flex-none text-[13px] text-[var(--text-secondary)]">{money(c.limit)} a month</span>}
+                    <span className="grid min-w-0 flex-1">
+                      <span className="truncate">{c.name}</span>
+                      {c.limit > 0 && <span className="amount text-[13px] text-[var(--text-secondary)]">{money(c.limit)} a month</span>}
+                    </span>
                   </button>
                   <button type="button" className="iconbtn" aria-label={`Move ${c.name} up`} disabled={i === 0 || order.isPending} onClick={() => move(list, i, -1)}>
                     <ArrowUp aria-hidden size={16} />
