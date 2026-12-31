@@ -1,0 +1,37 @@
+{
+  "name": "Snapkas",
+  "short_name": "Snapkas",
+  "description": "Snap a receipt, check it, done.",
+  "id": "/me",
+  "start_url": "/me",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F5F5F3",
+  "theme_color": "#F5F5F3",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Scan a receipt",
+      "url": "/me/add"
+    }
+  ]
+}

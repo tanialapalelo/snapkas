@@ -27,6 +27,9 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@fontsource-variable/archivo':
+        specifier: ^6.0.2
+        version: 6.0.2
       '@playwright/test':
         specifier: ^1.66.1
         version: 1.66.1
@@ -98,6 +101,9 @@ packages:
     peerDependenciesMeta:
       '@noble/hashes':
         optional: true
+
+  '@fontsource-variable/archivo@6.0.2':
+    resolution: {integrity: sha512-9ymd9HLT2cNlayqv0/VfrdcAm943BlGDPW+q3HAcTBGJBHjN0GckrPo26cmkagYN80E7ltbel0FI0KQsQaoUpA==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -1168,6 +1174,8 @@ snapshots:
   '@babel/runtime@7.29.20': {}
 
   '@exodus/bytes@1.16.0': {}
+
+  '@fontsource-variable/archivo@6.0.2': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:

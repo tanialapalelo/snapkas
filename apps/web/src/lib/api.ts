@@ -1,5 +1,8 @@
 import { z } from 'zod'
 
+// Zod would try eval first, which the server's content policy forbids.
+z.config({ jitless: true })
+
 const type = z.enum(['expense', 'income'])
 const category = z.object({ id: z.string(), name: z.string(), type, emoji: z.string() })
 const transaction = z.object({
