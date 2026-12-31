@@ -9,6 +9,7 @@ import (
 	"strconv"
 
 	"snapkas/api/internal/auth"
+	"snapkas/api/internal/category"
 	"snapkas/api/internal/domain"
 	"snapkas/api/internal/goal"
 	"snapkas/api/internal/repeat"
@@ -33,6 +34,7 @@ type Transactions interface {
 	Places(ctx context.Context, userID string) ([]domain.Place, error)
 	Habits(ctx context.Context, userID string) (domain.Habits, error)
 	Stats(ctx context.Context, userID, from, to string) (domain.Stats, error)
+	Week(ctx context.Context, userID, today string) (domain.Week, error)
 }
 
 // RegisterTransactions adds the transaction routes, all for the signed-in user.
@@ -48,6 +50,10 @@ func RegisterTransactions(mux *http.ServeMux, guard Guard, service Transactions)
 	mux.HandleFunc("GET /stats", guard(func(w http.ResponseWriter, r *http.Request, user auth.User) {
 		stats, err := service.Stats(r.Context(), user.ID, r.URL.Query().Get("from"), r.URL.Query().Get("to"))
 		respond(w, http.StatusOK, stats, err)
+	}))
+	mux.HandleFunc("GET /week", guard(func(w http.ResponseWriter, r *http.Request, user auth.User) {
+		week, err := service.Week(r.Context(), user.ID, r.URL.Query().Get("today"))
+		respond(w, http.StatusOK, week, err)
 	}))
 	mux.HandleFunc("GET /transactions", guard(func(w http.ResponseWriter, r *http.Request, user auth.User) {
 		page := 1
@@ -116,15 +122,15 @@ type errorBody struct {
 func respond(w http.ResponseWriter, status int, body any, err error) {
 	var duplicate *transaction.DuplicateError
 	switch {
-	case errors.As(err, &duplicate), errors.Is(err, repeat.ErrAnswered):
+	case errors.As(err, &duplicate), errors.Is(err, repeat.ErrAnswered), errors.Is(err, category.ErrInUse):
 		writeJSON(w, http.StatusConflict, errorBody{err.Error()})
-	case errors.Is(err, transaction.ErrInvalid), errors.Is(err, goal.ErrInvalid), errors.Is(err, repeat.ErrInvalid), errors.Is(err, auth.ErrWeakPassword):
+	case errors.Is(err, transaction.ErrInvalid), errors.Is(err, goal.ErrInvalid), errors.Is(err, repeat.ErrInvalid), errors.Is(err, category.ErrInvalid), errors.Is(err, auth.ErrWeakPassword):
 		writeJSON(w, http.StatusBadRequest, errorBody{err.Error()})
 	case errors.Is(err, auth.ErrNoSession), errors.Is(err, auth.ErrCredentials):
 		writeJSON(w, http.StatusUnauthorized, errorBody{err.Error()})
 	case errors.Is(err, auth.ErrSignUpClosed):
 		writeJSON(w, http.StatusForbidden, errorBody{err.Error()})
-	case errors.Is(err, transaction.ErrNotFound), errors.Is(err, goal.ErrNotFound), errors.Is(err, repeat.ErrNotFound):
+	case errors.Is(err, transaction.ErrNotFound), errors.Is(err, goal.ErrNotFound), errors.Is(err, repeat.ErrNotFound), errors.Is(err, category.ErrNotFound):
 		writeJSON(w, http.StatusNotFound, errorBody{err.Error()})
 	case errors.Is(err, auth.ErrTooMany):
 		writeJSON(w, http.StatusTooManyRequests, errorBody{err.Error()})

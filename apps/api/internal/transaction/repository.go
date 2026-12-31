@@ -146,7 +146,11 @@ func (r *Repository) Habits(ctx context.Context, userID string, since time.Time)
 	if err != nil {
 		return domain.Habits{}, fmt.Errorf("read sources: %w", err)
 	}
-	return domain.Habits{Places: places, Often: often, Sources: sources}, nil
+	var last string
+	if err := r.pool.QueryRow(ctx, `SELECT COALESCE(max(date)::text, '') FROM transactions WHERE user_id = $1`, userID).Scan(&last); err != nil {
+		return domain.Habits{}, fmt.Errorf("query the last entry: %w", err)
+	}
+	return domain.Habits{Places: places, Often: often, Sources: sources, Last: last}, nil
 }
 
 // CreateAll implements Store.
@@ -339,11 +343,13 @@ func isUnknownCategory(err error) bool {
 	return errors.As(err, &pgErr) && pgErr.Code == foreignKeyViolation
 }
 
-// Categories returns the user's categories, in a stable order.
+// Categories returns the user's categories in the user's order, spending first.
 func (r *Repository) Categories(ctx context.Context, userID string) ([]domain.Category, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT id::text, name, type, emoji FROM categories
-		WHERE user_id = $1 ORDER BY type, name`, userID)
+		SELECT c.id::text, c.name, c.type, c.emoji, COALESCE(c.month_limit, 0),
+			EXISTS (SELECT 1 FROM transactions t WHERE t.category_id = c.id) OR EXISTS (SELECT 1 FROM repeats p WHERE p.category_id = c.id)
+		FROM categories c
+		WHERE c.user_id = $1 ORDER BY c.type, c.position, c.name`, userID)
 	if err != nil {
 		return nil, fmt.Errorf("query categories: %w", err)
 	}

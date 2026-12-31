@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"snapkas/api/internal/auth"
+	"snapkas/api/internal/category"
+	"snapkas/api/internal/export"
 	"snapkas/api/internal/extraction"
 	"snapkas/api/internal/repeat"
 	"snapkas/api/internal/testdb"
@@ -22,6 +24,8 @@ func TestTransactionRoutes(t *testing.T) {
 	RegisterAuth(mux, accounts, true)
 	service := transaction.NewService(transaction.NewRepository(pool))
 	RegisterTransactions(mux, NewGuard(accounts), service)
+	RegisterCategories(mux, NewGuard(accounts), category.NewService(category.NewRepository(pool)))
+	RegisterExport(mux, NewGuard(accounts), export.NewRepository(pool))
 	RegisterRepeats(mux, NewGuard(accounts), repeat.NewService(repeat.NewRepository(pool)))
 	RegisterReports(mux, extraction.Fake{}, NewGuard(accounts), service, NewBudget())
 	_, token, err := accounts.SignUp(context.Background(), "a@example.com", "a long enough password")
@@ -36,10 +40,15 @@ func TestTransactionRoutes(t *testing.T) {
 	}{
 		{"empty month is an array", "GET", "/transactions?from=2026-12-01&to=2026-12-31", "", 200, `"transactions":[]`},
 		{"stats of an empty month", "GET", "/stats?from=2026-12-01&to=2026-12-31", "", 200, `{"days":[],"categories":[]}`},
-		{"habits of a new account", "GET", "/habits", "", 200, `{"places":[],"often":[],"sources":[]}`},
+		{"habits of a new account", "GET", "/habits", "", 200, `{"places":[],"often":[],"sources":[],"last":""}`},
 		{"nothing repeats", "GET", "/repeats?today=2026-12-31", "", 200, `{"repeats":[],"due":[],"toPay":0,"suggestion":null}`},
 		{"repeats of no day", "GET", "/repeats", "", 400, "YYYY-MM-DD"},
 		{"answer for no repeat", "POST", "/repeats/00000000-0000-4000-8000-00000000000f/answers", `{"day":"2026-12-31"}`, 404, "not found"},
+		{"a week of a new account", "GET", "/week?today=2026-12-31", "", 200, `{"spent":0,"difference":null}`},
+		{"a week of no day", "GET", "/week", "", 400, "YYYY-MM-DD"},
+		{"download nothing yet", "GET", "/export", "", 200, "Date,Type,Amount,Place,Category,Paid with"},
+		{"a category without an emoji", "PUT", "/categories/00000000-0000-4000-8000-00000000000a", `{"name":"Health","type":"expense"}`, 400, "emoji"},
+		{"merge what is not there", "POST", "/categories/00000000-0000-4000-8000-00000000000a/merge", `{"into":"00000000-0000-4000-8000-00000000000b"}`, 404, "not found"},
 		{"no range", "GET", "/transactions", "", 400, "from"},
 		{"range too long", "GET", "/stats?from=2025-01-01&to=2026-12-31", "", 400, "366"},
 		{"unknown type", "GET", "/transactions?from=2026-12-01&to=2026-12-31&type=x", "", 400, "type"},
@@ -73,9 +82,11 @@ func TestRoutesNeedASession(t *testing.T) {
 	RegisterExtractions(mux, nil, NewGuard(accounts), nil, NewBudget())
 	RegisterGoals(mux, NewGuard(accounts), nil)
 	RegisterRepeats(mux, NewGuard(accounts), nil)
+	RegisterCategories(mux, NewGuard(accounts), nil)
+	RegisterExport(mux, NewGuard(accounts), nil)
 	RegisterReports(mux, nil, NewGuard(accounts), nil, NewBudget())
 
-	for _, route := range []string{"GET /me", "GET /categories", "GET /habits", "GET /transactions", "GET /stats", "POST /transactions", "PUT /transactions/x", "DELETE /transactions/x", "POST /transactions/batch", "POST /transactions/matches", "POST /extractions", "POST /report-summary", "GET /goals", "PUT /goals/x", "DELETE /goals/x", "POST /goals/x/deposits", "DELETE /goals/x/deposits/y", "GET /repeats", "PUT /repeats/x", "DELETE /repeats/x", "POST /repeats/x/answers", "POST /repeats/declined"} {
+	for _, route := range []string{"GET /me", "GET /categories", "GET /habits", "GET /transactions", "GET /stats", "POST /transactions", "PUT /transactions/x", "DELETE /transactions/x", "POST /transactions/batch", "POST /transactions/matches", "POST /extractions", "POST /report-summary", "GET /goals", "PUT /goals/x", "DELETE /goals/x", "POST /goals/x/deposits", "DELETE /goals/x/deposits/y", "GET /repeats", "PUT /repeats/x", "DELETE /repeats/x", "POST /repeats/x/answers", "POST /repeats/declined", "GET /week", "GET /export", "PUT /categories/x", "DELETE /categories/x", "POST /categories/order", "POST /categories/x/merge"} {
 		method, path, _ := strings.Cut(route, " ")
 		for _, token := range []string{"", "made-up"} {
 			req := httptest.NewRequest(method, path, nil)
