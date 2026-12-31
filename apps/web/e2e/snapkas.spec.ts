@@ -77,8 +77,7 @@ test('from landing to photo, edit, delete and log out', async ({ page }, info) =
   await expect(summary(page)).toContainText('−Rp 25.000')
 
   await page.getByRole('link', { name: 'Scan a receipt or screenshot' }).click()
-  // A wide screen shows the form beside the photos already.
-  if (info.project.name === 'phone') await page.getByRole('button', { name: 'Type it instead' }).click()
+  await page.getByRole('button', { name: 'All fields' }).click()
   await page.getByRole('button', { name: 'In', exact: true }).click()
   await page.getByRole('textbox', { name: 'Amount' }).fill('1.000.000')
   await page.getByRole('textbox', { name: 'From' }).fill('Studio')
@@ -146,6 +145,38 @@ test('from landing to photo, edit, delete and log out', async ({ page }, info) =
   await page.getByRole('button', { name: 'Log out' }).click()
   await page.goto('/me/activity')
   await expect(page).toHaveURL(/\/login$/)
+})
+
+test('a coffee is typed in one line, comes back as a button, and can be taken back', async ({ page }, info) => {
+  await signUp(page, `e-${info.project.name}@e2e.test`)
+  await page.goto('/me/add')
+  const line = page.getByLabel('Type it in one line')
+  await expect(line).toBeFocused()
+
+  // The first time Snapkas asks for the category, by keyboard: Enter goes to it.
+  await page.keyboard.type('kopi senja 25rb gopay')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Bills' })).toBeFocused()
+  await page.getByRole('button', { name: 'Food & drink' }).click()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('status')).toContainText('Saved Kopi senja')
+
+  // From then on it knows.
+  await page.keyboard.type('kopi senja 25rb kemarin')
+  await expect(page.getByLabel('What Snapkas understood')).toContainText('Food & drink')
+  await shot(page, info.project.name, 'add-line')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('status')).toContainText('yesterday')
+
+  // Two taps for the usual coffee, and one to take it back.
+  await page.getByRole('region', { name: 'Again' }).getByRole('button', { name: /Kopi senja/ }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByRole('status')).toContainText('today')
+  const listed = async () => (await (await page.request.get(`/api/transactions?from=${yesterday}&to=${today}`)).json()).transactions.length
+  expect(await listed()).toBe(3)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByRole('status')).toHaveCount(0)
+  expect(await listed()).toBe(2)
 })
 
 test('a history with nine rows is saved in three taps, and only once', async ({ page }, info) => {

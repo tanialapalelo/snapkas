@@ -16,6 +16,11 @@ describe('the lines from daily use', () => {
     ['top up gopay 200rb', { type: 'moved', amount: 200_000, merchant: 'Top up gopay', source: '' }],
     ['tarik tunai 300rb', { type: 'moved', amount: 300_000 }],
     ['+75rb raka', { type: 'income', amount: 75_000, merchant: 'Raka' }],
+    ['top up mobile legends 50rb', { type: 'expense', merchant: 'Top up mobile legends' }],
+    ['dana darurat 500rb', { merchant: 'Dana darurat', source: '' }],
+    ['makan pakai ovo di mall 80rb', { merchant: 'Makan di mall', source: 'OVO' }],
+    ['ojek pasar minggu 20rb', { merchant: 'Ojek pasar minggu', date: '' }],
+    ['kopi, 25rb, gopay', { merchant: 'Kopi', amount: 25_000, source: 'GoPay' }],
     ['belanja 120rb blu', { merchant: 'Belanja', source: 'Blu' }],
   ])('%s', (text, want) => expect(read(text)).toMatchObject({ amounts: [], badDate: '', ...want }))
 })

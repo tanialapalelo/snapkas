@@ -27,13 +27,13 @@ const SURELY_RUPIAH = 1000
 const units: Record<string, number> = { rb: 1000, ribu: 1000, k: 1000, jt: 1_000_000, juta: 1_000_000 }
 
 const days = [
-  ['senin', 'monday', 'mon'],
-  ['selasa', 'tuesday', 'tue'],
-  ['rabu', 'wednesday', 'wed'],
-  ['kamis', 'thursday', 'thu'],
-  ['jumat', "jum'at", 'friday', 'fri'],
-  ['sabtu', 'saturday', 'sat'],
-  ['minggu', 'ahad', 'sunday', 'sun'],
+  ['senin', 'monday'],
+  ['selasa', 'tuesday'],
+  ['rabu', 'wednesday'],
+  ['kamis', 'thursday'],
+  ['jumat', "jum'at", 'friday'],
+  ['sabtu', 'saturday'],
+  ['minggu', 'ahad', 'sunday'],
 ]
 const months = [
   ['jan', 'januari', 'january'],
@@ -70,11 +70,15 @@ const wallets: Record<string, string> = {
   tunai: 'Cash',
 }
 
+/** Words that say a wallet follows. */
+const paidWith = new Set(['pakai', 'pake', 'via', 'with', 'by', 'dari', 'from'])
 /** Words that lead to a wallet or a date and mean nothing once it is taken out. */
 const connectors = new Set(['pakai', 'pake', 'via', 'with', 'by', 'dari', 'from', 'ke', 'to', 'di', 'at', 'on', 'pada', 'tgl', 'tanggal', 'rp', 'rp.'])
 
 const incomeWords = /^(gaji|gajian|salary|bonus|refund|terima|received)$/
-const movedPhrases = /\b(top ?up|isi saldo|tarik tunai|tarikan atm|cash withdrawal)\b/i
+const movedPhrases = /\b(isi saldo|tarik tunai|tarikan atm|cash withdrawal)\b/i
+/** A top-up of a wallet moves money. A top-up of a game or a phone is spent. */
+const topUp = /\btop ?up\b/i
 
 /** "25.000", "9,25", "1.250.000,00" as a number, or null when it is written like none. */
 function readNumber(text: string): { value: number; grouped: boolean } | null {
@@ -158,7 +162,8 @@ function readDate(words: string[], at: number, now: string): Found | null {
   }
 
   const day = find(days, word)
-  if (day >= 0) {
+  // Pasar Minggu is a part of Jakarta.
+  if (day >= 0 && words[at - 1]?.toLowerCase() !== 'pasar') {
     const last = second === 'lalu' || second === 'kemarin'
     const back = (weekday(now) - day + 7) % 7
     return { date: addDays(now, -(last && back === 0 ? 7 : back)), words: last ? 2 : 1 }
@@ -169,7 +174,10 @@ function readDate(words: string[], at: number, now: string): Found | null {
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 export function parseLine(text: string, now: string, ownWallets: string[] = []): Line {
-  const words = text.trim().split(/\s+/).filter(Boolean)
+  const words = text
+    .split(/\s+/)
+    .map((word) => word.replace(/[,;]+$/, ''))
+    .filter(Boolean)
   const known = new Map([...ownWallets.map((name) => [name.toLowerCase(), name] as const), ...Object.entries(wallets)])
   const rest: string[] = []
   const numbers: (Amount & { at: number; text: string })[] = []
@@ -213,16 +221,18 @@ export function parseLine(text: string, now: string, ownWallets: string[] = []):
   for (const n of numbers) if (!candidates.includes(n)) rest[n.at] = n.text
 
   const line = rest.filter(Boolean)
-  if (movedPhrases.test(line.join(' '))) {
+  const name = line.join(' ')
+  if (movedPhrases.test(name) || (topUp.test(name) && line.some((word) => known.has(word.toLowerCase())))) {
     // The wallet is part of the name here: "Top up gopay".
-    return { type: 'moved', amount, amounts, merchant: capital(line.join(' ')), date, badDate, source: '' }
+    return { type: 'moved', amount, amounts, merchant: capital(name).slice(0, 100), date, badDate, source: '' }
   }
-  // The last wallet is what it was paid with, unless it is the whole name.
-  const at = line.findLastIndex((word) => known.has(word.toLowerCase()))
+  // A wallet counts at the end, or after "pakai" and the like. Elsewhere it is
+  // part of the name, as in "dana darurat". Alone it is the whole name.
+  const at = line.findLastIndex((word, i) => known.has(word.toLowerCase()) && (i === line.length - 1 || paidWith.has(line[i - 1]?.toLowerCase())))
   if (at >= 0 && line.length > 1) {
     source = known.get(line[at].toLowerCase())!
     line.splice(at, 1)
-    if (at > 0 && at === line.length && connectors.has(line[at - 1].toLowerCase())) line.splice(at - 1, 1)
+    if (at > 0 && connectors.has(line[at - 1].toLowerCase())) line.splice(at - 1, 1)
   }
   while (line.length > 0 && connectors.has(line.at(-1)!.toLowerCase())) line.pop()
   return { type, amount, amounts, merchant: capital(line.join(' ')).slice(0, 100), date, badDate, source }
