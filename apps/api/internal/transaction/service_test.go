@@ -35,6 +35,9 @@ func TestServiceCreate(t *testing.T) {
 		{"blank merchant", func(t *domain.Transaction) { t.Merchant = "  " }, false},
 		{"long merchant", func(t *domain.Transaction) { t.Merchant = strings.Repeat("a", 101) }, false},
 		{"impossible date", func(t *domain.Transaction) { t.Date = "2026-02-30" }, false},
+		{"slip in the year", func(t *domain.Transaction) { t.Date = "0206-12-01" }, false},
+		{"moved money", func(t *domain.Transaction) { t.Type, t.CategoryID = domain.Moved, "" }, true},
+		{"moved money with a category", func(t *domain.Transaction) { t.Type = domain.Moved }, false},
 		{"no category", func(t *domain.Transaction) { t.CategoryID = "" }, false},
 	}
 	for _, tc := range tests {

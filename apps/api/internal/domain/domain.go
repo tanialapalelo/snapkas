@@ -12,6 +12,9 @@ type Type string
 const (
 	Expense Type = "expense"
 	Income  Type = "income"
+	// Moved is money between the user's own accounts, such as a top-up. It is in
+	// no total.
+	Moved Type = "moved"
 )
 
 // Category groups transactions of one type.
@@ -25,11 +28,12 @@ type Category struct {
 // Transaction is one confirmed movement of money. Date is a calendar date,
 // YYYY-MM-DD, so no timezone can move it.
 type Transaction struct {
-	ID         string `json:"id"`
-	Type       Type   `json:"type"`
-	Amount     Rupiah `json:"amount"`
-	Merchant   string `json:"merchant"`
-	Date       string `json:"date"`
+	ID       string `json:"id"`
+	Type     Type   `json:"type"`
+	Amount   Rupiah `json:"amount"`
+	Merchant string `json:"merchant"`
+	Date     string `json:"date"`
+	// CategoryID is empty for moved money only.
 	CategoryID string `json:"categoryId"`
 	Source     string `json:"source"`
 }
@@ -43,7 +47,7 @@ type Filter struct {
 	CategoryID string
 }
 
-// Amounts is money out and money in.
+// Amounts is money out and money in. Moved money is in neither.
 type Amounts struct {
 	Spent  Rupiah `json:"spent"`
 	Income Rupiah `json:"income"`

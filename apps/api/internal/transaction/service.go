@@ -29,11 +29,21 @@ var (
 // Store keeps transactions, always per user.
 type Store interface {
 	Create(ctx context.Context, userID string, t domain.Transaction) error
+	Near(ctx context.Context, userID string, near NearRange) ([]domain.Transaction, error)
+	// CreateAll saves every entry or none. refuse sees what Near finds, while no
+	// other request of the user can save.
+	CreateAll(ctx context.Context, userID string, entries []domain.Transaction, near NearRange, refuse func(saved []domain.Transaction) error) error
 	List(ctx context.Context, userID string, f domain.Filter, page int) (domain.Page, error)
 	Stats(ctx context.Context, userID string, from, to time.Time) (domain.Stats, error)
 	Update(ctx context.Context, userID string, t domain.Transaction) error
 	Delete(ctx context.Context, userID, id string) error
 	Categories(ctx context.Context, userID string) ([]domain.Category, error)
+}
+
+// NearRange picks the entries that new ones are compared with.
+type NearRange struct {
+	From, To time.Time
+	Amounts  []int64
 }
 
 // Service applies the rules before anything reaches the store.
@@ -69,8 +79,8 @@ func (s *Service) List(ctx context.Context, userID string, search Search, page i
 		return domain.Page{}, fmt.Errorf("%w: page is out of range", ErrInvalid)
 	case utf8.RuneCountInString(f.Query) > domain.MaxTextLength:
 		return domain.Page{}, fmt.Errorf("%w: search is at most 100 characters", ErrInvalid)
-	case f.Type != "" && f.Type != domain.Expense && f.Type != domain.Income:
-		return domain.Page{}, fmt.Errorf("%w: type must be expense or income", ErrInvalid)
+	case f.Type != "" && !knownType(f.Type):
+		return domain.Page{}, fmt.Errorf("%w: type must be expense, income or moved", ErrInvalid)
 	case f.CategoryID != "" && !uuidPattern.MatchString(f.CategoryID):
 		return domain.Page{}, fmt.Errorf("%w: unknown category", ErrInvalid)
 	}
@@ -125,24 +135,42 @@ func (s *Service) Categories(ctx context.Context, userID string) ([]domain.Categ
 	return s.store.Categories(ctx, userID)
 }
 
+func knownType(t domain.Type) bool {
+	return t == domain.Expense || t == domain.Income || t == domain.Moved
+}
+
 func validate(t domain.Transaction) error {
 	invalid := func(reason string) error { return fmt.Errorf("%w: %s", ErrInvalid, reason) }
 	switch {
 	case !uuidPattern.MatchString(t.ID):
 		return invalid("id must be a UUID")
-	case t.Type != domain.Expense && t.Type != domain.Income:
-		return invalid("type must be expense or income")
+	case !knownType(t.Type):
+		return invalid("type must be expense, income or moved")
 	case t.Amount <= 0 || t.Amount > domain.MaxAmount:
 		return invalid("amount is out of range")
 	case t.Merchant == "" || utf8.RuneCountInString(t.Merchant) > domain.MaxTextLength:
 		return invalid("merchant is required, at most 100 characters")
 	case utf8.RuneCountInString(t.Source) > domain.MaxTextLength:
 		return invalid("source is at most 100 characters")
-	case !uuidPattern.MatchString(t.CategoryID):
+	case t.Type == domain.Moved && t.CategoryID != "":
+		return invalid("moved money has no category")
+	case t.Type != domain.Moved && !uuidPattern.MatchString(t.CategoryID):
 		return invalid("category is required")
 	}
-	if _, err := time.Parse(time.DateOnly, t.Date); err != nil {
-		return invalid("date must be YYYY-MM-DD")
+	if _, err := parseDate(t.Date); err != nil {
+		return err
 	}
 	return nil
+}
+
+// The years an entry can be in. A slip of the finger on a date field gives
+// years such as 0206.
+const firstYear, lastYear = 1970, 2100
+
+func parseDate(text string) (time.Time, error) {
+	date, err := time.Parse(time.DateOnly, text)
+	if err != nil || date.Year() < firstYear || date.Year() > lastYear {
+		return date, fmt.Errorf("%w: date must be YYYY-MM-DD, from %d to %d", ErrInvalid, firstYear, lastYear)
+	}
+	return date, nil
 }
