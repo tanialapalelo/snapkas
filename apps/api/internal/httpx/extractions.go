@@ -30,8 +30,9 @@ func RegisterExtractions(mux *http.ServeMux, extractor extraction.Extractor, gua
 			writeJSON(w, status, errorBody{"send one JPEG, PNG or WebP photo of at most 5 MB"})
 			return
 		}
-		mediaType := http.DetectContentType(photo)
-		if !slices.Contains(photoTypes, mediaType) {
+		// What the bytes are, not what the browser says they are.
+		photo.MediaType = http.DetectContentType(photo.Data)
+		if !slices.Contains(photoTypes, photo.MediaType) {
 			writeJSON(w, http.StatusBadRequest, errorBody{"that file is not a JPEG, PNG or WebP photo"})
 			return
 		}
@@ -53,10 +54,10 @@ func RegisterExtractions(mux *http.ServeMux, extractor extraction.Extractor, gua
 
 		ctx, cancel := context.WithTimeout(r.Context(), extractTimeout)
 		defer cancel()
-		raw, err := extractor.Extract(ctx, photo, mediaType, categories)
-		var draft extraction.Draft
+		raw, err := extractor.Extract(ctx, photo, categories)
+		var reading extraction.Reading
 		if err == nil {
-			draft, err = extraction.Parse(raw, categories)
+			reading, err = extraction.Parse(raw, categories)
 		}
 		switch {
 		case errors.Is(err, context.DeadlineExceeded):
@@ -65,32 +66,32 @@ func RegisterExtractions(mux *http.ServeMux, extractor extraction.Extractor, gua
 			log.Printf("extraction failed: %v", err)
 			writeJSON(w, http.StatusBadGateway, errorBody{"could not read the photo"})
 		default:
-			writeJSON(w, http.StatusOK, draft)
+			writeJSON(w, http.StatusOK, reading.Drafts[0])
 		}
 	}))
 }
 
 // readPhoto returns the "photo" file, or the status to answer with. Parts are
 // read in memory, so nothing is ever written to disk.
-func readPhoto(w http.ResponseWriter, r *http.Request) ([]byte, int) {
+func readPhoto(w http.ResponseWriter, r *http.Request) (extraction.Photo, int) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxPhotoBytes)
 	reader, err := r.MultipartReader()
 	if err != nil {
-		return nil, http.StatusBadRequest
+		return extraction.Photo{}, http.StatusBadRequest
 	}
 	for {
 		part, err := reader.NextPart()
 		if err != nil {
-			return nil, photoStatus(err)
+			return extraction.Photo{}, photoStatus(err)
 		}
 		if part.FormName() != "photo" {
 			continue
 		}
-		photo, err := io.ReadAll(part)
+		data, err := io.ReadAll(part)
 		if err != nil {
-			return nil, photoStatus(err)
+			return extraction.Photo{}, photoStatus(err)
 		}
-		return photo, 0
+		return extraction.Photo{Name: part.FileName(), Data: data}, 0
 	}
 }
 

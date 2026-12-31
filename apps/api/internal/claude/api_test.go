@@ -48,7 +48,7 @@ func TestExtractThroughTheAPI(t *testing.T) {
 			defer server.Close()
 
 			reader := claude.NewAPI("the-key", option.WithBaseURL(server.URL))
-			raw, err := reader.Extract(context.Background(), []byte("img"), "image/jpeg", []domain.Category{{Name: "Food", Type: domain.Expense}})
+			raw, err := reader.Extract(context.Background(), photo, []domain.Category{{Name: "Food", Type: domain.Expense}})
 
 			if (err != nil) != tc.wantErr || errors.Is(err, extraction.ErrUnreadable) != tc.unreadable || string(raw) != tc.want {
 				t.Errorf("got %q, %v", raw, err)

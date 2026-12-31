@@ -1,4 +1,4 @@
-// Package extraction turns a model's answer about a photo into a draft the
+// Package extraction turns a model's answer about a photo into drafts the
 // user can confirm. Model output is never trusted.
 package extraction
 
@@ -14,32 +14,77 @@ import (
 	"snapkas/api/internal/domain"
 )
 
-// ErrUnreadable marks a model answer that cannot become a draft.
+// ErrUnreadable marks a model answer that holds no draft at all.
 var ErrUnreadable = errors.New("could not read the photo")
+
+// MaxRows is how many entries one photo can give.
+const MaxRows = 30
 
 // Fields are the names a draft may mark as doubtful.
 var Fields = []string{"type", "amount", "merchant", "date", "category", "source"}
 
-// Draft is what the model read. Nothing is saved until the user confirms it.
+// Photo is one picture to read. It lives in memory only.
+type Photo struct {
+	// Name is the file's name on the user's device. Only the fake reader looks
+	// at it.
+	Name      string
+	MediaType string
+	Data      []byte
+}
+
+// Draft is one entry the model read. Nothing is saved until the user confirms it.
 type Draft struct {
-	Type       domain.Type   `json:"type"`
-	Amount     domain.Rupiah `json:"amount"`
-	Merchant   string        `json:"merchant"`
-	Date       string        `json:"date"`
-	CategoryID string        `json:"categoryId"`
-	Source     string        `json:"source"`
-	Doubtful   []string      `json:"doubtful"`
+	Type     domain.Type   `json:"type"`
+	Amount   domain.Rupiah `json:"amount"`
+	Merchant string        `json:"merchant"`
+	Date     string        `json:"date"`
+	// CategoryID is empty when the model named none of the user's categories.
+	CategoryID string   `json:"categoryId"`
+	Source     string   `json:"source"`
+	Doubtful   []string `json:"doubtful"`
+}
+
+// Reading is everything one photo gave.
+type Reading struct {
+	Drafts []Draft `json:"drafts"`
+	// Cut says that a row at the edge of the photo was left out.
+	Cut bool `json:"cut"`
+	// Skipped counts the rows that could not be used.
+	Skipped int `json:"skipped"`
 }
 
 // Extractor reads one photo and returns the model's raw JSON answer.
 type Extractor interface {
-	Extract(ctx context.Context, image []byte, mediaType string, categories []domain.Category) ([]byte, error)
+	Extract(ctx context.Context, photo Photo, categories []domain.Category) ([]byte, error)
 }
 
-// Parse validates raw. The category name must be one of categories for the
-// draft's type. Unknown names in doubtful are dropped.
-func Parse(raw []byte, categories []domain.Category) (Draft, error) {
+// Parse validates raw row by row, so one bad row does not lose the others. A
+// row whose category is not one of categories for its type is kept without one.
+func Parse(raw []byte, categories []domain.Category) (Reading, error) {
 	var answer struct {
+		Rows []json.RawMessage `json:"rows"`
+		Cut  bool              `json:"cut"`
+	}
+	if err := json.Unmarshal(raw, &answer); err != nil {
+		return Reading{}, fmt.Errorf("%w: answer is not valid JSON: %w", ErrUnreadable, err)
+	}
+	reading := Reading{Drafts: []Draft{}, Cut: answer.Cut}
+	for _, row := range answer.Rows {
+		draft, ok := parseRow(row, categories)
+		if !ok || len(reading.Drafts) == MaxRows {
+			reading.Skipped++
+			continue
+		}
+		reading.Drafts = append(reading.Drafts, draft)
+	}
+	if len(reading.Drafts) == 0 {
+		return Reading{}, fmt.Errorf("%w: none of %d rows can be used", ErrUnreadable, len(answer.Rows))
+	}
+	return reading, nil
+}
+
+func parseRow(raw []byte, categories []domain.Category) (Draft, bool) {
+	var row struct {
 		Type     domain.Type   `json:"type"`
 		Amount   domain.Rupiah `json:"amount"`
 		Merchant string        `json:"merchant"`
@@ -48,46 +93,45 @@ func Parse(raw []byte, categories []domain.Category) (Draft, error) {
 		Source   string        `json:"source"`
 		Doubtful []string      `json:"doubtful"`
 	}
-	if err := json.Unmarshal(raw, &answer); err != nil {
-		return Draft{}, fmt.Errorf("%w: answer is not valid JSON: %w", ErrUnreadable, err)
+	if json.Unmarshal(raw, &row) != nil {
+		return Draft{}, false
 	}
-	unreadable := func(reason string) (Draft, error) {
-		return Draft{}, fmt.Errorf("%w: %s", ErrUnreadable, reason)
+	if row.Type != domain.Expense && row.Type != domain.Income {
+		return Draft{}, false
 	}
-	if answer.Type != domain.Expense && answer.Type != domain.Income {
-		return unreadable("unknown type")
+	if row.Amount <= 0 || row.Amount > domain.MaxAmount {
+		return Draft{}, false
 	}
-	if answer.Amount <= 0 || answer.Amount > domain.MaxAmount {
-		return unreadable("no amount")
-	}
-	if _, err := time.Parse(time.DateOnly, answer.Date); err != nil {
-		return unreadable("no date")
-	}
-	at := slices.IndexFunc(categories, func(c domain.Category) bool {
-		return c.Type == answer.Type && c.Name == answer.Category
-	})
-	if at < 0 {
-		return unreadable("unknown category")
+	if _, err := time.Parse(time.DateOnly, row.Date); err != nil {
+		return Draft{}, false
 	}
 	doubtful := []string{}
-	for _, field := range answer.Doubtful {
-		if slices.Contains(Fields, field) {
+	for _, field := range row.Doubtful {
+		if slices.Contains(Fields, field) && !slices.Contains(doubtful, field) {
 			doubtful = append(doubtful, field)
 		}
 	}
+	categoryID := ""
+	if at := slices.IndexFunc(categories, func(c domain.Category) bool {
+		return c.Type == row.Type && c.Name == row.Category
+	}); at >= 0 {
+		categoryID = categories[at].ID
+	} else if !slices.Contains(doubtful, "category") {
+		doubtful = append(doubtful, "category")
+	}
 	return Draft{
-		Type:       answer.Type,
-		Amount:     answer.Amount,
-		Merchant:   clip(answer.Merchant),
-		Date:       answer.Date,
-		CategoryID: categories[at].ID,
-		Source:     clip(answer.Source),
+		Type:       row.Type,
+		Amount:     row.Amount,
+		Merchant:   clip(row.Merchant),
+		Date:       row.Date,
+		CategoryID: categoryID,
+		Source:     clip(row.Source),
 		Doubtful:   doubtful,
-	}, nil
+	}, true
 }
 
 // clip keeps text short enough to be saved.
 func clip(text string) string {
 	runes := []rune(strings.TrimSpace(text))
-	return string(runes[:min(len(runes), domain.MaxTextLength)])
+	return strings.TrimSpace(string(runes[:min(len(runes), domain.MaxTextLength)]))
 }

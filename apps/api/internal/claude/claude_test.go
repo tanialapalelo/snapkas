@@ -13,6 +13,8 @@ import (
 	"snapkas/api/internal/extraction"
 )
 
+var photo = extraction.Photo{Name: "a.jpg", MediaType: "image/jpeg", Data: []byte("img")}
+
 // fakeCLI writes a script that stands in for the `claude` command.
 func fakeCLI(t *testing.T, script string) string {
 	t.Helper()
@@ -42,7 +44,7 @@ func TestExtract(t *testing.T) {
 	categories := []domain.Category{{Name: "Food", Type: domain.Expense}}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			raw, err := claude.New(fakeCLI(t, "cat >/dev/null; "+tc.script)).Extract(context.Background(), []byte("img"), "image/jpeg", categories)
+			raw, err := claude.New(fakeCLI(t, "cat >/dev/null; "+tc.script)).Extract(context.Background(), photo, categories)
 
 			if (err != nil) != tc.wantErr || errors.Is(err, extraction.ErrUnreadable) != tc.unreadable || string(raw) != tc.want {
 				t.Errorf("got %q, %v", raw, err)
@@ -55,7 +57,7 @@ func TestExtractStopsAtTheDeadline(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
 	defer cancel()
 
-	_, err := claude.New(fakeCLI(t, "sleep 5")).Extract(ctx, nil, "image/jpeg", nil)
+	_, err := claude.New(fakeCLI(t, "sleep 5")).Extract(ctx, photo, nil)
 
 	if !errors.Is(err, context.DeadlineExceeded) {
 		t.Errorf("err = %v, want deadline exceeded", err)

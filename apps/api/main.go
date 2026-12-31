@@ -9,19 +9,16 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"os/exec"
 	"os/signal"
 	"strconv"
 	"syscall"
 	"time"
 
 	"snapkas/api/internal/auth"
-	"snapkas/api/internal/claude"
 	"snapkas/api/internal/config"
-	"snapkas/api/internal/extraction"
 	"snapkas/api/internal/goal"
 	"snapkas/api/internal/httpx"
-	"snapkas/api/internal/report"
+	"snapkas/api/internal/reader"
 	"snapkas/api/internal/transaction"
 	"snapkas/api/migrations"
 
@@ -100,7 +97,7 @@ func routes(cfg config.Config, pool *pgxpool.Pool) (http.Handler, error) {
 	if len(cfg.AllowedEmails) == 0 {
 		log.Print("ALLOWED_EMAILS is empty: nobody can sign up")
 	}
-	model, err := reader(cfg)
+	model, err := reader.New(cfg.Extractor, cfg.AnthropicKey)
 	if err != nil {
 		return nil, err
 	}
@@ -119,25 +116,6 @@ func routes(cfg config.Config, pool *pgxpool.Pool) (http.Handler, error) {
 		return mux, nil
 	}
 	return httpx.App(mux, os.DirFS(cfg.WebDir)), nil
-}
-
-type model interface {
-	extraction.Extractor
-	report.Writer
-}
-
-func reader(cfg config.Config) (model, error) {
-	switch cfg.Extractor {
-	case config.ExtractorFake:
-		return extraction.Fake{}, nil
-	case config.ExtractorAPI:
-		return claude.NewAPI(cfg.AnthropicKey), nil
-	}
-	command, err := exec.LookPath("claude")
-	if err != nil {
-		return nil, errors.New("the claude command is not installed: install Claude Code, or set EXTRACTOR to api or fake")
-	}
-	return claude.New(command), nil
 }
 
 func checkHealth(cfg config.Config) error {

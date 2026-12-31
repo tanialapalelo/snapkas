@@ -90,9 +90,10 @@ export const createTransaction = (body: Transaction) =>
     body: JSON.stringify(body),
   })
 
-export function extractPhoto(photo: Blob, signal?: AbortSignal) {
+/** The name only matters to the fake reader, which answers by it. */
+export function extractPhoto(photo: Blob, name: string, signal?: AbortSignal) {
   const form = new FormData()
-  form.append('photo', photo, 'photo.jpg')
+  form.append('photo', photo, name)
   return request('/extractions', draft, { method: 'POST', body: form, signal })
 }
 

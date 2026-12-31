@@ -32,7 +32,7 @@ const (
 	ExtractorCLI = "claude"
 	// ExtractorAPI is the Claude API, paid per photo.
 	ExtractorAPI = "api"
-	// ExtractorFake answers every photo with the same draft, so QA and local
+	// ExtractorFake answers by the photo's file name, so the demo, QA and local
 	// work need no Claude.
 	ExtractorFake = "fake"
 )
@@ -57,7 +57,7 @@ func Load() (Config, error) {
 	}
 	cfg := Config{
 		DatabaseURL: dbURL, Port: port, Host: os.Getenv("HOST"),
-		Extractor: os.Getenv("EXTRACTOR"), WebDir: os.Getenv("WEB_DIR"),
+		WebDir: os.Getenv("WEB_DIR"),
 	}
 	if cfg.Host == "" {
 		cfg.Host = "127.0.0.1"
@@ -67,16 +67,8 @@ func Load() (Config, error) {
 			cfg.AllowedEmails = append(cfg.AllowedEmails, email)
 		}
 	}
-	switch cfg.Extractor {
-	case "":
-		cfg.Extractor = ExtractorCLI
-	case ExtractorCLI, ExtractorFake:
-	case ExtractorAPI:
-		if cfg.AnthropicKey = os.Getenv("ANTHROPIC_API_KEY"); cfg.AnthropicKey == "" {
-			return Config{}, fmt.Errorf("EXTRACTOR=api needs ANTHROPIC_API_KEY")
-		}
-	default:
-		return Config{}, fmt.Errorf("EXTRACTOR must be claude, api or fake, you typed %q", cfg.Extractor)
+	if cfg.Extractor, cfg.AnthropicKey, err = LoadExtractor(); err != nil {
+		return Config{}, err
 	}
 	if secure := os.Getenv("SECURE_COOKIE"); secure != "" {
 		if cfg.SecureCookie, err = strconv.ParseBool(secure); err != nil {
@@ -84,4 +76,21 @@ func Load() (Config, error) {
 		}
 	}
 	return cfg, nil
+}
+
+// LoadExtractor reads who reads the photos, and the key when that needs one.
+func LoadExtractor() (kind, key string, err error) {
+	switch kind = os.Getenv("EXTRACTOR"); kind {
+	case "":
+		return ExtractorCLI, "", nil
+	case ExtractorCLI, ExtractorFake:
+		return kind, "", nil
+	case ExtractorAPI:
+		if key = os.Getenv("ANTHROPIC_API_KEY"); key == "" {
+			return "", "", fmt.Errorf("EXTRACTOR=api needs ANTHROPIC_API_KEY")
+		}
+		return kind, key, nil
+	default:
+		return "", "", fmt.Errorf("EXTRACTOR must be claude, api or fake, you typed %q", kind)
+	}
 }

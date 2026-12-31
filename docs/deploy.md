@@ -11,7 +11,7 @@ required: the session cookie is `Secure`, so over plain HTTP you can sign in on
 | `DB_PASSWORD` | yes | Password of the database. Postgres remembers the first one, so never change it here alone. |
 | `ALLOWED_EMAILS` | yes | The emails that may sign up, separated by commas. Nobody else can. |
 | `ANTHROPIC_API_KEY` | yes | Reads the photos and writes the report summary. Set a monthly limit in the Claude Console. |
-| `EXTRACTOR` | no | `api` (default here). `fake` gives every photo the same made-up answer, to try the app without a key. |
+| `EXTRACTOR` | no | `api` (default here). `fake` answers by the name of the file, to try the app without a key. |
 | `APP_PORT` | no | The port on the server itself. Default 8097. |
 | `TZ` | no | Default `Asia/Jakarta`. Decides "today" for a receipt without a date. |
 

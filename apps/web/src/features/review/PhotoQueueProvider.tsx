@@ -47,7 +47,7 @@ export function PhotoQueueProvider({ children }: { children: ReactNode }) {
       abort.signal.throwIfAborted()
       const image = await resizeImage(file)
       abort.signal.throwIfAborted()
-      return extractPhoto(image, abort.signal)
+      return extractPhoto(image, name, abort.signal)
     }).then(
       (draft) => update({ id, name, preview, status: 'ready', draft }),
       (failure: unknown) => {

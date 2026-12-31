@@ -14,8 +14,9 @@ import (
 
 const (
 	apiModel = "claude-haiku-5-5"
-	// maxTokens leaves room for thinking, which counts too.
-	maxTokens = 4000
+	// maxTokens fits extraction.MaxRows rows of about 100 each, and thinking,
+	// which counts too.
+	maxTokens = 8000
 )
 
 // NewAPI returns an Extractor that asks the Claude API with key. Each question
