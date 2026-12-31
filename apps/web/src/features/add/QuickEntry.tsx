@@ -1,12 +1,14 @@
 import { ArrowLeftRight, Check, Undo2 } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ApiError, type Category, type Habits, type Transaction } from '../../lib/api'
-import { relativeDay, today } from '../../lib/dates'
-import { formatRupiah } from '../../lib/money'
+import { inSentence, relativeDay, today } from '../../lib/dates'
+import { useMoney } from '../../lib/mask'
+import { formatRupiah, parseRupiah } from '../../lib/money'
 import { namedCategory, placeKey, recall } from '../../lib/places'
 import { newId } from '../../lib/uuid'
 import { complete, emptyEntry, type EntryValues } from '../transactions/entry'
 import { CategoryChips, EntryFields } from '../transactions/EntryFields'
+import { useLeftAfter } from '../home/useLeft'
 import { useTransactionChanges } from '../transactions/useTransactionChanges'
 import { parseLine } from './parseLine'
 
@@ -31,7 +33,7 @@ function Undo({ entry, onGone }: { entry: Transaction; onGone: () => void }) {
   return (
     <div className="card flex items-center gap-3 !py-2">
       <p role="status" className="min-w-0 flex-1 truncate text-sm">
-        {remove.isError ? 'Not taken back. Delete it in Activity.' : `Saved ${entry.merchant}, ${formatRupiah(entry.amount)}, ${relativeDay(entry.date).toLowerCase()}.`}
+        {remove.isError ? 'Not taken back. Delete it in Activity.' : `Saved ${entry.merchant}, ${formatRupiah(entry.amount)}, ${inSentence(entry.date)}.`}
       </p>
       <button type="button" className="link flex flex-none items-center gap-1.5" disabled={remove.isPending} onClick={() => remove.mutate(entry.id, { onSuccess: onGone })}>
         <Undo2 aria-hidden size={16} />
@@ -51,6 +53,7 @@ const Question = ({ label, children }: { label: string; children?: ReactNode }) 
 /** Typing an entry: one line, a tap on something usual, or every field. */
 export function QuickEntry({ categories, habits, onBusy }: Props) {
   const { create } = useTransactionChanges()
+  const { money } = useMoney()
   // One id per entry: a retry or a double tap sends the same one.
   const [id, setId] = useState(newId)
   const [text, setText] = useState('')
@@ -87,6 +90,10 @@ export function QuickEntry({ categories, habits, onBusy }: Props) {
     }
   }
 
+  const leftAfter = useLeftAfter(now)
+  const spends = values.type === 'expense' && values.amount !== '' && (values.date || now).slice(0, 7) === now.slice(0, 7)
+  // Answers "can I buy this?" before anything is saved.
+  const after = spends && !open ? leftAfter?.(parseRupiah(values.amount) ?? 0) : undefined
   const active = !!fields || text.trim() !== ''
   useEffect(() => onBusy(active), [active, onBusy])
 
@@ -174,6 +181,11 @@ export function QuickEntry({ categories, habits, onBusy }: Props) {
                 {i < shown.length - 1 && <span className="pl-2 text-muted">·</span>}
               </span>
             ))}
+          </p>
+        )}
+        {after && (
+          <p className="text-[13px] text-[var(--text-secondary)]">
+            {after.left >= 0 ? `Then ${money(after.left)} is left this month${after.daily === null ? '' : `, ${money(after.daily)} a day`}.` : `That is ${money(-after.left)} more than is left this month.`}
           </p>
         )}
         <div ref={questions} className="contents">

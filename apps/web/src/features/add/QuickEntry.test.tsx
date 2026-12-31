@@ -139,3 +139,15 @@ it('files a top-up as moved, without a category', async () => {
   enter()
   await waitFor(() => expect(sent).toMatchObject([{ type: 'moved', amount: 200000, categoryId: '' }]))
 })
+
+it('says what would be left before anything is saved', async () => {
+  const salary = { ...kopi('s1'), type: 'income', amount: 1_000_000, merchant: 'Gaji', categoryId: 'c3' }
+  const { sent } = fakeApi({ rows: [salary, kopi('k1')] })
+  open()
+  await type('sepatu 400rb')
+  const plain = (text?: string | null) => text?.replace(/\u00a0/g, ' ')
+  await waitFor(() => expect(plain(document.body.textContent)).toMatch(/Then Rp 575\.000 is left this month/))
+  await type('sepatu 1jt')
+  await waitFor(() => expect(plain(document.body.textContent)).toMatch(/That is Rp 25\.000 more than is left this month/))
+  expect(sent).toHaveLength(0)
+})

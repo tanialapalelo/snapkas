@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { ApiError, type Due, type Repeat, type Transaction, type Upcoming as Data } from '../../lib/api'
-import { relativeDay, today } from '../../lib/dates'
+import { inSentence, today } from '../../lib/dates'
 import { useMoney } from '../../lib/mask'
 import { parseRupiah, typedRupiah } from '../../lib/money'
 import { newId } from '../../lib/uuid'
@@ -54,7 +54,7 @@ function DueCard({ due, repeat }: { due: Due; repeat: Repeat }) {
           <span className="break-words">{repeat.merchant}</span> <span className="amount">{money(repeat.amount)}</span>. {due.recorded ? 'Is it this one?' : asks[repeat.type]}
         </p>
         <p className="text-[13px] text-[var(--text-secondary)]">
-          {due.recorded ? `${due.recorded.merchant}, ${relativeDay(due.recorded.date).toLowerCase()}, is in Snapkas already.` : due.date === today() ? 'For today' : `For ${relativeDay(due.date).toLowerCase()}`}
+          {due.recorded ? `${due.recorded.merchant}, ${inSentence(due.recorded.date)}, is in Snapkas already.` : due.date === today() ? 'For today' : `For ${inSentence(due.date)}`}
         </p>
       </div>
       {other !== null ? (

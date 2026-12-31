@@ -82,7 +82,7 @@ type Input = {
   toPay?: number
 }
 
-const roundDown = (amount: number) => Math.floor(amount / 1000) * 1000
+export const roundDown = (amount: number) => Math.floor(amount / 1000) * 1000
 
 /** The numbers above the fold, for one period. */
 export function overview({ period, date, now, range, month, reserved, toPay = 0 }: Input): Overview {
@@ -114,6 +114,18 @@ export function overview({ period, date, now, range, month, reserved, toPay = 0 
     const setAside = current ? month.income - room : 0
     const waiting = current ? toPay : 0
     const pace = elapsed > 0 ? (month.spent / elapsed) * length : 0
+    if (month.income === 0) {
+      // Without income "left" would be a number below zero that says nothing.
+      return {
+        title: monthTitle(id),
+        label: current ? 'Spent this month' : 'Spent that month',
+        headline: month.spent,
+        toPay: waiting,
+        runway: null,
+        careful: false,
+        advice: { kind: 'no-income' },
+      }
+    }
     return {
       title: monthTitle(id),
       label: current ? 'Left to spend this month' : 'Left that month',
@@ -121,9 +133,9 @@ export function overview({ period, date, now, range, month, reserved, toPay = 0 
       setAside,
       toPay: waiting,
       runway: room > 0 ? { used: month.spent / room, passed: elapsed / length, unit: period } : null,
-      careful: month.income > 0 ? pace > room || month.spent + waiting > room : month.spent > 0,
+      careful: pace > room || month.spent + waiting > room,
       // Income that is all promised to goals still leaves advice: spend nothing.
-      advice: month.income > 0 ? { kind: 'daily', amount: roundDown(Math.max(0, room - month.spent - waiting) / remaining) } : { kind: 'no-income' },
+      advice: { kind: 'daily', amount: roundDown(Math.max(0, room - month.spent - waiting) / remaining) },
     }
   }
 

@@ -42,3 +42,9 @@ export function relativeDay(date: string, now = today()): string {
   if (date === now) return 'Today'
   return date === addDays(now, -1) ? 'Yesterday' : dayLabel(date)
 }
+
+/** The same inside a sentence: "today", but "Thu 31 Dec". */
+export function inSentence(date: string, now = today()): string {
+  const day = relativeDay(date, now)
+  return /^(Today|Yesterday)$/.test(day) ? day.toLowerCase() : day
+}
