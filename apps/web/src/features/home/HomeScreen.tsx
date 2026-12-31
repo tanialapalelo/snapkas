@@ -3,7 +3,7 @@ import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, CircleCheck, Tr
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { getStats, listCategories, listTransactions } from '../../lib/api'
-import { addMonths, dayLabel, dayOfMonth, daysInMonth, monthName, monthRange, monthTitle, today, weekday } from '../../lib/dates'
+import { addMonths, dayLabel, dayOfMonth, daysInMonth, isLastDay, monthName, monthRange, monthTitle, today, weekday } from '../../lib/dates'
 import { useMoney } from '../../lib/mask'
 import { CategoryIcon } from '../../ui/categoryIcon'
 import { LoadFailed } from '../../ui/LoadFailed'
@@ -63,10 +63,11 @@ function DateStrip({ date, selected, incomeDays, onPick }: { date: string; selec
 function Advice({ view, goal }: { view: Overview; goal?: string }) {
   const { money } = useMoney()
   const { advice } = view
+  const lastDay = isLastDay(today())
   if (advice.kind === 'daily') {
     return advice.amount > 0 ? (
       <>
-        Spend up to <b className="amount">{money(advice.amount)}</b> a day until the month ends{goal ? ` to keep ${goal} on time` : ''}.
+        Spend up to <b className="amount">{money(advice.amount)}</b> {lastDay ? 'today, the last day of the month' : 'a day until the month ends'}{goal ? ` to keep ${goal} on time` : ''}.
       </>
     ) : (
       <>{goal ? `Nothing is left to spend if you want to keep ${goal} on time.` : "This month's room is used up. Try to spend nothing more."}</>

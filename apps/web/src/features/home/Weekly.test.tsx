@@ -55,6 +55,6 @@ it('tells three facts about the week', async () => {
   expect([...week.querySelectorAll('li')].map((li) => li.textContent?.replace(/\u00a0/g, ' '))).toEqual([
     'You spent Rp 412.000.',
     'Food & drink: Rp 90.000 more than in a normal week by now.',
-    expect.stringMatching(/^Rp [\d.]+ a day is left until the month ends\.$/),
+    expect.stringMatching(/^Rp [\d.]+ (a day is left until the month ends|is left for today, the last day of the month)\.$/),
   ])
 })

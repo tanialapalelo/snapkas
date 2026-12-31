@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { getWeek, type Category } from '../../lib/api'
-import { today } from '../../lib/dates'
+import { isLastDay, today } from '../../lib/dates'
 import { useMoney } from '../../lib/mask'
 
 /** Three facts about this week, each a sentence. daily is what is left for each day of the month. */
@@ -27,7 +27,7 @@ export function WeekCard({ categories, daily }: { categories: Category[]; daily?
         )}
         {daily !== undefined && (
           <li>
-            <b className="amount">{money(daily)}</b> a day is left until the month ends.
+            <b className="amount">{money(daily)}</b> {isLastDay(now) ? 'is left for today, the last day of the month.' : 'a day is left until the month ends.'}
           </li>
         )}
       </ul>
