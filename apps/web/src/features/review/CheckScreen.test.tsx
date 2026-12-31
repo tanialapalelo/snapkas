@@ -68,8 +68,8 @@ it('lists every row of a history, the ones that need a look first, and saves the
   ])
   await press('Save 4')
   expect(await screen.findByRole('heading', { name: '4 items added' })).toBeTruthy()
-  expect(sent.map((t) => t.type)).toEqual(['expense', 'expense', 'expense', 'moved'])
-  expect(sent[3].categoryId).toBe('')
+  expect(sent).toHaveLength(4)
+  expect(sent.find((t) => t.merchant === 'Top Up')).toMatchObject({ type: 'moved', categoryId: '' })
 })
 
 it('keeps a row without a category out of the number until it has one', async () => {
@@ -97,6 +97,16 @@ it('adds nothing when the same picture is sent again', async () => {
   expect(await screen.findByRole('heading', { name: 'You are up to date' })).toBeTruthy()
   expect(screen.getByRole('status').textContent).toBe('1 was already in Snapkas.')
   expect(sent).toHaveLength(0)
+})
+
+it('saves the second of two equal coffees when one is known', async () => {
+  const saved = { id: 'old', type: 'expense', amount: 25000, merchant: 'Kopi', date: today, categoryId: 'c1', source: 'GoPay' }
+  const { sent } = fakeApi({ rows: [saved], extract: () => reading(sure('Kopi', 25000), sure('Kopi', 25000)) })
+  await pick(photo('a.png'))
+  expect((await screen.findAllByText('1 already in Snapkas')).length).toBeGreaterThan(0)
+  await press('Save 1')
+  expect(await screen.findByRole('heading', { name: '1 item added' })).toBeTruthy()
+  expect(sent).toHaveLength(1)
 })
 
 it('saves a known row after all when asked, and asks about a mere likeness', async () => {

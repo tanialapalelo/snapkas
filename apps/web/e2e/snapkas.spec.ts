@@ -177,7 +177,7 @@ test('a picture that cannot be read says so and can be typed in', async ({ page 
   await signUp(page, `d-${info.project.name}@e2e.test`)
   await page.goto('/me/add')
   await page.getByLabel('Add from photos').setInputFiles(photo('empty.png'))
-  await expect(page.getByRole('alert')).toContainText('no payment found in this picture')
+  await expect(page.getByRole('alert')).toContainText('No payment found in this picture')
   await page.getByRole('textbox', { name: 'Amount' }).fill('12.000')
   await page.getByRole('textbox', { name: 'Place' }).fill('Parkir')
   await page.getByLabel('Category').selectOption('Transport')

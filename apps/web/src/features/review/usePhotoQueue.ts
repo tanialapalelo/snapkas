@@ -10,6 +10,8 @@ export type Row = {
   doubtful: string[]
   /** What the user decided, over what Snapkas would do. */
   choice?: 'save' | 'leave'
+  /** Saved, or left out by a save. It stays for the comparison until the photo is done. */
+  done?: boolean
 }
 
 /** preview is an object URL of the photo, empty where the browser has none. */
@@ -24,7 +26,13 @@ export type Card = { id: string; name: string; preview: string } & (
       skipped: number
     }
   /** Nothing could be read. There is one empty row to type it in. */
-  | { status: 'failed'; reason: string; rows: Row[] }
+  | {
+      status: 'failed'
+      reason: string
+      /** False when reading it again cannot help. */
+      again: boolean
+      rows: Row[]
+    }
 )
 
 export type PhotoQueue = {
@@ -39,7 +47,7 @@ export type PhotoQueue = {
   saved: Transaction[]
   /** How many rows were left out because they were in Snapkas already. */
   known: number
-  /** Takes out the rows that are saved, known already or left out. */
+  /** Puts away the rows that are saved, known already or left out. */
   finished: (saved: Transaction[], known: string[], left: string[]) => void
   /** Forgets every card. */
   clear: () => void

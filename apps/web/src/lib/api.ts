@@ -97,7 +97,13 @@ export const createTransaction = (body: Transaction) =>
   })
 
 /** An entry that waits to be saved. Rows with the same `photo` came from one picture. */
-export type NewEntry = Transaction & { photo: number; anyway: boolean }
+export type NewEntry = Transaction & {
+  photo: number
+  /** Save it although it looks like one that exists. */
+  anyway?: boolean
+  /** Do not save it, only compare with it. */
+  leave?: boolean
+}
 
 const match = z.object({
   /** The new entry. */
@@ -110,9 +116,9 @@ const match = z.object({
 })
 export type Match = z.infer<typeof match>
 
-export const findMatches = (entries: Omit<NewEntry, 'anyway'>[]) => request('/transactions/matches', z.array(match), post({ entries }))
+export const findMatches = (entries: NewEntry[]) => request('/transactions/matches', z.array(match), post({ entries }))
 
-/** Saves all of them or none. Refuses with 409 when one is already there. */
+/** Saves all that are not left out, or none. Refuses with 409 when one is already there. */
 export const createTransactions = (entries: NewEntry[]) => request('/transactions/batch', z.object({ saved: z.number() }), post({ entries }))
 
 /** The name only matters to the fake reader, which answers by it. */

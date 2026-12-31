@@ -94,38 +94,44 @@ function Photo({ card, planned, categories }: { card: Card; planned: Planned[]; 
   const single = card.status !== 'reading' && card.rows.length === 1
 
   return (
-    <article aria-label={card.name} className="card relative grid max-w-4xl grid-cols-[56px_minmax(0,1fr)] items-start gap-3.5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-6">
+    // On a phone the rows take the whole width under the small picture; a wide
+    // screen has room to keep the picture beside them.
+    <article aria-label={card.name} className="card relative grid max-w-4xl grid-cols-[56px_minmax(0,1fr)] items-start gap-x-3.5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_1fr] lg:gap-x-6">
       {card.preview ? (
-        <a href={card.preview} target="_blank" rel="noreferrer" aria-label={`Open ${card.name}`} className="lg:sticky lg:top-7">
-          <img src={card.preview} alt="" className="h-25 w-14 rounded-lg border border-[var(--border-hairline)] object-cover lg:h-120 lg:w-full lg:bg-[var(--bg-raised)] lg:object-contain" />
+        <a href={card.preview} target="_blank" rel="noreferrer" aria-label={`Open ${card.name}`} className="lg:sticky lg:top-7 lg:row-span-2">
+          <img src={card.preview} alt="" className="h-18 w-14 rounded-lg border border-[var(--border-hairline)] object-cover object-top lg:h-120 lg:w-full lg:bg-[var(--bg-raised)] lg:object-contain" />
         </a>
       ) : (
-        <span className="h-25 w-14 rounded-lg bg-[var(--bg-raised)] lg:h-120 lg:w-full" />
+        <span className="h-18 w-14 rounded-lg bg-[var(--bg-raised)] lg:row-span-2 lg:h-120 lg:w-full" />
       )}
-      <div className="grid min-w-0 content-start gap-1">
+      <div className="min-h-11 min-w-0 content-center pr-10">
         {card.status === 'reading' && (
-          <p role="status" className="min-h-11 animate-pulse content-center pr-10">
+          <p role="status" className="animate-pulse">
             Reading the photo…
           </p>
         )}
         {card.status === 'ready' && (
-          <div className="min-h-11 content-center pr-10 text-[13px] text-[var(--text-secondary)]">
+          <div className="text-[13px] text-[var(--text-secondary)]">
             <p>{card.rows.length === 1 ? '1 payment' : `${card.rows.length} payments`} in this picture</p>
             {card.cut && <p>A payment at the edge is cut off, so it is not here.</p>}
             {card.skipped > 0 && <p>{items(card.skipped)} could not be read. Compare with the picture.</p>}
           </div>
         )}
         {card.status === 'failed' && (
-          <div className="pr-10">
+          <>
             <p role="alert" className="text-error">
-              Could not read this photo: {card.reason}. Try again, or type it in.
+              {card.again ? `Could not read this photo: ${card.reason}. Try again, or type it in.` : 'No payment found in this picture. Remove it and choose another one, or type it in.'}
             </p>
-            <button type="button" className="link" onClick={() => retry(card.id)}>
-              Try again
-            </button>
-          </div>
+            {card.again && (
+              <button type="button" className="link" onClick={() => retry(card.id)}>
+                Try again
+              </button>
+            )}
+          </>
         )}
-        <ul className="col-span-full divide-y divide-[var(--border-hairline)]">
+      </div>
+      <div className="min-w-0 max-lg:col-span-full max-lg:mt-2">
+        <ul className="divide-y divide-[var(--border-hairline)]">
           {active.map((r) => (
             <ReviewRow key={r.row.id} planned={r} categories={categories} startOpen={single && r.look} onChange={(change) => changeRow(r.row.id, change)} />
           ))}
@@ -179,7 +185,10 @@ export function CheckScreen() {
     setError('')
     setSaving(true)
     try {
-      if (ready.length > 0) await createAll(ready.map((r) => ({ ...r.entry, photo: r.photo, anyway: r.row.choice === 'save' })))
+      if (ready.length > 0) {
+        const toSave = new Map(ready.map((r) => [r.row.id, { ...r.entry, photo: r.photo, anyway: r.row.choice === 'save' }]))
+        await createAll(current.map((entry) => toSave.get(entry.id) ?? { ...entry, leave: true }))
+      }
       finished(
         ready.map((r) => r.entry),
         settled.filter((r) => r.state === 'known').map((r) => r.row.id),

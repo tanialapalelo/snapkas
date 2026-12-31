@@ -10,7 +10,7 @@ export const today = new Date().toLocaleDateString('sv-SE')
 export const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }))
 
 type Row = { id: string; type: string; amount: number; merchant: string; date: string; categoryId: string; source: string }
-type New = Row & { photo: number; anyway?: boolean }
+type New = Row & { photo: number; anyway?: boolean; leave?: boolean }
 
 export const draft = {
   type: 'expense',
@@ -38,11 +38,14 @@ export function fakeApi({ failures = 0, signedIn = true, rows = [], extract = ()
   const sent: Row[] = []
   let attempts = 0
   /** The same amount, date and place is the same payment; a shared amount is a maybe. */
-  const matches = (entries: New[]) =>
-    entries.flatMap((e) => {
-      const found = saved.find((t) => t.id !== e.id && t.amount === e.amount && t.date === e.date && t.type === e.type)
+  const matches = (entries: New[]) => {
+    const used = new Set<string>()
+    return entries.flatMap((e) => {
+      const found = saved.find((t) => !used.has(t.id) && t.id !== e.id && t.amount === e.amount && t.date === e.date && t.type === e.type)
+      if (found) used.add(found.id)
       return found ? [{ id: e.id, same: found.merchant === e.merchant, with: found, saved: true }] : []
     })
+  }
   const searches: URLSearchParams[] = []
   let saved = [...rows]
   type Goal = { id: string; name: string; target: number; due: string }
@@ -99,9 +102,9 @@ export function fakeApi({ failures = 0, signedIn = true, rows = [], extract = ()
     if (pathname === '/api/transactions/batch') {
       const { entries } = JSON.parse(String(init!.body)) as { entries: New[] }
       if (++attempts <= failures) return json({}, 500)
-      const refused = matches(entries).filter((m) => m.same && !entries.find((e) => e.id === m.id)!.anyway)
+      const refused = matches(entries).filter((m) => m.same && !entries.some((e) => e.id === m.id && (e.anyway || e.leave)))
       if (refused.length > 0) return json({ error: `${refused.length} of these are already in Snapkas` }, 409)
-      const rows = entries.map(({ photo: _photo, anyway: _anyway, ...row }) => row)
+      const rows = entries.filter((e) => !e.leave).map(({ photo: _photo, anyway: _anyway, leave: _leave, ...row }) => row)
       sent.push(...rows)
       saved = [...saved.filter((t) => !rows.some((row) => row.id === t.id)), ...rows]
       return json({ saved: rows.length }, 201)

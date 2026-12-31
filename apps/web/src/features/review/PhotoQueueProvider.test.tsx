@@ -52,7 +52,7 @@ it('forgets a photo once none of its rows is left', async () => {
   const [first, second] = (result.current.cards[0] as { rows: Row[] }).rows
 
   act(() => result.current.finished([], [first.id], []))
-  expect(result.current.cards).toHaveLength(1)
+  expect((result.current.cards[0] as { rows: Row[] }).rows.map((row) => !!row.done)).toEqual([true, false])
   expect(freed).toHaveLength(0)
   act(() => result.current.finished([], [], [second.id]))
   expect(result.current.cards).toHaveLength(0)

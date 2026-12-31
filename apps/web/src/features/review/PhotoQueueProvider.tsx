@@ -8,6 +8,8 @@ import { emptyEntry, valuesOf } from '../transactions/entry'
 import { MAX_CARDS, PhotoQueueContext, type Card, type Row } from './usePhotoQueue'
 
 const MAX_UPLOADS = 3
+/** The status for a picture that was read and shows no payment. */
+const NO_PAYMENT = 422
 
 type Job = { file: File; preview: string; abort: AbortController }
 
@@ -48,8 +50,9 @@ export function PhotoQueueProvider({ children }: { children: ReactNode }) {
       (failure: unknown) => {
         if (abort.signal.aborted) return
         if (failure instanceof ApiError && failure.status === 401) client.setQueryData(['me'], null)
+        const again = !(failure instanceof ApiError && failure.status === NO_PAYMENT)
         const reason = failure instanceof ApiError ? failure.message : 'the photo did not reach Snapkas'
-        update({ id, name, preview, status: 'failed', reason, rows: [{ id: newId(), values: emptyEntry, doubtful: [] }] })
+        update({ id, name, preview, status: 'failed', reason, again, rows: [{ id: newId(), values: emptyEntry, doubtful: [] }] })
       },
     )
   }
@@ -97,10 +100,10 @@ export function PhotoQueueProvider({ children }: { children: ReactNode }) {
     const gone = new Set([...entries.map((t) => t.id), ...knownIds, ...leftIds])
     setSaved((all) => [...all.filter((t) => !gone.has(t.id)), ...entries])
     setKnown((count) => count + knownIds.length)
-    const without = (card: Card) => (card.status === 'reading' ? card : { ...card, rows: card.rows.filter((row) => !gone.has(row.id)) })
-    const isDone = (card: Card) => card.status !== 'reading' && card.rows.length === 0
-    cards.map(without).filter(isDone).forEach((card) => drop(card.id))
-    setCards((all) => all.map(without).filter((card) => !isDone(card)))
+    const mark = (card: Card) => (card.status === 'reading' ? card : { ...card, rows: card.rows.map((row) => (gone.has(row.id) ? { ...row, done: true } : row)) })
+    const isDone = (card: Card) => card.status !== 'reading' && card.rows.every((row) => row.done)
+    cards.map(mark).filter(isDone).forEach((card) => drop(card.id))
+    setCards((all) => all.map(mark).filter((card) => !isDone(card)))
   }
 
   function clear() {

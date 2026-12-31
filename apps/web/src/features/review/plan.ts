@@ -24,7 +24,7 @@ export function planOf(cards: Card[], matches: Match[], categories: Category[]):
   const matchOf = new Map(matches.map((match) => [match.id, match]))
   return cards.map((card, photo) => {
     if (card.status === 'reading') return []
-    const rows = card.rows.map((row): Planned => {
+    const rows = card.rows.filter((row) => !row.done).map((row): Planned => {
       const match = matchOf.get(row.id)
       const result = complete(row.id, row.values, categories)
       const about = { row, photo, match, look: row.doubtful.length > 0 || 'missing' in result || (!!match && !match.same) }
@@ -36,8 +36,8 @@ export function planOf(cards: Card[], matches: Match[], categories: Category[]):
   })
 }
 
-/** What the API can compare: the rows with an amount, complete or not. */
-export function comparable(cards: Card[]): Omit<NewEntry, 'anyway'>[] {
+/** What the API can compare: every row with an amount, complete or not. */
+export function comparable(cards: Card[]): NewEntry[] {
   return cards.flatMap((card, photo) =>
     card.status === 'reading'
       ? []
