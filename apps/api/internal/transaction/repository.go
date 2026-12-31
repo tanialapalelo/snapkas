@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"snapkas/api/internal/domain"
+	"snapkas/api/internal/place"
 )
 
 const (
@@ -30,17 +31,13 @@ func NewRepository(pool *pgxpool.Pool) *Repository { return &Repository{pool: po
 
 // Create inserts t. A repeated ID is ignored, so a retry never duplicates.
 func (r *Repository) Create(ctx context.Context, userID string, t domain.Transaction) error {
-	return insert(ctx, r.pool, userID, []domain.Transaction{t})
-}
-
-type execer interface {
-	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+	return pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error { return insert(ctx, tx, userID, []domain.Transaction{t}) })
 }
 
 // insert writes the rows in one statement. A repeat of the same id is a retry,
 // possibly after the user corrected something, so the latest values win.
 // Another user's row is left alone, and reported.
-func insert(ctx context.Context, db execer, userID string, list []domain.Transaction) error {
+func insert(ctx context.Context, tx pgx.Tx, userID string, list []domain.Transaction) error {
 	n := len(list)
 	ids, types, merchants, dates, categories, sources := make([]string, n), make([]string, n), make([]string, n), make([]string, n), make([]string, n), make([]string, n)
 	amounts := make([]int64, n)
@@ -48,7 +45,7 @@ func insert(ctx context.Context, db execer, userID string, list []domain.Transac
 		ids[i], types[i], merchants[i], dates[i], categories[i], sources[i] = t.ID, string(t.Type), t.Merchant, t.Date, t.CategoryID, t.Source
 		amounts[i] = int64(t.Amount)
 	}
-	tag, err := db.Exec(ctx, `
+	tag, err := tx.Exec(ctx, `
 		INSERT INTO transactions (id, user_id, type, amount, merchant, date, category_id, source)
 		SELECT id::uuid, $1, type, amount, merchant, date::date, NULLIF(category, '')::uuid, source
 		FROM unnest($2::text[], $3::text[], $4::bigint[], $5::text[], $6::text[], $7::text[], $8::text[])
@@ -67,7 +64,89 @@ func insert(ctx context.Context, db execer, userID string, list []domain.Transac
 	if tag.RowsAffected() != int64(n) {
 		return ErrNotFound
 	}
+	return remember(ctx, tx, userID, list)
+}
+
+// remember keeps the category each place was given. Of several entries from one
+// place the last one counts.
+func remember(ctx context.Context, tx pgx.Tx, userID string, list []domain.Transaction) error {
+	keys, types, categories := make([]string, len(list)), make([]string, len(list)), make([]string, len(list))
+	for i, t := range list {
+		keys[i], types[i], categories[i] = place.Key(t.Merchant), string(t.Type), t.CategoryID
+	}
+	_, err := tx.Exec(ctx, `
+		INSERT INTO places (user_id, key, type, category_id, chosen_at)
+		SELECT DISTINCT ON (key, type) $1::uuid, key, type, NULLIF(category, '')::uuid, clock_timestamp()
+		FROM unnest($2::text[], $3::text[], $4::text[]) WITH ORDINALITY AS new (key, type, category, position)
+		WHERE key <> ''
+		ORDER BY key, type, position DESC
+		ON CONFLICT (user_id, key, type) DO UPDATE SET category_id = EXCLUDED.category_id, chosen_at = EXCLUDED.chosen_at`,
+		userID, keys, types, categories)
+	if err != nil {
+		return fmt.Errorf("remember %d places: %w", len(list), err)
+	}
 	return nil
+}
+
+// maxPlaces bounds what is remembered. The oldest choices are left out.
+const maxPlaces = 1000
+
+// Places implements Store.
+func (r *Repository) Places(ctx context.Context, userID string) ([]domain.Place, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT key, type, COALESCE(category_id::text, '') FROM places
+		WHERE user_id = $1 ORDER BY chosen_at DESC, key, type LIMIT $2`, userID, maxPlaces)
+	if err != nil {
+		return nil, fmt.Errorf("query places: %w", err)
+	}
+	list, err := pgx.CollectRows(rows, pgx.RowToStructByPos[domain.Place])
+	if err != nil {
+		return nil, fmt.Errorf("read places: %w", err)
+	}
+	return list, nil
+}
+
+const (
+	// maxOften is how many buttons "Again" has, minOften when a thing is one.
+	maxOften = 5
+	minOften = 2
+	// maxSources bounds the wallets that are known by name.
+	maxSources = 20
+)
+
+// Habits implements Store.
+func (r *Repository) Habits(ctx context.Context, userID string, since time.Time) (domain.Habits, error) {
+	places, err := r.Places(ctx, userID)
+	if err != nil {
+		return domain.Habits{}, err
+	}
+	// The usual amount and wallet, with the latest spelling and category.
+	rows, err := r.pool.Query(ctx, `
+		SELECT (array_agg(merchant ORDER BY date DESC, created_at DESC))[1], type,
+			mode() WITHIN GROUP (ORDER BY amount),
+			COALESCE((array_agg(category_id::text ORDER BY date DESC, created_at DESC))[1], ''),
+			mode() WITHIN GROUP (ORDER BY source)
+		FROM transactions WHERE user_id = $1 AND date >= $2
+		GROUP BY lower(merchant), type HAVING count(*) >= $3
+		ORDER BY count(*) DESC, max(date) DESC, lower(merchant) LIMIT $4`, userID, since, minOften, maxOften)
+	if err != nil {
+		return domain.Habits{}, fmt.Errorf("query habits: %w", err)
+	}
+	often, err := pgx.CollectRows(rows, pgx.RowToStructByPos[domain.Often])
+	if err != nil {
+		return domain.Habits{}, fmt.Errorf("read habits: %w", err)
+	}
+	rows, err = r.pool.Query(ctx, `
+		SELECT source FROM transactions WHERE user_id = $1 AND date >= $2 AND source <> ''
+		GROUP BY source ORDER BY count(*) DESC, source LIMIT $3`, userID, since, maxSources)
+	if err != nil {
+		return domain.Habits{}, fmt.Errorf("query sources: %w", err)
+	}
+	sources, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return domain.Habits{}, fmt.Errorf("read sources: %w", err)
+	}
+	return domain.Habits{Places: places, Often: often, Sources: sources}, nil
 }
 
 // CreateAll implements Store.
@@ -217,7 +296,16 @@ func (r *Repository) Stats(ctx context.Context, userID string, from, to time.Tim
 
 // Update rewrites the row with t.ID, only if it is the user's.
 func (r *Repository) Update(ctx context.Context, userID string, t domain.Transaction) error {
-	tag, err := r.pool.Exec(ctx, `
+	return pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
+		if err := update(ctx, tx, userID, t); err != nil {
+			return err
+		}
+		return remember(ctx, tx, userID, []domain.Transaction{t})
+	})
+}
+
+func update(ctx context.Context, tx pgx.Tx, userID string, t domain.Transaction) error {
+	tag, err := tx.Exec(ctx, `
 		UPDATE transactions
 		SET type = $3, amount = $4, merchant = $5, date = $6, category_id = NULLIF($7, '')::uuid, source = $8
 		WHERE id = $1 AND user_id = $2`,

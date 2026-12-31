@@ -70,6 +70,14 @@ export function fakeApi({ failures = 0, signedIn = true, rows = [], extract = ()
       return json({})
     }
     if (pathname === '/api/categories') return json(categories)
+    if (pathname === '/api/habits') {
+      const usual = [...new Set(saved.map((t) => t.merchant))].map((name) => saved.filter((t) => t.merchant === name)).filter((list) => list.length > 1)
+      return json({
+        places: saved.map((t) => ({ key: t.merchant.toLowerCase(), type: t.type, categoryId: t.categoryId })).reverse(),
+        often: usual.map((list) => ({ ...list.at(-1)!, id: undefined, date: undefined })),
+        sources: [...new Set(saved.map((t) => t.source).filter(Boolean))],
+      })
+    }
     if (pathname.startsWith('/api/goals')) {
       const [, , , goalId, , depositId] = pathname.split('/')
       if (init?.method === 'PUT') goals.push({ id: goalId, ...(JSON.parse(String(init.body)) as Omit<Goal, 'id'>) })

@@ -47,6 +47,16 @@ async function request<T>(path: string, schema: z.ZodType<T>, init?: RequestInit
 
 export const listCategories = () => request('/categories', z.array(category))
 
+const habits = z.object({
+  /** What was chosen last for a place, the newest first. */
+  places: z.array(z.object({ key: z.string(), type, categoryId: z.string() })),
+  often: z.array(transaction.omit({ id: true, date: true })),
+  sources: z.array(z.string()),
+})
+export type Habits = z.infer<typeof habits>
+
+export const getHabits = () => request('/habits', habits)
+
 const amounts = z.object({ spent: z.number().int(), income: z.number().int() })
 export type Amounts = z.infer<typeof amounts>
 

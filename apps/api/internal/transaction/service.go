@@ -38,6 +38,8 @@ type Store interface {
 	Update(ctx context.Context, userID string, t domain.Transaction) error
 	Delete(ctx context.Context, userID, id string) error
 	Categories(ctx context.Context, userID string) ([]domain.Category, error)
+	Places(ctx context.Context, userID string) ([]domain.Place, error)
+	Habits(ctx context.Context, userID string, since time.Time) (domain.Habits, error)
 }
 
 // NearRange picks the entries that new ones are compared with.
@@ -133,6 +135,20 @@ func ParseRange(from, to string) (time.Time, time.Time, error) {
 // Categories returns the user's categories.
 func (s *Service) Categories(ctx context.Context, userID string) ([]domain.Category, error) {
 	return s.store.Categories(ctx, userID)
+}
+
+// Places returns what the user chose for each place, the newest first.
+func (s *Service) Places(ctx context.Context, userID string) ([]domain.Place, error) {
+	return s.store.Places(ctx, userID)
+}
+
+// habitDays is how far back "often" looks: far enough to see a habit, near
+// enough to forget an old one.
+const habitDays = 90
+
+// Habits returns what makes the next entry shorter to write.
+func (s *Service) Habits(ctx context.Context, userID string) (domain.Habits, error) {
+	return s.store.Habits(ctx, userID, time.Now().AddDate(0, 0, -habitDays))
 }
 
 func knownType(t domain.Type) bool {

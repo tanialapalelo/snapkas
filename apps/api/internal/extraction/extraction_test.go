@@ -85,6 +85,28 @@ func TestMovedMoneyHasNoCategory(t *testing.T) {
 	}
 }
 
+func TestRecallCorrectsTheModel(t *testing.T) {
+	reading, err := extraction.Parse(rows(
+		`{"type":"expense","amount":1,"merchant":"KOPI SENJA TEBET","date":"2026-12-01","category":"Pets","source":"","doubtful":["amount","category"]}`,
+		`{"type":"expense","amount":2,"merchant":"Trsf 0912","date":"2026-12-01","category":"Food","source":"","doubtful":["type"]}`,
+		`{"type":"expense","amount":3,"merchant":"Somewhere new","date":"2026-12-01","category":"Food","source":"","doubtful":[]}`,
+	), categories)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reading.Recall([]domain.Place{{Key: "kopi senja", Type: domain.Expense, CategoryID: "coffee"}, {Key: "trsf 0912", Type: domain.Moved}})
+	coffee, transfer, unknown := reading.Drafts[0], reading.Drafts[1], reading.Drafts[2]
+	if coffee.CategoryID != "coffee" || !slices.Equal(coffee.Doubtful, []string{"amount"}) {
+		t.Errorf("coffee = %+v", coffee)
+	}
+	if transfer.Type != domain.Moved || transfer.CategoryID != "" || len(transfer.Doubtful) != 0 {
+		t.Errorf("transfer = %+v", transfer)
+	}
+	if unknown.CategoryID != "food" {
+		t.Errorf("unknown = %+v", unknown)
+	}
+}
+
 func TestAPhotoGivesThirtyRowsAtMost(t *testing.T) {
 	got, err := extraction.Parse(rows(slices.Repeat([]string{expense}, extraction.MaxRows+5)...), categories)
 	if err != nil || len(got.Drafts) != extraction.MaxRows || got.Skipped != 5 {

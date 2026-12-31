@@ -6,6 +6,8 @@ Snap a receipt or a payment screenshot, check what Claude read, save, done.
 
 - **One screenshot, many entries.** A bank or wallet history gives every complete row on it, thirty at most. You check them in one list and press one button. Nothing is saved before that.
 - **Never twice.** Before saving, each row is compared with what is there: the same amount and direction, at most a day apart. When the place fits too it is left out, and you can still save it. When only the amount fits, Snapkas asks.
+- **One line is enough.** Type `kopi 25rb gopay`, `bensin 35.000 kemarin` or `gaji 9,25jt` and press Enter. It is read by fixed rules on your device, so it is instant and free. What the rules do not cover is asked, never guessed.
+- **It remembers you.** A place keeps the last category you gave it, also over what Claude suggests. The five things you record most are buttons: one tap fills them in, a second one saves, and Undo waits ten seconds.
 - **Money you only move.** Top-ups, cash from an ATM and transfers between your own accounts are "Moved". They stay visible and count in no total.
 
 ## Try the demo
