@@ -74,7 +74,7 @@ test('from landing to photo, edit, delete and log out', async ({ page }, info) =
   await page.getByRole('button', { name: 'Save 1' }).click()
   await expect(page.getByRole('heading', { name: '1 item added' })).toBeVisible()
   await page.getByRole('link', { name: 'Back to home' }).click()
-  await expect(summary(page)).toContainText('−Rp 25.000')
+  await expect(summary(page)).toContainText('Spent this monthRp 25.000')
 
   await page.getByRole('link', { name: 'Scan a receipt or screenshot' }).click()
   await page.getByRole('button', { name: 'All fields' }).click()
@@ -138,9 +138,9 @@ test('from landing to photo, edit, delete and log out', async ({ page }, info) =
   await expect(page.getByText('Studio')).toHaveCount(0)
 
   await page.getByRole('link', { name: 'Home' }).click()
-  await expect(summary(page)).toContainText('−Rp 40.000')
+  await expect(summary(page)).toContainText('Spent this monthRp 40.000')
   await page.reload()
-  await expect(summary(page), 'still there after a reload').toContainText('−Rp 40.000')
+  await expect(summary(page), 'still there after a reload').toContainText('Spent this monthRp 40.000')
 
   await page.getByRole('link', { name: 'Settings' }).click()
   await page.getByRole('button', { name: 'Log out' }).click()
