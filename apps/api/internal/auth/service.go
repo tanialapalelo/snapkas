@@ -45,6 +45,9 @@ type Store interface {
 	CreateSession(ctx context.Context, tokenHash []byte, userID string, expires time.Time) error
 	UserBySession(ctx context.Context, tokenHash []byte, now time.Time) (User, error)
 	DeleteSession(ctx context.Context, tokenHash []byte) error
+	// SetPassword also ends every session of the user. ErrCredentials means
+	// there is no such email.
+	SetPassword(ctx context.Context, email, passwordHash string) error
 }
 
 // Service applies the account rules.
@@ -70,11 +73,12 @@ func normalise(email string) string { return strings.ToLower(strings.TrimSpace(e
 // SignUp creates an account and signs it in. It returns the session token.
 func (s *Service) SignUp(ctx context.Context, email, password string) (User, string, error) {
 	email = normalise(email)
-	if len(email) > maxEmailLength || !slices.Contains(s.allowed, email) {
-		return User{}, "", ErrSignUpClosed
-	}
+	// Before the email, so a weak password does not reveal which are allowed.
 	if n := utf8.RuneCountInString(password); n < minPasswordLength || n > maxPasswordLength {
 		return User{}, "", ErrWeakPassword
+	}
+	if len(email) > maxEmailLength || !slices.Contains(s.allowed, email) {
+		return User{}, "", ErrSignUpClosed
 	}
 	// Only allowed emails get this far, so this bounds the hashing they cost.
 	if !s.signups.allow(email, s.now()) {
@@ -114,6 +118,13 @@ func (s *Service) Login(ctx context.Context, email, password string) (User, stri
 	s.logins.succeeded(email)
 	token, err := s.startSession(ctx, user.ID)
 	return user, token, err
+}
+
+// ResetPassword gives the account a new random password and returns it. Every
+// device is signed out.
+func (s *Service) ResetPassword(ctx context.Context, email string) (string, error) {
+	password := rand.Text()
+	return password, s.store.SetPassword(ctx, normalise(email), hashPassword(password))
 }
 
 // Logout ends the session of token.

@@ -6,7 +6,10 @@ import (
 )
 
 const (
-	maxFailures    = 5
+	// maxFailures is high because it counts per email: a low number would let a
+	// stranger who knows the email lock its owner out. It is still hopeless for
+	// guessing a password. The proxy limits each visitor (docs/deploy.md).
+	maxFailures    = 50
 	failureWindow  = 15 * time.Minute
 	maxTrackedKeys = 1000
 )

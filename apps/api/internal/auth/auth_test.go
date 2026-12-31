@@ -24,6 +24,7 @@ func TestAccounts(t *testing.T) {
 	}{
 		"not allowed":    {"other@example.com", password, auth.ErrSignUpClosed},
 		"short password": {"me@example.com", "short", auth.ErrWeakPassword},
+		"both":           {"other@example.com", "short", auth.ErrWeakPassword},
 	} {
 		if _, _, err := service.SignUp(ctx, tc.email, tc.password); !errors.Is(err, tc.want) {
 			t.Errorf("%s: %v", name, err)
@@ -66,14 +67,35 @@ func TestAccounts(t *testing.T) {
 		t.Errorf("expired: %v", err)
 	}
 
-	for range 5 {
+	for range 50 {
 		_, _, _ = service.Login(ctx, "me@example.com", "guessing wrong")
 	}
 	if _, _, err := service.Login(ctx, "me@example.com", password); !errors.Is(err, auth.ErrTooMany) {
-		t.Errorf("after 5 failures: %v", err)
+		t.Errorf("after 50 failures: %v", err)
 	}
 	now = now.Add(time.Hour)
 	if _, _, err := service.Login(ctx, "me@example.com", password); err != nil {
 		t.Errorf("after the window: %v", err)
+	}
+
+	_, token, err = service.Login(ctx, "me@example.com", password)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fresh, err := service.ResetPassword(ctx, "Me@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.UserFromSession(ctx, token); !errors.Is(err, auth.ErrNoSession) {
+		t.Errorf("still signed in after a reset: %v", err)
+	}
+	if _, _, err := service.Login(ctx, "me@example.com", password); !errors.Is(err, auth.ErrCredentials) {
+		t.Errorf("the old password after a reset: %v", err)
+	}
+	if _, _, err := service.Login(ctx, "me@example.com", fresh); err != nil {
+		t.Errorf("the new password: %v", err)
+	}
+	if _, err := service.ResetPassword(ctx, "who@example.com"); !errors.Is(err, auth.ErrCredentials) {
+		t.Errorf("reset of an unknown email: %v", err)
 	}
 }
