@@ -278,6 +278,52 @@ test('a shared picture opens on Check, also when somebody has to log in first', 
   await expect.poll(() => waitingPictures(page)).toBe(0)
 })
 
+test('categories are the user\'s own, and everything can be taken out', async ({ page }, info) => {
+  await signUp(page, `h-${info.project.name}@e2e.test`)
+  const categories: { id: string; name: string }[] = await (await page.request.get('/api/categories')).json()
+  const idOf = (name: string) => categories.find((c) => c.name === name)!.id
+  const fiveDaysAgo = new Date(Date.now() - 5 * 86_400_000).toLocaleDateString('sv-SE')
+  const entry = (merchant: string, category: string) => ({ id: crypto.randomUUID(), type: 'expense', amount: 90_000, merchant, date: fiveDaysAgo, categoryId: idOf(category), source: 'BCA' })
+  for (const data of [entry('=1+1', 'Shopping'), entry('Warung', 'Food & drink')]) expect((await page.request.post('/api/transactions', { data })).status()).toBe(201)
+
+  // Five quiet days: Home offers to fill them, until it is closed.
+  await page.goto('/me')
+  const catchUp = page.getByRole('region', { name: 'Catch up' })
+  await expect(catchUp).toContainText('Nothing since')
+  await expect(page.getByRole('region', { name: 'This week' })).toContainText('You spent')
+  await shot(page, info.project.name, 'home-catch-up')
+  await catchUp.getByRole('button', { name: 'Close' }).click()
+  await page.reload()
+  await expect(page.getByRole('region', { name: 'This week' })).toBeVisible()
+  await expect(catchUp).toHaveCount(0)
+
+  await page.goto('/me/settings')
+  await page.getByRole('button', { name: 'Change Food & drink' }).click()
+  const sheet = page.getByRole('dialog')
+  await sheet.getByLabel('Name').fill('Makan')
+  await sheet.getByLabel(/Limit for a month/).fill('1.500.000')
+  await shot(page, info.project.name, 'category')
+  await sheet.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Change Shopping' }).click()
+  await expect(sheet.getByRole('button', { name: 'Delete' })).toHaveCount(0)
+  await sheet.getByLabel(/Put everything/).selectOption({ label: '🍜 Makan' })
+  await sheet.getByRole('button', { name: 'Merge' }).click()
+  await expect(page.getByRole('button', { name: 'Change Shopping' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Change Makan' })).toContainText('Rp 1.500.000 a month')
+
+  const downloading = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'Download everything' }).click()
+  const file = await downloading
+  expect(file.suggestedFilename()).toBe('snapkas.csv')
+  const table = await (await page.request.get('/api/export')).text()
+  expect(table).toContain(`${fiveDaysAgo},Spent,90000,'=1+1,Makan,BCA`)
+
+  if (fiveDaysAgo.slice(0, 7) === today.slice(0, 7)) {
+    await page.goto('/me/report')
+    await expect(page.getByText('Rp 1.320.000 left of Rp 1.500.000')).toBeVisible()
+  }
+})
+
 test('a picture that cannot be read says so and can be typed in', async ({ page }, info) => {
   await signUp(page, `d-${info.project.name}@e2e.test`)
   await page.goto('/me/add')
