@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import source from '../../../public/sw.js?raw'
 import App from '../../App'
+import { vouchForShared } from './shared'
 import { draft, fakeApi, json, reading } from '../../test/fakeApi'
 
 vi.mock('../../lib/resizeImage', () => ({ resizeImage: (file: Blob) => Promise.resolve(file) }))
@@ -58,6 +59,7 @@ function share(...files: File[]) {
 const picture = (name: string) => new File(['x'], name, { type: 'image/jpeg' })
 
 beforeEach(() => {
+  sessionStorage.clear()
   vi.stubGlobal('caches', (waiting = fakeCaches()))
   // The one of Vitest cannot read a File made of a Blob.
   vi.spyOn(URL, 'createObjectURL').mockReturnValue('')
@@ -67,8 +69,12 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
-function open(path = '/me/check') {
-  window.history.pushState({}, '', path)
+/** Opens what the worker answered: in the installed app, as the share menu does, or in a tab. */
+function open(answer: Response | undefined, { inTab = false, referrer = '' } = {}) {
+  vi.stubGlobal('matchMedia', () => ({ matches: inTab }))
+  vi.spyOn(document, 'referrer', 'get').mockReturnValue(referrer)
+  window.history.pushState({}, '', answer?.headers.get('Location') ?? '/me')
+  vouchForShared()
   render(<App />)
 }
 
@@ -81,7 +87,7 @@ it('leaves every other request alone', () => {
 it('opens Check with the shared pictures, and removes them once they are read', async () => {
   const answer = await share(picture('bca mutasi.jpg'), picture('gopay.jpg'), new File(['x'], 'note.txt', { type: 'text/plain' }))
   expect(answer?.status).toBe(303)
-  expect(answer?.headers.get('Location')).toBe('/me/check')
+  expect(answer?.headers.get('Location')).toMatch(/^\/me\/check\?shared=[\w-]{36}$/)
   expect(waiting.names()).toHaveLength(2)
 
   const names: string[] = []
@@ -91,16 +97,16 @@ it('opens Check with the shared pictures, and removes them once they are read', 
       return reading({ ...draft, merchant: `Place ${names.length}`, amount: 1000 * names.length })
     },
   })
-  open()
+  open(answer)
   expect(await screen.findByRole('button', { name: 'Save 2' })).toBeTruthy()
   expect(names).toEqual(['bca mutasi.jpg', 'gopay.jpg'])
   await waitFor(() => expect(waiting.names()).toHaveLength(0))
 })
 
 it('waits for a log in, and stays when it could not be read', async () => {
-  await share(picture('gopay.jpg'))
+  const answer = await share(picture('gopay.jpg'))
   fakeApi({ signedIn: false, extract: () => json({}, 502) })
-  open()
+  open(answer)
   fireEvent.change(await screen.findByLabelText('Email'), { target: { value: 'me@example.com' } })
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret' } })
   expect(waiting.names()).toHaveLength(1)
@@ -114,11 +120,41 @@ it('waits for a log in, and stays when it could not be read', async () => {
 })
 
 it('leaves nothing for the next account after logging out', async () => {
-  await share(picture('gopay.jpg'))
+  const answer = await share(picture('gopay.jpg'))
   fakeApi({ extract: () => json({}, 502) })
-  open()
+  open(answer)
   await screen.findByRole('alert')
   fireEvent.click(screen.getByRole('link', { name: 'Settings' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Log out' }))
+  await waitFor(() => expect(waiting.names()).toHaveLength(0))
+})
+
+it.each([
+  ['in a tab', { inTab: true }],
+  ['in the app, from another website', { referrer: 'https://evil.example/' }],
+])('reads nothing by itself that came %s', async (_, where) => {
+  let reads = 0
+  const answer = await share(picture('gopay.jpg'))
+  fakeApi({ extract: () => (reads++, reading(draft)) })
+  open(answer, where)
+  await screen.findByRole('region', { name: 'Shared pictures' })
+
+  // Nor later, when the installed app is opened by hand.
+  cleanup()
+  open(undefined)
+  await screen.findByRole('region', { name: 'Shared pictures' })
+  expect(reads).toBe(0)
+
+  fireEvent.click(screen.getByRole('button', { name: 'Read it' }))
+  await screen.findByRole('button', { name: 'Save 1' })
+  expect(reads).toBe(1)
+  await waitFor(() => expect(waiting.names()).toHaveLength(0))
+})
+
+it('removes what was not wanted', async () => {
+  const answer = await share(picture('a.jpg'), picture('b.jpg'))
+  fakeApi()
+  open(answer, { inTab: true })
+  fireEvent.click(within(await screen.findByRole('region', { name: 'Shared pictures' })).getByRole('button', { name: 'Remove' }))
   await waitFor(() => expect(waiting.names()).toHaveLength(0))
 })

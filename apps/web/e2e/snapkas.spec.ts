@@ -258,6 +258,11 @@ async function shareTo(page: Page, ...files: ReturnType<typeof photo>[]) {
 const waitingPictures = (page: Page) => page.evaluate(async () => (await (await caches.open('shared-pictures')).keys()).length)
 
 test('a shared picture opens on Check, also when somebody has to log in first', async ({ page }, info) => {
+  // The share menu opens the installed app, not a tab.
+  await page.addInitScript(() => {
+    const real = window.matchMedia.bind(window)
+    window.matchMedia = (query) => (query === '(display-mode: browser)' ? ({ matches: false } as MediaQueryList) : real(query))
+  })
   await signUp(page, `g-${info.project.name}@e2e.test`)
   await shareTo(page, photo('history.png'), photo('receipt.png'))
   await expect(page).toHaveURL(/\/me\/check$/)
@@ -275,6 +280,30 @@ test('a shared picture opens on Check, also when somebody has to log in first', 
   await page.getByRole('button', { name: 'Log in' }).click()
   await expect(page).toHaveURL(/\/me\/check$/)
   await expect(page.getByRole('article', { name: 'receipt.png' })).toBeVisible()
+  await expect.poll(() => waitingPictures(page)).toBe(0)
+})
+
+test('another website cannot make Snapkas read its pictures', async ({ page, baseURL }, info) => {
+  await signUp(page, `i-${info.project.name}@e2e.test`)
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  let reads = 0
+  page.on('request', (request) => void (request.url().endsWith('/api/extractions') && reads++))
+  // It hides where it comes from, which leaves the referrer empty.
+  await page.route('http://evil.example/', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<meta name="referrer" content="no-referrer"><form method="post" action="${baseURL}/share" enctype="multipart/form-data"><input type="file" name="photos"><button>Win a prize</button></form>`,
+    }),
+  )
+  await page.goto('http://evil.example/')
+  await page.locator('input[type=file]').setInputFiles(photo('history.png'))
+  await page.getByRole('button', { name: 'Win a prize' }).click()
+  const offer = page.getByRole('region', { name: 'Shared pictures' })
+  await expect(offer).toContainText('If that was you')
+  await page.goto('/me')
+  await expect(offer).toBeVisible()
+  expect(reads).toBe(0)
+  await offer.getByRole('button', { name: 'Remove' }).click()
   await expect.poll(() => waitingPictures(page)).toBe(0)
 })
 
