@@ -164,11 +164,7 @@ export const logIn = (credentials: Credentials) => request('/auth/login', user, 
 export const logOut = () => request('/auth/logout', z.object({}), post({}))
 
 /** The signed-in user, or null. */
-export const currentUser = () =>
-  request('/me', user).catch((error: unknown) => {
-    if (error instanceof ApiError && error.status === 401) return null
-    throw error
-  })
+export const currentUser = () => request('/me', user.nullable())
 
 export const writeSummary = (body: { period: 'month' | 'year'; today: string }) =>
   request('/report-summary', z.object({ summary: z.string() }), post(body))

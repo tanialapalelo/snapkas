@@ -73,7 +73,7 @@ export function fakeApi({ failures = 0, signedIn = true, rows = [], limits = {},
   vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
     const { pathname, searchParams } = new URL(url, 'http://snapkas.test')
     const within = () => saved.filter((t) => t.date >= searchParams.get('from')! && t.date <= searchParams.get('to')!)
-    if (pathname === '/api/me') return user ? json(user) : json({ error: 'not signed in' }, 401)
+    if (pathname === '/api/me') return json(user)
     if (pathname === '/api/auth/login') return json((user = { id: 'u1', email: 'me@example.com' }))
     if (pathname === '/api/auth/logout') {
       user = null

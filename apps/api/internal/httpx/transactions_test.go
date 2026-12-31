@@ -86,7 +86,7 @@ func TestRoutesNeedASession(t *testing.T) {
 	RegisterExport(mux, NewGuard(accounts), nil)
 	RegisterReports(mux, nil, NewGuard(accounts), nil, NewBudget())
 
-	for _, route := range []string{"GET /me", "GET /categories", "GET /habits", "GET /transactions", "GET /stats", "POST /transactions", "PUT /transactions/x", "DELETE /transactions/x", "POST /transactions/batch", "POST /transactions/matches", "POST /extractions", "POST /report-summary", "GET /goals", "PUT /goals/x", "DELETE /goals/x", "POST /goals/x/deposits", "DELETE /goals/x/deposits/y", "GET /repeats", "PUT /repeats/x", "DELETE /repeats/x", "POST /repeats/x/answers", "POST /repeats/declined", "GET /week", "GET /export", "PUT /categories/x", "DELETE /categories/x", "POST /categories/order", "POST /categories/x/merge"} {
+	for _, route := range []string{"GET /categories", "GET /habits", "GET /transactions", "GET /stats", "POST /transactions", "PUT /transactions/x", "DELETE /transactions/x", "POST /transactions/batch", "POST /transactions/matches", "POST /extractions", "POST /report-summary", "GET /goals", "PUT /goals/x", "DELETE /goals/x", "POST /goals/x/deposits", "DELETE /goals/x/deposits/y", "GET /repeats", "PUT /repeats/x", "DELETE /repeats/x", "POST /repeats/x/answers", "POST /repeats/declined", "GET /week", "GET /export", "PUT /categories/x", "DELETE /categories/x", "POST /categories/order", "POST /categories/x/merge"} {
 		method, path, _ := strings.Cut(route, " ")
 		for _, token := range []string{"", "made-up"} {
 			req := httptest.NewRequest(method, path, nil)
@@ -97,5 +97,12 @@ func TestRoutesNeedASession(t *testing.T) {
 				t.Errorf("%s with %q: %d", route, token, rec.Code)
 			}
 		}
+	}
+
+	// Who am I is asked by every visitor, so nobody is an answer.
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest("GET", "/me", nil))
+	if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != "null" {
+		t.Errorf("GET /me without a session: %d %s", rec.Code, rec.Body)
 	}
 }

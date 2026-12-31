@@ -78,7 +78,15 @@ func RegisterAuth(mux *http.ServeMux, accounts Accounts, secureCookie bool) {
 		setSession(w, secureCookie, "", -1)
 		respond(w, http.StatusOK, struct{}{}, err)
 	})
-	mux.HandleFunc("GET /me", NewGuard(accounts)(func(w http.ResponseWriter, _ *http.Request, user auth.User) {
-		writeJSON(w, http.StatusOK, user)
-	}))
+	// Being signed out is an answer here, not an error, so a visitor's console
+	// stays clean.
+	mux.HandleFunc("GET /me", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		user, err := accounts.UserFromSession(r.Context(), sessionToken(r))
+		if errors.Is(err, auth.ErrNoSession) {
+			writeJSON(w, http.StatusOK, nil)
+			return
+		}
+		respond(w, http.StatusOK, user, err)
+	})
 }
