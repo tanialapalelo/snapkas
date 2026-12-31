@@ -22,7 +22,7 @@ export function TransactionList({ transactions, categories, dayTotals, actions, 
   const [open, setOpen] = useState('')
   if (transactions.length === 0) return <p className="card text-muted">Nothing saved yet.</p>
 
-  const nameOf = new Map(categories.map((category) => [category.id, category.name]))
+  const categoryOf = new Map(categories.map((category) => [category.id, category]))
   const days = new Map<string, Transaction[]>()
   for (const t of transactions) days.set(t.date, [...(days.get(t.date) ?? []), t])
 
@@ -41,11 +41,12 @@ export function TransactionList({ transactions, categories, dayTotals, actions, 
               const income = t.type === 'income'
               const moved = t.type === 'moved'
               const Arrow = moved ? ArrowLeftRight : income ? ArrowDownLeft : ArrowUpRight
-              const kind = moved ? 'Only moved' : nameOf.get(t.categoryId)
+              const category = categoryOf.get(t.categoryId)
+              const kind = moved ? 'Only moved' : category?.name
               const content = (
                 <>
                   <span className="badge-icon">
-                    {moved ? <ArrowLeftRight aria-hidden size={18} strokeWidth={1.5} /> : <CategoryIcon name={kind} />}
+                    {moved ? <ArrowLeftRight aria-hidden size={18} strokeWidth={1.5} /> : <CategoryIcon emoji={category?.emoji} />}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className={`block truncate text-sm font-medium ${moved ? 'text-muted' : ''}`}>{t.merchant}</span>

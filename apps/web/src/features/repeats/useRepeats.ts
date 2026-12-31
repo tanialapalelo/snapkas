@@ -10,12 +10,12 @@ export function useUpcoming() {
 export function useRepeatChanges() {
   const client = useQueryClient()
   const refresh = (...keys: string[]) => Promise.all(keys.map((key) => client.invalidateQueries({ queryKey: [key] })))
-  const onSuccess = () => refresh('repeats')
+  const onSuccess = () => refresh('repeats', 'categories')
   return {
     save: useMutation({ mutationFn: saveRepeat, onSuccess }),
     stop: useMutation({ mutationFn: deleteRepeat, onSuccess }),
     decline: useMutation({ mutationFn: declineRepeat, onSuccess }),
     // Also after a refusal: another tab may have answered.
-    answer: useMutation({ mutationFn: answerRepeat, onSettled: () => refresh('repeats', 'transactions', 'stats', 'habits', 'matches') }),
+    answer: useMutation({ mutationFn: answerRepeat, onSettled: () => refresh('repeats', 'transactions', 'stats', 'habits', 'matches', 'week', 'categories') }),
   }
 }

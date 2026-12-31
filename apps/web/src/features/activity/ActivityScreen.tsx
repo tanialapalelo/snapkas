@@ -82,7 +82,7 @@ export function ActivityScreen() {
             {chip('Spent', { type: 'expense' }, <ArrowUpRight aria-hidden size={14} />)}
             {chip('Income', { type: 'income' }, <ArrowDownLeft aria-hidden size={14} />)}
             {chip('Moved', { type: 'moved' }, <ArrowLeftRight aria-hidden size={14} />)}
-            {categories.data?.map((c) => chip(c.name, { category: c.id }, <CategoryIcon name={c.name} size={14} />))}
+            {categories.data?.map((c) => chip(c.name, { category: c.id }, <CategoryIcon emoji={c.emoji} small />))}
           </div>
         </div>
         <div className="grid min-w-0 content-start gap-3">

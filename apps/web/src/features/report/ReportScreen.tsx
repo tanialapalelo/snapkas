@@ -59,10 +59,11 @@ function Delta({ share, than }: { share: number; than: string }) {
   )
 }
 
-function Categories({ now, before, than }: { now: Stats; before: Stats; than: string }) {
+/** With limits, a category that has one shows how much of it is used. */
+function Categories({ now, before, than, limits }: { now: Stats; before: Stats; than: string; limits?: boolean }) {
   const { money } = useMoney()
   const categories = useQuery({ queryKey: ['categories'], queryFn: listCategories })
-  const nameOf = new Map(categories.data?.map((c) => [c.id, c.name]))
+  const categoryOf = new Map(categories.data?.map((c) => [c.id, c]))
   const earlier = new Map(before.categories.map((c) => [c.categoryId, c.amount]))
   const total = now.categories.reduce((all, c) => all + c.amount, 0)
   if (total === 0) return null
@@ -80,18 +81,33 @@ function Categories({ now, before, than }: { now: Stats; before: Stats; than: st
       </div>
       <ul>
         {now.categories.map((c, i) => {
+          const limit = limits ? (categoryOf.get(c.categoryId)?.limit ?? 0) : 0
           const moved = change(c.amount, earlier.get(c.categoryId) ?? 0)
           return (
             <li key={c.categoryId} className="grid grid-cols-[10px_minmax(0,1fr)_auto_64px] items-center gap-2.5 border-t border-[var(--border-hairline)] py-2 text-sm">
               <span className="size-2.5 rounded-xs" style={{ background: shades[i % shades.length] }} />
-              <span className="truncate">{nameOf.get(c.categoryId)}</span>
+              <span className="truncate">{categoryOf.get(c.categoryId)?.name}</span>
               <span className="amount font-medium">{money(c.amount)}</span>
               <span className={`text-right text-xs ${moved && moved > 0 ? 'text-[var(--accent-text)]' : 'text-muted'}`}>{moved === null ? 'new' : percent(moved)}</span>
+              {limit > 0 && <Limit used={c.amount} limit={limit} />}
             </li>
           )
         })}
       </ul>
     </section>
+  )
+}
+
+/** How much of a month's limit is used. It only says so: there is no warning anywhere. */
+function Limit({ used, limit }: { used: number; limit: number }) {
+  const { money } = useMoney()
+  return (
+    <div className="col-start-2 -col-end-1 grid gap-1 pb-1 text-xs text-[var(--text-secondary)]">
+      <span className="h-1.5 overflow-hidden rounded-full bg-[var(--bg-raised)]">
+        <span className="block h-full rounded-full bg-ink" style={{ width: `${Math.min(100, (used / limit) * 100)}%` }} />
+      </span>
+      <span>{used <= limit ? `${money(limit - used)} left of ${money(limit)}` : `${money(used - limit)} over ${money(limit)}`}</span>
+    </div>
   )
 }
 
@@ -156,7 +172,7 @@ function MonthReport() {
         </section>
       </div>
       <div className="grid min-w-0 content-start gap-3">
-        <Categories now={soFar.data} before={lastSoFar.data} than={than} />
+        <Categories now={soFar.data} before={lastSoFar.data} than={than} limits />
         <Summary period="month" />
       </div>
     </div>

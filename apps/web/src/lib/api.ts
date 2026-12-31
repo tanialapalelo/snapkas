@@ -5,7 +5,16 @@ z.config({ jitless: true })
 
 /** "moved" is money between the user's own accounts. It is in no total. */
 const type = z.enum(['expense', 'income', 'moved'])
-const category = z.object({ id: z.string(), name: z.string(), type, emoji: z.string() })
+const category = z.object({
+  id: z.string(),
+  name: z.string(),
+  type,
+  emoji: z.string(),
+  /** What it may cost in a month, 0 for none. */
+  limit: z.number().int(),
+  /** Entries or repeats have it, so it can be merged but not deleted. */
+  inUse: z.boolean(),
+})
 const transaction = z.object({
   id: z.string(),
   type,
@@ -52,6 +61,8 @@ const habits = z.object({
   places: z.array(z.object({ key: z.string(), type, categoryId: z.string() })),
   often: z.array(transaction.omit({ id: true, date: true })),
   sources: z.array(z.string()),
+  /** The date of the newest entry, or empty. */
+  last: z.string(),
 })
 export type Habits = z.infer<typeof habits>
 
@@ -217,3 +228,17 @@ export const deleteRepeat = (id: string) => request(`/repeats/${id}`, nothing, {
 /** Without an entry nothing is saved this time. */
 export const answerRepeat = ({ repeatId, ...body }: { repeatId: string; day: string; entry?: Transaction }) => request(`/repeats/${repeatId}/answers`, nothing, post(body))
 export const declineRepeat = (merchant: string) => request('/repeats/declined', nothing, post({ merchant }))
+
+export const saveCategory = ({ id, name, type, emoji, limit }: Omit<Category, 'inUse'>) => request(`/categories/${id}`, nothing, { ...post({ name, type, emoji, limit }), method: 'PUT' })
+export const orderCategories = (ids: string[]) => request('/categories/order', nothing, post({ ids }))
+export const mergeCategory = ({ from, into }: { from: string; into: string }) => request(`/categories/${from}/merge`, nothing, post({ into }))
+export const deleteCategory = (id: string) => request(`/categories/${id}`, nothing, { method: 'DELETE' })
+
+const week = z.object({
+  spent: z.number().int(),
+  /** The category furthest from a normal week up to the same day. */
+  difference: z.object({ categoryId: z.string(), spent: z.number().int(), usual: z.number().int() }).nullable(),
+})
+export type Week = z.infer<typeof week>
+
+export const getWeek = (today: string) => request(`/week?today=${today}`, week)

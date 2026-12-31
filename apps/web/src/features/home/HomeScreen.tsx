@@ -15,6 +15,8 @@ import { Upcoming } from '../repeats/Upcoming'
 import { useUpcoming } from '../repeats/useRepeats'
 import { usePhotoQueue } from '../review/usePhotoQueue'
 import { TransactionList } from '../transactions/TransactionList'
+import { CatchUp } from './CatchUp'
+import { WeekCard } from './WeekCard'
 import { BarChart, type Series } from './BarChart'
 import { barsOf, overview, rangeOf, sum, type Overview, type Period } from './periods'
 
@@ -178,6 +180,7 @@ export function HomeScreen() {
         </Link>
       )}
 
+      <CatchUp />
       {upcoming.data && <Upcoming upcoming={upcoming.data} />}
 
       <div className="columns columns-3">
@@ -287,6 +290,7 @@ export function HomeScreen() {
               </span>
             </Link>
           )}
+          {period === 'month' && date.slice(0, 7) === now.slice(0, 7) && <WeekCard categories={categories.data} daily={view.advice.kind === 'daily' ? view.advice.amount : undefined} />}
           <section className="card">
             <div className="card-h">
               <h2>Top categories</h2>
@@ -297,7 +301,7 @@ export function HomeScreen() {
               {categoryTotals.slice(0, 4).map(({ categoryId, amount }, i) => (
                 <li key={categoryId} className="grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-sm">
                   <span className="badge-icon row-span-2 !size-8">
-                    <CategoryIcon name={categoryOf.get(categoryId)?.name} />
+                    <CategoryIcon emoji={categoryOf.get(categoryId)?.emoji} />
                   </span>
                   <span className="truncate">
                     {categoryOf.get(categoryId)?.name} <span className="text-xs text-muted">{Math.round((amount / spentInCategories) * 100)}%</span>

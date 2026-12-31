@@ -20,7 +20,7 @@ export function recall(places: Place[], name: string, type: TransactionType): Pl
 const sameWord: Record<string, string> = { gaji: 'salary', gajian: 'salary' }
 
 /** The category whose own name was typed: "transport 20rb". */
-export function namedCategory(categories: Category[], name: string, type: TransactionType): string {
+export function namedCategory(categories: Pick<Category, 'id' | 'name' | 'type'>[], name: string, type: TransactionType): string {
   const words = placeKey(name).split(' ')
   const typed = new Set([...words, ...words.map((w) => sameWord[w] ?? w)])
   return categories.find((c) => c.type === type && typed.has(placeKey(c.name)))?.id ?? ''

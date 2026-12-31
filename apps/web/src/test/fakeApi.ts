@@ -1,10 +1,10 @@
 import { vi } from 'vitest'
-import type { Upcoming } from '../lib/api'
+import type { Category, Upcoming, Week } from '../lib/api'
 
 export const categories = [
-  { id: 'c1', name: 'Food & drink', type: 'expense', emoji: '🍜' },
-  { id: 'c2', name: 'Shopping', type: 'expense', emoji: '🛍️' },
-  { id: 'c3', name: 'Salary', type: 'income', emoji: '💼' },
+  { id: 'c1', name: 'Food & drink', type: 'expense', emoji: '🍜', limit: 0, inUse: false },
+  { id: 'c2', name: 'Shopping', type: 'expense', emoji: '🛍️', limit: 0, inUse: false },
+  { id: 'c3', name: 'Salary', type: 'income', emoji: '💼', limit: 0, inUse: false },
 ]
 
 export const today = new Date().toLocaleDateString('sv-SE')
@@ -30,6 +30,9 @@ type Options = {
   failures?: number
   signedIn?: boolean
   rows?: Row[]
+  /** The limit of a category, by id. */
+  limits?: Record<string, number>
+  week?: Week
   /** What comes back, as GET /repeats answers it. */
   upcoming?: Partial<Upcoming>
   /** Answers the photo route. */
@@ -37,7 +40,7 @@ type Options = {
 }
 
 /** A small API that keeps what is saved, so screens agree with each other. */
-export function fakeApi({ failures = 0, signedIn = true, rows = [], upcoming, extract = () => reading(draft) }: Options = {}) {
+export function fakeApi({ failures = 0, signedIn = true, rows = [], limits = {}, week = { spent: 0, difference: null }, upcoming, extract = () => reading(draft) }: Options = {}) {
   const sent: Row[] = []
   let attempts = 0
   /** The same amount, date and place is the same payment; a shared amount is a maybe. */
@@ -50,6 +53,8 @@ export function fakeApi({ failures = 0, signedIn = true, rows = [], upcoming, ex
     })
   }
   let repeats: Upcoming = { repeats: [], due: [], toPay: 0, suggestion: null, ...upcoming }
+  let groups = categories.map((c) => ({ ...c, limit: limits[c.id] ?? 0 })) as Category[]
+  const categoryCalls: { method: string; id: string; body: any }[] = [] // eslint-disable-line @typescript-eslint/no-explicit-any
   const repeatCalls: { method: string; id: string; body: any }[] = [] // eslint-disable-line @typescript-eslint/no-explicit-any
   const searches: URLSearchParams[] = []
   let saved = [...rows]
@@ -74,13 +79,26 @@ export function fakeApi({ failures = 0, signedIn = true, rows = [], upcoming, ex
       user = null
       return json({})
     }
-    if (pathname === '/api/categories') return json(categories)
+    if (pathname === '/api/week') return json(week)
+    if (pathname.startsWith('/api/categories')) {
+      const [, , , id, merge] = pathname.split('/')
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined
+      if (init?.method) categoryCalls.push({ method: init.method, id, body })
+      if (init?.method === 'PUT') groups = groups.some((c) => c.id === id) ? groups.map((c) => (c.id === id ? { ...c, ...body } : c)) : [...groups, { id, inUse: false, ...body }]
+      else if (id === 'order') groups = (body.ids as string[]).map((one) => groups.find((c) => c.id === one)!)
+      else if (init?.method === 'DELETE' || merge) {
+        if (merge) saved = saved.map((t) => (t.categoryId === id ? { ...t, categoryId: body.into } : t))
+        groups = groups.filter((c) => c.id !== id)
+      } else return json(groups.map((c) => ({ ...c, inUse: saved.some((t) => t.categoryId === c.id) })))
+      return json({})
+    }
     if (pathname === '/api/habits') {
       const usual = [...new Set(saved.map((t) => t.merchant))].map((name) => saved.filter((t) => t.merchant === name)).filter((list) => list.length > 1)
       return json({
         places: saved.map((t) => ({ key: t.merchant.toLowerCase(), type: t.type, categoryId: t.categoryId })).reverse(),
         often: usual.map((list) => ({ ...list.at(-1)!, id: undefined, date: undefined })),
         sources: [...new Set(saved.map((t) => t.source).filter(Boolean))],
+        last: saved.map((t) => t.date).sort().at(-1) ?? '',
       })
     }
     if (pathname.startsWith('/api/repeats')) {
@@ -153,6 +171,7 @@ export function fakeApi({ failures = 0, signedIn = true, rows = [], upcoming, ex
   return {
     sent,
     repeatCalls,
+    categoryCalls,
     searches,
     /** Another tab saves something. */
     saveElsewhere: (row: Row) => void saved.push(row),
