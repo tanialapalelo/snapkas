@@ -46,6 +46,7 @@ func TestPostExtraction(t *testing.T) {
 		{"oversize", append(jpeg, make([]byte, maxPhotoBytes)...), stubExtractor{}, http.StatusRequestEntityTooLarge},
 		{"not an image", []byte("hello"), stubExtractor{}, http.StatusBadRequest},
 		{"timeout", jpeg, stubExtractor{err: context.DeadlineExceeded}, http.StatusGatewayTimeout},
+		{"no payment", jpeg, stubExtractor{answer: `{"rows":[]}`}, http.StatusUnprocessableEntity},
 		{"nonsense answer", jpeg, stubExtractor{answer: "{}"}, http.StatusBadGateway},
 	}
 	for _, tc := range tests {

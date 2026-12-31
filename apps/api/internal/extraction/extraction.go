@@ -14,8 +14,12 @@ import (
 	"snapkas/api/internal/domain"
 )
 
-// ErrUnreadable marks a model answer that holds no draft at all.
-var ErrUnreadable = errors.New("could not read the photo")
+var (
+	// ErrUnreadable marks a model answer that holds no usable draft.
+	ErrUnreadable = errors.New("could not read the photo")
+	// ErrNoPayment marks a photo that was read and shows no payment.
+	ErrNoPayment = errors.New("no payment found in this picture")
+)
 
 // MaxRows is how many entries one photo can give.
 const MaxRows = 30
@@ -38,7 +42,8 @@ type Draft struct {
 	Amount   domain.Rupiah `json:"amount"`
 	Merchant string        `json:"merchant"`
 	Date     string        `json:"date"`
-	// CategoryID is empty when the model named none of the user's categories.
+	// CategoryID is empty for moved money, and when the model named none of the
+	// user's categories.
 	CategoryID string   `json:"categoryId"`
 	Source     string   `json:"source"`
 	Doubtful   []string `json:"doubtful"`
@@ -68,6 +73,9 @@ func Parse(raw []byte, categories []domain.Category) (Reading, error) {
 	if err := json.Unmarshal(raw, &answer); err != nil {
 		return Reading{}, fmt.Errorf("%w: answer is not valid JSON: %w", ErrUnreadable, err)
 	}
+	if answer.Rows != nil && len(answer.Rows) == 0 {
+		return Reading{}, ErrNoPayment
+	}
 	reading := Reading{Drafts: []Draft{}, Cut: answer.Cut}
 	for _, row := range answer.Rows {
 		draft, ok := parseRow(row, categories)
@@ -96,7 +104,7 @@ func parseRow(raw []byte, categories []domain.Category) (Draft, bool) {
 	if json.Unmarshal(raw, &row) != nil {
 		return Draft{}, false
 	}
-	if row.Type != domain.Expense && row.Type != domain.Income {
+	if row.Type != domain.Expense && row.Type != domain.Income && row.Type != domain.Moved {
 		return Draft{}, false
 	}
 	if row.Amount <= 0 || row.Amount > domain.MaxAmount {
@@ -111,12 +119,14 @@ func parseRow(raw []byte, categories []domain.Category) (Draft, bool) {
 			doubtful = append(doubtful, field)
 		}
 	}
+	at := slices.IndexFunc(categories, func(c domain.Category) bool { return c.Type == row.Type && c.Name == row.Category })
 	categoryID := ""
-	if at := slices.IndexFunc(categories, func(c domain.Category) bool {
-		return c.Type == row.Type && c.Name == row.Category
-	}); at >= 0 {
+	switch {
+	case row.Type == domain.Moved:
+		doubtful = slices.DeleteFunc(doubtful, func(field string) bool { return field == "category" })
+	case at >= 0:
 		categoryID = categories[at].ID
-	} else if !slices.Contains(doubtful, "category") {
+	case !slices.Contains(doubtful, "category"):
 		doubtful = append(doubtful, "category")
 	}
 	return Draft{
