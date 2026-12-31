@@ -43,6 +43,24 @@ set -a && source .env && set +a && make dev
 
 Open <http://localhost:5173> and sign up (the first time) or log in. Stop it with `Ctrl+C`.
 
+### Copy your entries first
+
+Before you run a new version on your real entries, with `make db` running:
+
+```sh
+(umask 077; docker exec snapkas_db pg_dump -U postgres -Fc snapkas > ~/snapkas.dump)
+```
+
+To go back, stop Snapkas and check out the version you had. This replaces everything with what is in the copy:
+
+```sh
+docker exec snapkas_db dropdb -U postgres --force snapkas
+docker exec snapkas_db createdb -U postgres snapkas
+docker exec -i snapkas_db pg_restore -U postgres -d snapkas --no-owner --exit-on-error < ~/snapkas.dump
+```
+
+The copy holds your money and your login, so keep it off shared folders.
+
 ## Checks
 
 | Command | What it does |
