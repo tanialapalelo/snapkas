@@ -68,7 +68,8 @@ subscription. A server has no signed-in CLI, so it uses an API key.
   version keeps running during the build.
 - **Going back:** check out the older version and run step 3 again. It does not
   undo database changes, so restore the dump first when there were any.
-- **Forgotten password:** prints a new one and signs out every device.
+- **Forgotten password:** prints a new one and signs out every device. Log in
+  with it, then choose your own in Settings.
 
   ```sh
   docker exec snapkas-prod-app-1 /snapkas -reset-password you@example.com
@@ -77,19 +78,20 @@ subscription. A server has no signed-in CLI, so it uses an API key.
   Still "too many attempts"? `docker restart snapkas-prod-app-1` clears the count.
 
 - **Backup:** everything is in Postgres. Photos are never stored. The file
-  holds your whole money history: keep it outside the code folder.
+  holds your whole money history: keep it outside the code folder. Each one gets
+  a name of its own, so a new copy never replaces a good one.
 
   ```sh
-  (umask 077; docker exec snapkas-prod-db-1 pg_dump -U snapkas -Fc snapkas > ~/snapkas.dump)
+  (umask 077; docker exec snapkas-prod-db-1 pg_dump -U snapkas -Fc snapkas > ~/snapkas-$(date +%F_%H%M).dump)
   ```
 
-- **Restore:** this replaces everything with what is in the dump.
+- **Restore:** this replaces everything with what is in the dump you name.
 
   ```sh
   docker stop snapkas-prod-app-1
   docker exec snapkas-prod-db-1 dropdb -U snapkas --force snapkas
   docker exec snapkas-prod-db-1 createdb -U snapkas snapkas
-  docker exec -i snapkas-prod-db-1 pg_restore -U snapkas -d snapkas --no-owner --exit-on-error < ~/snapkas.dump
+  docker exec -i snapkas-prod-db-1 pg_restore -U snapkas -d snapkas --no-owner --exit-on-error < ~/snapkas-2027-01-02_0900.dump
   docker start snapkas-prod-app-1
   ```
 

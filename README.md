@@ -42,28 +42,28 @@ Once: add a line `ALLOWED_EMAILS=you@example.com` to your `.env` file. Only thos
 Every time, from this folder:
 
 ```sh
-set -a && source .env && set +a && make dev
+make dev
 ```
 
 Open <http://localhost:5173> and sign up (the first time) or log in. Stop it with `Ctrl+C`.
 
-### Copy your entries first
+Start with what comes back every month: in Settings, under "What repeats", add your salary, rent and the like. Without an income the month can only show what you spent, not what is left.
 
-Before you run a new version on your real entries, with `make db` running:
+### Copies of your entries
 
-```sh
-(umask 077; docker exec snapkas_db pg_dump -U postgres -Fc snapkas > ~/snapkas.dump)
-```
+`make dev` copies your entries to a new file in `~/snapkas-backups` at every start, before a new version can change anything. `make backup` makes one at any time. Old copies are never deleted, so clear them out yourself now and then.
 
-To go back, stop Snapkas and check out the version you had. This replaces everything with what is in the copy:
+To go back, stop Snapkas and name the copy. What was there until then is kept beside it, in a database of its own:
 
 ```sh
-docker exec snapkas_db dropdb -U postgres --force snapkas
-docker exec snapkas_db createdb -U postgres snapkas
-docker exec -i snapkas_db pg_restore -U postgres -d snapkas --no-owner --exit-on-error < ~/snapkas.dump
+make restore FILE=~/snapkas-backups/snapkas-2027-01-02_090000.dump
 ```
 
-The copy holds your money and your login, so keep it off shared folders.
+A copy holds your money and your login, so keep it off shared folders. It is on the same laptop: put one on another disk sometimes too.
+
+### Forgot your password?
+
+`make password EMAIL=you@example.com` prints a new one and logs out every device. Log in with it, then choose your own in Settings.
 
 ## Checks
 
