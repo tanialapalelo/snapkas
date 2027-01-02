@@ -163,6 +163,8 @@ export const signUp = (credentials: Credentials) => request('/auth/signup', user
 export const logIn = (credentials: Credentials) => request('/auth/login', user, post(credentials))
 export const logOut = () => request('/auth/logout', z.object({}), post({}))
 
+export const changePassword = (body: { current: string; next: string }) => request('/auth/password', z.object({}), post(body))
+
 /** The signed-in user, or null. */
 export const currentUser = () => request('/me', user.nullable())
 

@@ -38,8 +38,10 @@ func TestApp(t *testing.T) {
 			if rec.Code != tc.status || !strings.Contains(rec.Body.String(), tc.body) || !strings.Contains(rec.Header().Get("Cache-Control"), tc.cache) {
 				t.Errorf("%d %q %q", rec.Code, rec.Body, rec.Header().Get("Cache-Control"))
 			}
-			if rec.Header().Get("Content-Security-Policy") == "" {
-				t.Error("no content policy")
+			for _, header := range []string{"Content-Security-Policy", "X-Content-Type-Options", "Referrer-Policy", "Permissions-Policy", "Cross-Origin-Opener-Policy", "Strict-Transport-Security"} {
+				if rec.Header().Get(header) == "" {
+					t.Errorf("no %s", header)
+				}
 			}
 		})
 	}
@@ -48,7 +50,7 @@ func TestApp(t *testing.T) {
 func TestSessionCookieIsSecureWhenAsked(t *testing.T) {
 	for _, secure := range []bool{true, false} {
 		rec := httptest.NewRecorder()
-		setSession(rec, secure, "token", 60)
+		Cookie{Name: "session", Secure: secure}.write(rec, "token", 60)
 		if got := rec.Result().Cookies()[0]; got.Secure != secure || !got.HttpOnly {
 			t.Errorf("secure %v: %+v", secure, got)
 		}
