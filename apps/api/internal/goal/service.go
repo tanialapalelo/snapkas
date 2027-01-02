@@ -57,8 +57,8 @@ func (s *Service) Save(ctx context.Context, userID string, g domain.Goal) error 
 		return invalid("target is out of range")
 	}
 	if g.Due != "" {
-		if _, err := time.Parse("2006-01", g.Due); err != nil {
-			return invalid("due must be YYYY-MM or empty")
+		if due, err := time.Parse("2006-01", g.Due); err != nil || !knownYear(due) {
+			return invalid("due must be YYYY-MM, from 1970 to 2100, or empty")
 		}
 	}
 	return s.store.Save(ctx, userID, g)
@@ -83,8 +83,8 @@ func (s *Service) Deposit(ctx context.Context, userID, goalID string, d domain.D
 	case d.Amount <= 0 || d.Amount > domain.MaxAmount:
 		return invalid("amount is out of range")
 	}
-	if _, err := time.Parse(time.DateOnly, d.Date); err != nil {
-		return invalid("date must be YYYY-MM-DD")
+	if day, err := time.Parse(time.DateOnly, d.Date); err != nil || !knownYear(day) {
+		return invalid("date must be YYYY-MM-DD, from 1970 to 2100")
 	}
 	return s.store.Deposit(ctx, userID, goalID, d)
 }
@@ -96,5 +96,8 @@ func (s *Service) Undo(ctx context.Context, userID, goalID, depositID string) er
 	}
 	return s.store.Undo(ctx, userID, goalID, depositID)
 }
+
+// knownYear refuses a slip of the finger, such as the year 0206.
+func knownYear(day time.Time) bool { return day.Year() >= 1970 && day.Year() <= 2100 }
 
 func invalid(reason string) error { return fmt.Errorf("%w: %s", ErrInvalid, reason) }

@@ -158,3 +158,13 @@ func TestFake(t *testing.T) {
 		t.Errorf("a slow reading must stop with its request: %v", err)
 	}
 }
+
+// A receipt breaks its lines where it likes, and a zero byte cannot be saved at
+// all: one such name would stop every row of the picture.
+func TestANameIsOneLineOfPlainText(t *testing.T) {
+	raw := `{"rows":[{"type":"expense","amount":1,"merchant":" KOPI\n SENJA\u0000\tTebet ","date":"2026-12-17","category":"","source":"Go\u0000Pay","doubtful":[]}]}`
+	reading, err := extraction.Parse([]byte(raw), nil)
+	if err != nil || reading.Drafts[0].Merchant != "KOPI SENJA Tebet" || reading.Drafts[0].Source != "Go Pay" {
+		t.Errorf("%+v, %v", reading, err)
+	}
+}
