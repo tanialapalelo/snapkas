@@ -17,17 +17,19 @@ import (
 	"snapkas/api/internal/transaction"
 )
 
+var testCookie = Cookie{Name: "session", Secure: true}
+
 func TestTransactionRoutes(t *testing.T) {
 	pool := testdb.New(t)
 	mux := http.NewServeMux()
 	accounts := auth.NewService(auth.NewRepository(pool), []string{"a@example.com", "b@example.com"}, time.Now)
-	RegisterAuth(mux, accounts, true)
+	RegisterAuth(mux, accounts, testCookie)
 	service := transaction.NewService(transaction.NewRepository(pool))
-	RegisterTransactions(mux, NewGuard(accounts), service)
-	RegisterCategories(mux, NewGuard(accounts), category.NewService(category.NewRepository(pool)))
-	RegisterExport(mux, NewGuard(accounts), export.NewRepository(pool))
-	RegisterRepeats(mux, NewGuard(accounts), repeat.NewService(repeat.NewRepository(pool)))
-	RegisterReports(mux, extraction.Fake{}, NewGuard(accounts), service, NewBudget())
+	RegisterTransactions(mux, NewGuard(accounts, testCookie), service)
+	RegisterCategories(mux, NewGuard(accounts, testCookie), category.NewService(category.NewRepository(pool)))
+	RegisterExport(mux, NewGuard(accounts, testCookie), export.NewRepository(pool))
+	RegisterRepeats(mux, NewGuard(accounts, testCookie), repeat.NewService(repeat.NewRepository(pool)))
+	RegisterReports(mux, extraction.Fake{}, NewGuard(accounts, testCookie), service, NewBudget())
 	_, token, err := accounts.SignUp(context.Background(), "a@example.com", "a long enough password")
 	if err != nil {
 		t.Fatal(err)
@@ -59,13 +61,16 @@ func TestTransactionRoutes(t *testing.T) {
 		{"categories are seeded", "GET", "/categories", "", 200, "Food \\u0026 drink"},
 		{"broken body", "POST", "/transactions", "{", 400, "error"},
 		{"invalid amount", "POST", "/transactions", `{"amount":0}`, 400, "error"},
+		{"a zero byte in a name", "POST", "/transactions", `{"id":"00000000-0000-4000-8000-00000000000e","type":"moved","amount":1,"merchant":"a\u0000b","date":"2026-12-17"}`, 400, "cannot be saved"},
+		{"a search that is no text", "GET", "/transactions?from=2026-12-01&to=2026-12-31&q=%ff", "", 400, "cannot be saved"},
+		{"a new password without the old one", "POST", "/auth/password", `{"current":"not the password","next":"another long password"}`, 400, "current password"},
 		{"oversize body", "POST", "/transactions", `{"merchant":"` + strings.Repeat("a", maxJSONBytes) + `"}`, 400, "error"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
 			req := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))
-			req.AddCookie(&http.Cookie{Name: sessionCookie, Value: token})
+			req.AddCookie(&http.Cookie{Name: testCookie.Name, Value: token})
 			mux.ServeHTTP(rec, req)
 			if rec.Code != tc.want || !strings.Contains(rec.Body.String(), tc.contains) {
 				t.Errorf("got %d %s, want %d containing %q", rec.Code, rec.Body, tc.want, tc.contains)
@@ -77,20 +82,20 @@ func TestTransactionRoutes(t *testing.T) {
 func TestRoutesNeedASession(t *testing.T) {
 	accounts := auth.NewService(auth.NewRepository(testdb.New(t)), nil, time.Now)
 	mux := http.NewServeMux()
-	RegisterAuth(mux, accounts, true)
-	RegisterTransactions(mux, NewGuard(accounts), nil)
-	RegisterExtractions(mux, nil, NewGuard(accounts), nil, NewBudget())
-	RegisterGoals(mux, NewGuard(accounts), nil)
-	RegisterRepeats(mux, NewGuard(accounts), nil)
-	RegisterCategories(mux, NewGuard(accounts), nil)
-	RegisterExport(mux, NewGuard(accounts), nil)
-	RegisterReports(mux, nil, NewGuard(accounts), nil, NewBudget())
+	RegisterAuth(mux, accounts, testCookie)
+	RegisterTransactions(mux, NewGuard(accounts, testCookie), nil)
+	RegisterExtractions(mux, nil, NewGuard(accounts, testCookie), nil, NewBudget())
+	RegisterGoals(mux, NewGuard(accounts, testCookie), nil)
+	RegisterRepeats(mux, NewGuard(accounts, testCookie), nil)
+	RegisterCategories(mux, NewGuard(accounts, testCookie), nil)
+	RegisterExport(mux, NewGuard(accounts, testCookie), nil)
+	RegisterReports(mux, nil, NewGuard(accounts, testCookie), nil, NewBudget())
 
-	for _, route := range []string{"GET /categories", "GET /habits", "GET /transactions", "GET /stats", "POST /transactions", "PUT /transactions/x", "DELETE /transactions/x", "POST /transactions/batch", "POST /transactions/matches", "POST /extractions", "POST /report-summary", "GET /goals", "PUT /goals/x", "DELETE /goals/x", "POST /goals/x/deposits", "DELETE /goals/x/deposits/y", "GET /repeats", "PUT /repeats/x", "DELETE /repeats/x", "POST /repeats/x/answers", "POST /repeats/declined", "GET /week", "GET /export", "PUT /categories/x", "DELETE /categories/x", "POST /categories/order", "POST /categories/x/merge"} {
+	for _, route := range []string{"GET /categories", "GET /habits", "GET /transactions", "GET /stats", "POST /transactions", "PUT /transactions/x", "DELETE /transactions/x", "POST /transactions/batch", "POST /transactions/matches", "POST /extractions", "POST /auth/password", "POST /report-summary", "GET /goals", "PUT /goals/x", "DELETE /goals/x", "POST /goals/x/deposits", "DELETE /goals/x/deposits/y", "GET /repeats", "PUT /repeats/x", "DELETE /repeats/x", "POST /repeats/x/answers", "POST /repeats/declined", "GET /week", "GET /export", "PUT /categories/x", "DELETE /categories/x", "POST /categories/order", "POST /categories/x/merge"} {
 		method, path, _ := strings.Cut(route, " ")
 		for _, token := range []string{"", "made-up"} {
 			req := httptest.NewRequest(method, path, nil)
-			req.AddCookie(&http.Cookie{Name: sessionCookie, Value: token})
+			req.AddCookie(&http.Cookie{Name: testCookie.Name, Value: token})
 			rec := httptest.NewRecorder()
 			mux.ServeHTTP(rec, req)
 			if rec.Code != http.StatusUnauthorized {

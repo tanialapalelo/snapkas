@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { listCategories } from '../../lib/api'
 import { LoadFailed } from '../../ui/LoadFailed'
 import { Header } from '../../ui/Screen'
+import { ChangePassword } from '../auth/ChangePassword'
 import { useSession } from '../auth/useSession'
 import { CategoryList } from '../categories/CategoryList'
 import { RepeatList } from '../repeats/RepeatList'
@@ -40,6 +41,7 @@ export function SettingsScreen() {
           <section className="part" aria-label="Account">
             <h2>Account</h2>
             <p className="truncate">{me.data?.email}</p>
+            <ChangePassword email={me.data?.email ?? ''} />
             <button type="button" className="btn justify-self-start" onClick={() => void signOut()}>
               Log out
             </button>

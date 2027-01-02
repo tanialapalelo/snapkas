@@ -1,0 +1,40 @@
+name: Try out (temporary branch)
+on:
+  push:
+    branches: ["shots/**"]
+permissions:
+  contents: write # only to put the pictures on the branch shots/out
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: {POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres, POSTGRES_DB: snapkas}
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      TZ: Asia/Jakarta
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/snapkas?sslmode=disable
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: ./.github/actions/setup-toolchain
+      - run: pnpm --dir apps/web exec playwright install --with-deps chromium
+      - run: |
+          mkdir -p out
+          bash .shots/run.sh > out/log.txt 2>&1 && echo ok > out/result || echo failed > out/result
+      - env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$GITHUB_SHA" > out/sha
+          cd out && git init -q -b out && git add -A
+          git -c user.name=shots -c user.email=shots@localhost commit -q -m "test(repo): pictures of a try-out"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" out:refs/heads/shots/out${GITHUB_REF_NAME#shots/run}

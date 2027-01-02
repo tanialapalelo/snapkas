@@ -59,3 +59,23 @@ it('forgets a photo once none of its rows is left', async () => {
   expect(result.current.known).toBe(1)
   expect(freed).toEqual(['blob:photo'])
 })
+
+it('asks before the page is left with rows that are not saved', async () => {
+  URL.createObjectURL = () => 'blob:photo'
+  URL.revokeObjectURL = () => {}
+  fakeApi({ extract: () => reading(draft) })
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={new QueryClient()}>
+      <PhotoQueueProvider>{children}</PhotoQueueProvider>
+    </QueryClientProvider>
+  )
+  const { result } = renderHook(usePhotoQueue, { wrapper })
+  /** False when the browser would ask first. */
+  const leaves = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+  expect(leaves()).toBe(true)
+  act(() => void result.current.add([new File(['x'], 'a.png', { type: 'image/png' })]))
+  await waitFor(() => expect(result.current.cards[0].status).toBe('ready'))
+  expect(leaves()).toBe(false)
+  act(() => result.current.clear())
+  expect(leaves()).toBe(true)
+})

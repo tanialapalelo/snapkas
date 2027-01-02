@@ -21,6 +21,11 @@ func App(api http.Handler, web fs.FS) http.Handler {
 		h.Set("Content-Security-Policy", contentPolicy)
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "same-origin")
+		// The pages ask for none of these. Choosing a picture is no such thing.
+		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+		h.Set("Cross-Origin-Opener-Policy", "same-origin")
+		// Browsers listen to this over HTTPS only, so a laptop is not affected.
+		h.Set("Strict-Transport-Security", "max-age=31536000")
 		mux.ServeHTTP(w, r)
 	})
 }
