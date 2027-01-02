@@ -107,8 +107,9 @@ func routes(cfg config.Config, pool *pgxpool.Pool) (http.Handler, error) {
 	mux := http.NewServeMux()
 	mux.Handle("GET /health", httpx.HealthHandler(pool))
 	accounts := auth.NewService(auth.NewRepository(pool), cfg.AllowedEmails, time.Now)
-	guard := httpx.NewGuard(accounts)
-	httpx.RegisterAuth(mux, accounts, cfg.SecureCookie)
+	cookie := httpx.Cookie{Name: cfg.SessionCookie, Secure: cfg.SecureCookie}
+	guard := httpx.NewGuard(accounts, cookie)
+	httpx.RegisterAuth(mux, accounts, cookie)
 	service := transaction.NewService(transaction.NewRepository(pool))
 	httpx.RegisterTransactions(mux, guard, service)
 	httpx.RegisterGoals(mux, guard, goal.NewService(goal.NewRepository(pool)))

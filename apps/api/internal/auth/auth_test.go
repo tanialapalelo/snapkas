@@ -99,3 +99,49 @@ func TestAccounts(t *testing.T) {
 		t.Errorf("reset of an unknown email: %v", err)
 	}
 }
+
+func TestChangePassword(t *testing.T) {
+	ctx := context.Background()
+	now := time.Now()
+	service := auth.NewService(auth.NewRepository(testdb.New(t)), []string{"me@example.com"}, func() time.Time { return now })
+	user, phone, err := service.SignUp(ctx, "me@example.com", password)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const next = "another long password"
+	if _, err := service.ChangePassword(ctx, user, "not the password", next); !errors.Is(err, auth.ErrWrongPassword) {
+		t.Errorf("without the current one: %v", err)
+	}
+	if _, err := service.ChangePassword(ctx, user, password, "short"); !errors.Is(err, auth.ErrWeakPassword) {
+		t.Errorf("a weak one: %v", err)
+	}
+	if _, err := service.UserFromSession(ctx, phone); err != nil {
+		t.Errorf("a refused change signed somebody out: %v", err)
+	}
+
+	here, err := service.ChangePassword(ctx, user, password, next)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := service.UserFromSession(ctx, here); err != nil || got != user {
+		t.Errorf("this device: %+v, %v", got, err)
+	}
+	if _, err := service.UserFromSession(ctx, phone); !errors.Is(err, auth.ErrNoSession) {
+		t.Errorf("the other device is still signed in: %v", err)
+	}
+	if _, _, err := service.Login(ctx, "me@example.com", password); !errors.Is(err, auth.ErrCredentials) {
+		t.Errorf("the old password: %v", err)
+	}
+	if _, _, err := service.Login(ctx, "me@example.com", next); err != nil {
+		t.Errorf("the new password: %v", err)
+	}
+
+	// Somebody at an open page must not get more guesses than at the login.
+	for range 50 {
+		_, _ = service.ChangePassword(ctx, user, "guessing wrong", next)
+	}
+	if _, err := service.ChangePassword(ctx, user, next, password); !errors.Is(err, auth.ErrTooMany) {
+		t.Errorf("after 50 wrong ones: %v", err)
+	}
+}
