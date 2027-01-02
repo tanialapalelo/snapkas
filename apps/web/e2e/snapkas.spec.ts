@@ -396,6 +396,30 @@ test('one account never sees or changes another', async ({ page, browser, baseUR
   await expect(page.getByText('Private shop')).toBeVisible()
 })
 
+test('a new password logs out every other device', async ({ page, browser, baseURL }, info) => {
+  const email = `j-${info.project.name}@e2e.test`
+  await signUp(page, email)
+  const other = await (await browser.newContext({ baseURL })).newPage()
+  await other.goto('/login')
+  await other.getByLabel('Email').fill(email)
+  await other.getByLabel('Password').fill(password)
+  await other.getByRole('button', { name: 'Log in' }).click()
+  await expect(other).toHaveURL(/\/me$/)
+
+  await page.goto('/me/settings')
+  await page.getByRole('button', { name: 'Change password' }).click()
+  await page.getByLabel('Current password').fill(password)
+  await page.getByLabel('New password').fill('another long password')
+  await shot(page, info.project.name, 'password')
+  await page.getByRole('button', { name: 'Change it' }).click()
+  await expect(page.getByText('Your password is changed.')).toBeVisible()
+
+  await other.goto('/me')
+  await expect(other).toHaveURL(/\/login$/)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Settings' }), 'this device stays logged in').toBeVisible()
+})
+
 test('a write from another website is refused', async ({ page }) => {
   const answer = await page.request.post('/api/auth/login', {
     headers: { Origin: 'http://evil.example' },

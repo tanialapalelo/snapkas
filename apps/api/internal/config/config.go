@@ -21,6 +21,8 @@ type Config struct {
 	// WebDir (WEB_DIR) holds the built web app. Without it only the API is
 	// served, as in development, where Vite serves the pages.
 	WebDir string
+	// SessionCookie is the name of the cookie that holds the session.
+	SessionCookie string
 	// SecureCookie (SECURE_COOKIE=true) keeps the session off plain HTTP. Set
 	// it wherever the app is behind HTTPS.
 	SecureCookie bool
@@ -75,7 +77,22 @@ func Load() (Config, error) {
 			return Config{}, fmt.Errorf("SECURE_COOKIE must be true or false, you typed %q", secure)
 		}
 	}
+	cfg.SessionCookie = sessionCookie(cfg)
 	return cfg, nil
+}
+
+func sessionCookie(cfg Config) string {
+	switch {
+	case cfg.SecureCookie:
+		// Browsers take this name over HTTPS only, and from this address alone:
+		// another app on the same domain cannot put a session of its own here.
+		return "__Host-snapkas_session"
+	case cfg.Extractor == ExtractorFake:
+		// All ports of a laptop share their cookies. The demo must not sign you
+		// out of your own Snapkas.
+		return "snapkas_demo_session"
+	}
+	return "snapkas_session"
 }
 
 // LoadExtractor reads who reads the photos, and the key when that needs one.

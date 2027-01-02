@@ -55,8 +55,28 @@ func TestLoad_Valid(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	want := Config{DatabaseURL: "postgres://x", Port: 8080, Host: "127.0.0.1", AllowedEmails: []string{"a@b.c", "d@e.f"},
-		Extractor: ExtractorCLI, WebDir: "/web", SecureCookie: true}
+		Extractor: ExtractorCLI, WebDir: "/web", SecureCookie: true, SessionCookie: "__Host-snapkas_session"}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %+v, want %+v", got, want)
+	}
+}
+
+// A browser sends its cookies to every port of a laptop, so two apps with one
+// name would sign each other out.
+func TestTheDemoHasItsOwnSession(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://x")
+	t.Setenv("PORT", "8080")
+	t.Setenv("SECURE_COOKIE", "")
+	names := map[string]bool{}
+	for _, kind := range []string{ExtractorCLI, ExtractorFake} {
+		t.Setenv("EXTRACTOR", kind)
+		cfg, err := Load()
+		if err != nil || cfg.SessionCookie == "" {
+			t.Fatalf("%s: %q, %v", kind, cfg.SessionCookie, err)
+		}
+		names[cfg.SessionCookie] = true
+	}
+	if len(names) != 2 {
+		t.Errorf("one name for both: %v", names)
 	}
 }

@@ -35,6 +35,15 @@ export function PhotoQueueProvider({ children }: { children: ReactNode }) {
       })
   }, [])
 
+  // The rows are in this page only, and reading a picture again costs again.
+  const waiting = cards.length > 0
+  useEffect(() => {
+    if (!waiting) return
+    const ask = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', ask)
+    return () => window.removeEventListener('beforeunload', ask)
+  }, [waiting])
+
   function read(id: string, { file, done }: Shared, preview: string) {
     const { name } = file
     const abort = new AbortController()

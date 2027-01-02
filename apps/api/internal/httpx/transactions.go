@@ -7,6 +7,9 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"strings"
+
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"snapkas/api/internal/auth"
 	"snapkas/api/internal/category"
@@ -18,6 +21,9 @@ import (
 
 // maxJSONBytes bounds a JSON request body.
 const maxJSONBytes = 16 << 10
+
+// dataException starts the code of every Postgres error about a value itself.
+const dataException = "22"
 
 // maxEntriesBytes bounds a list of transaction.MaxEntries entries.
 const maxEntriesBytes = 256 << 10
@@ -124,7 +130,7 @@ func respond(w http.ResponseWriter, status int, body any, err error) {
 	switch {
 	case errors.As(err, &duplicate), errors.Is(err, repeat.ErrAnswered), errors.Is(err, category.ErrInUse):
 		writeJSON(w, http.StatusConflict, errorBody{err.Error()})
-	case errors.Is(err, transaction.ErrInvalid), errors.Is(err, goal.ErrInvalid), errors.Is(err, repeat.ErrInvalid), errors.Is(err, category.ErrInvalid), errors.Is(err, auth.ErrWeakPassword):
+	case errors.Is(err, transaction.ErrInvalid), errors.Is(err, goal.ErrInvalid), errors.Is(err, repeat.ErrInvalid), errors.Is(err, category.ErrInvalid), errors.Is(err, auth.ErrWeakPassword), errors.Is(err, auth.ErrWrongPassword):
 		writeJSON(w, http.StatusBadRequest, errorBody{err.Error()})
 	case errors.Is(err, auth.ErrNoSession), errors.Is(err, auth.ErrCredentials):
 		writeJSON(w, http.StatusUnauthorized, errorBody{err.Error()})
@@ -134,12 +140,21 @@ func respond(w http.ResponseWriter, status int, body any, err error) {
 		writeJSON(w, http.StatusNotFound, errorBody{err.Error()})
 	case errors.Is(err, auth.ErrTooMany):
 		writeJSON(w, http.StatusTooManyRequests, errorBody{err.Error()})
+	case isUnstorable(err):
+		writeJSON(w, http.StatusBadRequest, errorBody{"a name or a date in this cannot be saved"})
 	case err != nil:
 		log.Printf("request failed: %v", err)
 		writeJSON(w, http.StatusInternalServerError, errorBody{"something went wrong"})
 	default:
 		writeJSON(w, status, body)
 	}
+}
+
+// isUnstorable finds text or dates that Postgres has no place for, such as a zero
+// byte in a name. Trying again cannot help, so it must not look like a failure.
+func isUnstorable(err error) bool {
+	var refused *pgconn.PgError
+	return errors.As(err, &refused) && strings.HasPrefix(refused.Code, dataException)
 }
 
 func writeJSON(w http.ResponseWriter, status int, body any) {

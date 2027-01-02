@@ -26,9 +26,11 @@ var (
 	ErrSignUpClosed = errors.New("this email cannot sign up")
 	ErrWeakPassword = errors.New("the password needs 10 to 128 characters")
 	ErrCredentials  = errors.New("wrong email or password")
-	ErrTooMany      = errors.New("too many attempts, wait a few minutes")
-	ErrNoSession    = errors.New("not signed in")
-	ErrEmailTaken   = errors.New("email already registered")
+	// ErrWrongPassword is for somebody who is signed in, so it is no 401.
+	ErrWrongPassword = errors.New("that is not your current password")
+	ErrTooMany       = errors.New("too many attempts, wait a few minutes")
+	ErrNoSession     = errors.New("not signed in")
+	ErrEmailTaken    = errors.New("email already registered")
 )
 
 // User is a signed-in account.
@@ -70,11 +72,16 @@ func NewService(store Store, allowed []string, now func() time.Time) *Service {
 
 func normalise(email string) string { return strings.ToLower(strings.TrimSpace(email)) }
 
+func goodPassword(password string) bool {
+	n := utf8.RuneCountInString(password)
+	return n >= minPasswordLength && n <= maxPasswordLength
+}
+
 // SignUp creates an account and signs it in. It returns the session token.
 func (s *Service) SignUp(ctx context.Context, email, password string) (User, string, error) {
 	email = normalise(email)
 	// Before the email, so a weak password does not reveal which are allowed.
-	if n := utf8.RuneCountInString(password); n < minPasswordLength || n > maxPasswordLength {
+	if !goodPassword(password) {
 		return User{}, "", ErrWeakPassword
 	}
 	if len(email) > maxEmailLength || !slices.Contains(s.allowed, email) {
@@ -97,27 +104,55 @@ func (s *Service) SignUp(ctx context.Context, email, password string) (User, str
 
 // Login checks the password and returns a new session token.
 func (s *Service) Login(ctx context.Context, email, password string) (User, string, error) {
-	email = normalise(email)
+	user, err := s.check(ctx, normalise(email), password)
+	if err != nil {
+		return User{}, "", err
+	}
+	token, err := s.startSession(ctx, user.ID)
+	return user, token, err
+}
+
+// check returns the account that email and password open.
+func (s *Service) check(ctx context.Context, email, password string) (User, error) {
 	if len(email) > maxEmailLength || len(password) > maxPasswordLength*utf8.UTFMax {
-		return User{}, "", ErrCredentials
+		return User{}, ErrCredentials
 	}
 	if !s.logins.allow(email, s.now()) {
-		return User{}, "", ErrTooMany
+		return User{}, ErrTooMany
 	}
 	user, hash, err := s.store.UserByEmail(ctx, email)
 	if errors.Is(err, ErrCredentials) {
 		passwordMatches(password, decoy)
-		return User{}, "", ErrCredentials
+		return User{}, ErrCredentials
 	}
 	if err != nil {
-		return User{}, "", err
+		return User{}, err
 	}
 	if !passwordMatches(password, hash) {
-		return User{}, "", ErrCredentials
+		return User{}, ErrCredentials
 	}
 	s.logins.succeeded(email)
-	token, err := s.startSession(ctx, user.ID)
-	return user, token, err
+	return user, nil
+}
+
+// ChangePassword replaces the password of user, who has to know the current one.
+// Every device is signed out; the token it returns keeps this one signed in.
+func (s *Service) ChangePassword(ctx context.Context, user User, current, next string) (string, error) {
+	if !goodPassword(next) {
+		return "", ErrWeakPassword
+	}
+	// A wrong current password counts as a failed login, so an open page is no
+	// way around that limit.
+	if _, err := s.check(ctx, user.Email, current); err != nil {
+		if errors.Is(err, ErrCredentials) {
+			return "", ErrWrongPassword
+		}
+		return "", err
+	}
+	if err := s.store.SetPassword(ctx, user.Email, hashPassword(next)); err != nil {
+		return "", err
+	}
+	return s.startSession(ctx, user.ID)
 }
 
 // ResetPassword gives the account a new random password and returns it. Every
