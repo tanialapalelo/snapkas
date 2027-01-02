@@ -1,0 +1,126 @@
++ '[' -f .shots/fast ']'
++ echo 'local   all all trust'
++ export 'E2E_DATABASE_URL=postgres://postgres:postgres@localhost:5432/snapkas_e2e?sslmode=disable'
++ E2E_DATABASE_URL='postgres://postgres:postgres@localhost:5432/snapkas_e2e?sslmode=disable'
++ '[' '!' -f .shots/fast ']'
++ createdb snapkas_e2e
++ tail -15 out/check.txt
+ [32m✓[39m src/lib/places.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m src/features/repeats/days.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m src/lib/limiter.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/lib/money.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/lib/resizeImage.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m18 passed[39m[22m[90m (18)[39m
+[2m      Tests [22m [1m[32m163 passed[39m[22m[90m (163)[39m
+[2m   Start at [22m 18:19:57
+[2m   Duration [22m 11.02s[2m (tests 42%, environment 39%, import 14%, transform 4%)[22m
+
+[2mEnvironment [22m [33mjsdom was created 18 times[39m[2m · 11.60s total, 39% of tracked time[22m
+[2m            [22m [2mcreate it once per worker with [22m[33mpool: 'vmThreads'[39m[2m (keeps per-file isolation) or [22m[33misolate: false[39m[2m (shares it across files)[22m
+[2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#test-environments[22m
+
++ make e2e E2E_RESET=true
++ tail -60 out/e2e.txt
+true
+make migrate DATABASE_URL="postgres://postgres:postgres@localhost:5432/snapkas_e2e?sslmode=disable"
+make[1]: Entering directory '/home/runner/work/snapkas/snapkas'
+cd apps/api && go run github.com/pressly/goose/v3/cmd/goose@v3.30.2 -dir migrations postgres "postgres://postgres:postgres@localhost:5432/snapkas_e2e?sslmode=disable" up
+2027/01/02 18:20:09 OK   20261219010949_init.sql (993.29µs)
+2027/01/02 18:20:09 OK   20261224090000_transactions.sql (26.49ms)
+2027/01/02 18:20:09 OK   20261224150000_auth.sql (10.2ms)
+2027/01/02 18:20:09 OK   20261225090000_goals.sql (12.02ms)
+2027/01/02 18:20:09 OK   20261231120000_moved_money.sql (3.26ms)
+2027/01/02 18:20:09 OK   20261231130000_places.sql (9.97ms)
+2027/01/02 18:20:09 OK   20261231140000_repeats.sql (16.41ms)
+2027/01/02 18:20:09 OK   20261231150000_categories.sql (2.93ms)
+2027/01/02 18:20:09 goose: successfully migrated database to version: 20261231150000
+make[1]: Leaving directory '/home/runner/work/snapkas/snapkas'
+cd apps/api && go build -o ../../.dev/api-e2e .
+cd apps/web && DATABASE_URL="postgres://postgres:postgres@localhost:5432/snapkas_e2e?sslmode=disable" pnpm e2e
+
+> web@0.0.0 e2e /home/runner/work/snapkas/snapkas/apps/web
+> playwright test
+
+
+Running 22 tests using 1 worker
+·······[WebServer] 2027/01/02 18:20:34 request failed: read weeks: context canceled
+·······[WebServer] 2027/01/02 18:20:50 request failed: find session: context canceled
+[WebServer] 2027/01/02 18:20:50 request failed: find session: context canceled
+········
+  22 passed (53.1s)
++ cp -r apps/web/screenshots out/e2e-shots
++ curl --retry 60 --retry-connrefused --retry-delay 1 -sf -o /dev/null http://localhost:5174/api/health
++ make demo QUIET=6 'DEMO_DATABASE_URL=postgres://postgres:postgres@localhost:5432/snapkas_demo?sslmode=disable' 'DEMO_RESET=createdb snapkas_demo'
++ cp .shots/click-designs.mjs .shots/click.mjs .shots/edge.mjs .shots/hero.mjs .shots/lib.mjs .shots/look.mjs .shots/loop.mjs apps/web/
++ cp .shots/mock-a-check.html .shots/mock-a-home.html .shots/mock-b-check.html .shots/mock-b-home.html apps/web/
++ cd apps/web
++ OUT=../../out
++ export OUT
+++ cat ../../.shots/scripts
++ for f in ${SCRIPTS:-$(cat ../../.shots/scripts)}
++ timeout 300 node look.mjs
+OK   phone home (589 ms)
+OK   phone home, due answered (594 ms)
+OK   phone add (1380 ms)
+OK   phone add typed (807 ms)
+OK   phone all fields (542 ms)
+OK   phone check (2794 ms)
+CONSOLE phone: Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) http://localhost:5174/api/extractions
+OK   phone check two (2398 ms)
+OK   phone activity (1362 ms)
+OK   phone goals (1331 ms)
+OK   phone goal sheet (545 ms)
+OK   phone report (2596 ms)
+OK   phone report year and week (2459 ms)
+OK   phone settings (1868 ms)
+OK   phone visitor (2658 ms)
+OK   tablet home (511 ms)
+OK   tablet home, due answered (546 ms)
+OK   tablet add (1364 ms)
+OK   tablet add typed (771 ms)
+OK   tablet all fields (495 ms)
+OK   tablet check (2715 ms)
+CONSOLE tablet: Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) http://localhost:5174/api/extractions
+OK   tablet check two (2371 ms)
+OK   tablet activity (1358 ms)
+OK   tablet goals (1307 ms)
+OK   tablet goal sheet (496 ms)
+OK   tablet report (2468 ms)
+OK   tablet report year and week (2340 ms)
+OK   tablet settings (1775 ms)
+OK   tablet visitor (2551 ms)
+OK   desktop home (507 ms)
+OK   desktop home, due answered (546 ms)
+OK   desktop add (1360 ms)
+OK   desktop add typed (788 ms)
+OK   desktop all fields (495 ms)
+OK   desktop check (2749 ms)
+CONSOLE desktop: Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) http://localhost:5174/api/extractions
+OK   desktop check two (2422 ms)
+OK   desktop activity (1352 ms)
+OK   desktop goals (1344 ms)
+OK   desktop goal sheet (494 ms)
+OK   desktop report (2570 ms)
+OK   desktop report year and week (2374 ms)
+OK   desktop settings (1823 ms)
+OK   desktop visitor (2597 ms)
++ for f in ${SCRIPTS:-$(cat ../../.shots/scripts)}
++ timeout 300 node loop.mjs
+MOMENT Sunday evening, six quiet days: 3 taps, 3.3 s. Save 15, nothing to look at. Moved: 
+MOMENT till, usual coffee: 2 taps, 1.4 s. Saved Kopi Senja, Rp 25.000, today.
+MOMENT till, new coffee typed: 4 taps, 0.3 s. Saved Kopi tuku, Rp 28.000, today.
+MOMENT in a shop, 400.000?: 2 taps, 0.6 s. Then Rp 7.315.571 is left this month, Rp 252.000 a day.
+MOMENT the 25th: 7 taps, 4.3 s. 6 answered. Before: Left until 31 January Rp 7.365.571 Tue Wed Thu Fri Sat Sun Today Spend up to Rp 1.227.000 a day to keep Labuan Bajo trip on time. Rp 9.250.000 of income is still to come, and is counted in. Rp 460.000 After: Left until 31 January Rp 7.365.571 Tue Wed Thu Fri 22 rb Sat Sun 350 rb Today Spend up to Rp 1.227.000 a day to keep Labuan Bajo trip on time. Rp 22.000 is still to be paid. Rp 1.371.429 is set aside 
+CONSOLE phone: Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) http://localhost:5174/api/extractions
+MOMENT a bad picture: 3 taps, 0.7 s. No payment found in this picture. Choose another one, or type it in.
++ for f in ${SCRIPTS:-$(cat ../../.shots/scripts)}
++ timeout 300 node edge.mjs
+OK   320 wide, long and large (8184 ms)
+OK   1024 by 700 (5130 ms)
+TAB Hide amounts > Home > Activity > Add > Goals > Report > All settings > Kopi SenjaRp 25.00 > KRL CommuterRp 7.0 > Warung Bu TiniRp 2 > Ojek KilatRp 16.00 > Martabak Bang JoRp > All entries > Labuan Bajo trip20
+OK   keyboard: Tab reaches every part of Home (1274 ms)
+SUMMARY 2027-01-31T23:58:00+07:00 Left until 31 January Rp 7.365.571 350 rb Mon Tue Wed Thu Fri Sat Today Today is the last day of the month. Rp 22.000 is still to be paid. Rp 1.371.429 is set aside for your goals.
+OK   around the end of a month 2027-01-31T23:58:00+07:00 (2725 ms)
+SUMMARY 2027-02-01T00:02:00+07:00 Left until 28 February Rp 5.112.000 Tue Wed Thu Fri Sat Sun Today Spend up to Rp 189.000 a day to keep Labuan Bajo trip on time. Rp 9.250.000 of income is still to come, and is counted in. Rp 2.538.000 is still to be paid. Rp 1.600.000 is set aside for your goals.
+OK   around the end of a month 2027-02-01T00:02:00+07:00 (2778 ms)

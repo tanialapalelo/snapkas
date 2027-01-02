@@ -1,0 +1,27 @@
+true
+make migrate DATABASE_URL="postgres://postgres:postgres@localhost:5432/snapkas_e2e?sslmode=disable"
+make[1]: Entering directory '/home/runner/work/snapkas/snapkas'
+cd apps/api && go run github.com/pressly/goose/v3/cmd/goose@v3.30.2 -dir migrations postgres "postgres://postgres:postgres@localhost:5432/snapkas_e2e?sslmode=disable" up
+2027/01/02 18:20:09 OK   20261219010949_init.sql (993.29µs)
+2027/01/02 18:20:09 OK   20261224090000_transactions.sql (26.49ms)
+2027/01/02 18:20:09 OK   20261224150000_auth.sql (10.2ms)
+2027/01/02 18:20:09 OK   20261225090000_goals.sql (12.02ms)
+2027/01/02 18:20:09 OK   20261231120000_moved_money.sql (3.26ms)
+2027/01/02 18:20:09 OK   20261231130000_places.sql (9.97ms)
+2027/01/02 18:20:09 OK   20261231140000_repeats.sql (16.41ms)
+2027/01/02 18:20:09 OK   20261231150000_categories.sql (2.93ms)
+2027/01/02 18:20:09 goose: successfully migrated database to version: 20261231150000
+make[1]: Leaving directory '/home/runner/work/snapkas/snapkas'
+cd apps/api && go build -o ../../.dev/api-e2e .
+cd apps/web && DATABASE_URL="postgres://postgres:postgres@localhost:5432/snapkas_e2e?sslmode=disable" pnpm e2e
+
+> web@0.0.0 e2e /home/runner/work/snapkas/snapkas/apps/web
+> playwright test
+
+
+Running 22 tests using 1 worker
+·······[WebServer] 2027/01/02 18:20:34 request failed: read weeks: context canceled
+·······[WebServer] 2027/01/02 18:20:50 request failed: find session: context canceled
+[WebServer] 2027/01/02 18:20:50 request failed: find session: context canceled
+········
+  22 passed (53.1s)

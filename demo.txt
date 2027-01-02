@@ -1,0 +1,21 @@
+createdb snapkas_demo
+cd apps/web && pnpm install --frozen-lockfile
+Lockfile is up to date, resolution step is skipped
+Already up to date
+
+Done in 503ms using pnpm v10.17.1
+cd apps/api && go build -o ../../.dev/api-demo . && go run ./cmd/demo -quiet 6
+Demo account: demo@snapkas.local, password: just a demo
+
+> web@0.0.0 dev /home/runner/work/snapkas/snapkas/apps/web
+> vite --port 5174 --strictPort --bypass-lock
+
+
+  [32m[1mVITE[22m v8.4.1[39m  [2mready in [0m[1m229[22m[2m[0m ms[22m
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5174[22m/[39m
+[2m  [32m➜[39m  [1mNetwork[22m[2m: use [22m[1m--host[22m[2m to expose[22m
+[2m6:21:09 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mmock-a-check.html[22m
+[2m6:21:09 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mmock-a-home.html[22m
+[2m6:21:09 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mmock-b-check.html[22m
+[2m6:21:09 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mmock-b-home.html[22m
