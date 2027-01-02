@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"snapkas/api/internal/domain"
 	"snapkas/api/internal/place"
@@ -154,8 +155,14 @@ func parseRow(raw []byte, categories []domain.Category) (Draft, bool) {
 	}, true
 }
 
-// clip keeps text short enough to be saved.
+// clip makes one line of text that is short enough to be saved.
 func clip(text string) string {
-	runes := []rune(strings.TrimSpace(text))
+	plain := strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return ' '
+		}
+		return r
+	}, strings.ToValidUTF8(text, ""))
+	runes := []rune(strings.Join(strings.Fields(plain), " "))
 	return strings.TrimSpace(string(runes[:min(len(runes), domain.MaxTextLength)]))
 }

@@ -107,3 +107,16 @@ func TestSaveRejects(t *testing.T) {
 		}
 	}
 }
+
+func TestAYearThatIsASlipIsRefused(t *testing.T) {
+	ctx := context.Background()
+	service := goal.NewService(nil) // nothing may reach the store
+	for _, due := range []string{"0000-05", "0206-06", "9999-01"} {
+		if err := service.Save(ctx, other, domain.Goal{ID: trip, Name: "Trip", Target: 1, Due: due}); !errors.Is(err, goal.ErrInvalid) {
+			t.Errorf("due %s: %v", due, err)
+		}
+		if err := service.Deposit(ctx, other, trip, domain.Deposit{ID: deposit, Amount: 1, Date: due + "-01"}); !errors.Is(err, goal.ErrInvalid) {
+			t.Errorf("deposit %s: %v", due, err)
+		}
+	}
+}
