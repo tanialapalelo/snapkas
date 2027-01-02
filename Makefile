@@ -1,6 +1,6 @@
 # Run `make check` before every commit: it is what CI runs.
 # `migrate` and repository tests need Postgres (`make db`).
-.PHONY: check go-check web-check db migrate dev demo e2e samples read-check
+.PHONY: check go-check web-check db ready migrate dev dev-run backup restore password demo e2e samples read-check
 
 # The local compose database. CI sets its own.
 DATABASE_URL ?= postgres://postgres:postgres@localhost:5433/snapkas?sslmode=disable
@@ -22,6 +22,9 @@ web-check:
 db:
 	$(COMPOSE) up -d
 
+ready: db
+	@until docker exec snapkas_db pg_isready -q; do sleep 1; done
+
 migrate:
 	cd apps/api && $(GOOSE) -dir migrations postgres "$(DATABASE_URL)" up
 
@@ -32,17 +35,40 @@ define serve
 	API_URL=http://127.0.0.1:$(1) pnpm --dir apps/web dev --port $(2) --strictPort --bypass-lock $(WEB_FLAGS)
 endef
 
+# Reads your .env file, when there is one.
+SETTINGS = set -a; test ! -f .env || . ./.env; set +a
+
 # The whole app on http://localhost:5173, stopped with Ctrl+C. It needs
-# ALLOWED_EMAILS in the environment. The API takes port 8090, not 8080, which
+# ALLOWED_EMAILS, from .env or the environment. Your entries are copied before
+# anything else touches them. The API takes port 8090, not 8080, which
 # other projects use: a proxy pointed at the wrong app sends it your password.
 # For a phone on the same Wi-Fi: make dev WEB_FLAGS=--host
-dev: db
-	@test -n "$$ALLOWED_EMAILS" || { echo "Set ALLOWED_EMAILS first, or nobody can sign up."; exit 1; }
-	@until docker exec snapkas_db pg_isready -q; do sleep 1; done
+dev:
+	@$(SETTINGS); $(MAKE) dev-run
+
+dev-run: ready
+	@test -n "$$ALLOWED_EMAILS" || { echo "Add a line ALLOWED_EMAILS=you@example.com to .env first, or nobody can sign up."; exit 1; }
+	@./scripts/backup.sh --if-any
 	$(MAKE) migrate
 	cd apps/web && pnpm install --frozen-lockfile
 	cd apps/api && go build -o ../../.dev/api .
 	$(call serve,8090,5173,api)
+
+# Copies your entries to a new file in BACKUP_DIR, ~/snapkas-backups by default.
+# It holds your money and your login, so keep it private.
+backup: ready
+	@./scripts/backup.sh
+
+# Puts a copy back: make restore FILE=~/snapkas-backups/snapkas-....dump. What
+# was there until now is kept beside it.
+FILE ?=
+restore: ready
+	@./scripts/backup.sh --restore "$(FILE)"
+
+# Forgotten your password? Prints a new one, and logs out every device.
+EMAIL ?=
+password: ready
+	@$(SETTINGS); cd apps/api && PORT=8090 go run . -reset-password "$(EMAIL)"
 
 # The app with three invented months on http://localhost:5174. It has a database
 # of its own, made new at every start, and the fake photo reader: it never
